@@ -60,6 +60,32 @@ def manifest() -> dict:
     }
 
 
+def marketplace() -> dict:
+    """
+    Каталог из одного плагина: `/plugin marketplace add borisowlexa2010-star/IndexGap`,
+    затем `/plugin install indexgap@indexgap`. Плагин лежит в корне репозитория.
+    """
+    item = manifest()
+    return {
+        "name": "indexgap",
+        "owner": {"name": item["author"]["name"]},
+        "metadata": {"description": "The indexgap plugin for Claude Code.",
+                     "version": __version__},
+        "plugins": [{
+            "name": item["name"],
+            "source": "./",
+            "description": item["description"],
+            "version": __version__,
+            "author": item["author"],
+            "homepage": item["homepage"],
+            "repository": item["repository"],
+            "license": item["license"],
+            "keywords": item["keywords"],
+            "category": "development",
+        }],
+    }
+
+
 def skill_names() -> list:
     return sorted(p.name for p in SOURCE.iterdir()
                   if p.is_dir() and (p / "SKILL.en.md").exists())
@@ -68,7 +94,9 @@ def skill_names() -> list:
 def build(write: bool = True) -> dict:
     """Возвращает {путь относительно корня: содержимое}. write=False — только собрать."""
     files = {".claude-plugin/plugin.json":
-             json.dumps(manifest(), ensure_ascii=False, indent=2) + "\n"}
+             json.dumps(manifest(), ensure_ascii=False, indent=2) + "\n",
+             ".claude-plugin/marketplace.json":
+             json.dumps(marketplace(), ensure_ascii=False, indent=2) + "\n"}
 
     for name in skill_names():
         text = (SOURCE / name / "SKILL.en.md").read_text(encoding="utf-8")
@@ -87,6 +115,6 @@ def build(write: bool = True) -> dict:
 if __name__ == "__main__":
     made = build()
     print(f"плагин indexgap {__version__}: "
-          f"{len(made) - 1} скилл(ов) + манифест")
+          f"{len(made) - 2} скилл(ов) + манифест и каталог")
     for path in made:
         print(f"  {path}")

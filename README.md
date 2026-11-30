@@ -752,6 +752,23 @@ the agent sees only the commands and finding codes for the stage it's in.
 
 Codex users: `indexgap init --agents` writes a marked block into `AGENTS.md`.
 
+As a Claude Code plugin, without `init`:
+
+```
+/plugin marketplace add borisowlexa2010-star/IndexGap
+/plugin install indexgap@indexgap
+```
+
+As a [pre-commit](https://pre-commit.com) hook, run before each push:
+
+```yaml
+- repo: https://github.com/borisowlexa2010-star/IndexGap
+  rev: v1.30.0
+  hooks:
+    - id: indexgap-check
+      args: [public, --site, https://example.com]
+```
+
 ---
 
 MIT.

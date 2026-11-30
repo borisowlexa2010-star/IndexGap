@@ -887,6 +887,23 @@ JS-оболочкой. Пакет честно нашёл 1 099 `js-shell` — �
 Узкий скилл срабатывает точнее общего: агент видит только команды и коды
 той стадии, на которой находится.
 
+Плагином Claude Code, без `init`:
+
+```
+/plugin marketplace add borisowlexa2010-star/IndexGap
+/plugin install indexgap@indexgap
+```
+
+Хуком [pre-commit](https://pre-commit.com), перед каждым push:
+
+```yaml
+- repo: https://github.com/borisowlexa2010-star/IndexGap
+  rev: v1.30.0
+  hooks:
+    - id: indexgap-check
+      args: [public, --site, https://example.com]
+```
+
 ---
 
 MIT.
