@@ -1,0 +1,15 @@
+# Хук для pre-commit: https://pre-commit.com
+# В .pre-commit-config.yaml проекта:
+#   - repo: https://github.com/borisowlexa2010-star/IndexGap
+#     rev: v1.30.0
+#     hooks:
+#       - id: indexgap-check
+#         args: [public, --site, https://example.com]
+- id: indexgap-check
+  name: indexgap check
+  description: Check a built programmatic-SEO site before it is published.
+  entry: indexgap check
+  language: python
+  pass_filenames: false
+  always_run: true
+  stages: [pre-push, manual]

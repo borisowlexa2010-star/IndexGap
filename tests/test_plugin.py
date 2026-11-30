@@ -83,3 +83,25 @@ class TestPlugin(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestReadmeVersionRefs(unittest.TestCase):
+    """README ссылается на Action и хук pre-commit по тегу текущей версии."""
+
+    def test_readme_refs_follow_the_package(self):
+        import re
+        for name in ("README.md", "README.ru.md"):
+            with open(os.path.join(ROOT, name), encoding="utf-8") as fh:
+                text = fh.read()
+            refs = set(re.findall(r"IndexGap@v(\d+\.\d+\.\d+)", text))
+            refs |= set(re.findall(r"rev: v(\d+\.\d+\.\d+)", text))
+            self.assertTrue(refs, name)
+            self.assertEqual(refs, {__version__}, name)
+
+    def test_marketplace_lists_the_plugin_at_the_root(self):
+        with open(os.path.join(ROOT, ".claude-plugin", "marketplace.json"),
+                  encoding="utf-8") as fh:
+            data = json.load(fh)
+        self.assertEqual([p["name"] for p in data["plugins"]], ["indexgap"])
+        self.assertEqual(data["plugins"][0]["source"], "./")
+        self.assertEqual(data["plugins"][0]["version"], __version__)
