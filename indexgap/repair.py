@@ -354,9 +354,12 @@ def _requirements(cfg: dict, profile_title: str = "", has_rows: bool = True,
 def build(pages: list, analysis: dict, cfg: dict = None,
           template_notes: list = None, rows_by_key: dict = None,
           profile_title: str = "", site: str = "", root: str = "",
-          verify: str = "") -> list:
+          verify: str = "", stack: dict = None) -> list:
     """
     Собирает наряды. Возвращает список словарей: имя файла, заголовок, тело.
+
+    `stack` — на чём собран сайт (`stacks.detect`): у `js-shell` к общему
+    совету добавляется совет под этот стек.
 
     Ничего не пишет на диск — это делает `write`.
     """
@@ -390,6 +393,16 @@ def build(pages: list, analysis: dict, cfg: dict = None,
         else:
             by_page[url].append((level, code, message))
 
+    from .stacks import fix_line
+    stack_fix = fix_line(stack)
+
+    def advise(code: str) -> list:
+        fix = _fix(code)
+        out = [f"  {tr('Что делать:')} {fix}"] if fix else []
+        if code == "js-shell" and stack_fix:
+            out.append(f"  {stack_fix}")
+        return out
+
     briefs = []
     known = {p.url: p for p in pages}
     requirements = _requirements(cfg, profile_title, bool(rows_by_key))
@@ -402,9 +415,7 @@ def build(pages: list, analysis: dict, cfg: dict = None,
         for note in template_notes:
             body.append(f"- {note}")
             match = re.search(r"`([a-z\-]+)`", note)
-            fix = _fix(match.group(1)) if match else ""
-            if fix:
-                body.append(f"  {tr('Что делать:')} {fix}")
+            body += advise(match.group(1)) if match else []
         body += _verify(verify, site)
         briefs.append({"name": "_template.md", "kind": "template",
                        "title": tr("Починка шаблона"), "body": "\n".join(body),
@@ -416,9 +427,7 @@ def build(pages: list, analysis: dict, cfg: dict = None,
                    "связи языковых версий."), ""]
         for _level, _url, code, message in site_issues:
             body.append(f"- `{code}` — {message}")
-            fix = _fix(code)
-            if fix:
-                body.append(f"  {tr('Что делать:')} {fix}")
+            body += advise(code)
         body += _verify(verify, site)
         briefs.append({"name": "_site.md", "kind": "site",
                        "title": tr("Починка на уровне сайта"),
@@ -515,9 +524,7 @@ def build(pages: list, analysis: dict, cfg: dict = None,
         body.append(tr("Что не так:"))
         for level, code, message in sorted(found, key=lambda i: order.get(i[0], 3)):
             body.append(f"- **`{code}`** ({level}) — {message}")
-            fix = _fix(code)
-            if fix:
-                body.append(f"  {tr('Что делать:')} {fix}")
+            body += advise(code)
         row = (rows_by_key or {}).get(url)
         if row:
             body += ["", tr("Данные строки датасета — единственный источник чисел "

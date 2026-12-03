@@ -317,6 +317,24 @@ def _probe_html(probe: dict) -> str:
             + f'<p class="note">{_esc(probe.get("caveat", ""))}</p>')
 
 
+def _stack_html(stack: dict) -> str:
+    """Стек сайта и таблица «кто что увидит»: при готовом HTML она короткая."""
+    from . import stacks
+    line = stacks.describe(stack)
+    if not line:
+        return ""
+    rows = "".join(f'<tr><td>{_esc(who)}</td><td>{_esc(how)}</td><td>{_esc(sees)}</td></tr>'
+                   for who, how, sees in stacks.bots_view(stack))
+    advice = stacks.fix_line(stack) if stacks.shows_bots(stack) else ""
+    return (tr("<h2>Стек и как его видят боты</h2>")
+            + f"<p>{_esc(line)}</p>"
+            + (f'<p class="note">{_esc(advice)}</p>' if advice else "")
+            + tr("<div class=\"scroll\"><table><thead><tr><th>боты</th><th>JavaScript</th>"
+                 "<th>что увидят здесь</th></tr></thead><tbody>")
+            + rows + "</tbody></table></div>"
+            + f'<p class="note">{_esc(stacks.bots_caveat())}</p>')
+
+
 def _funnel_html(f: dict) -> str:
     steps = [s for s in (f.get("steps") or []) if isinstance(s, dict)]
     if not steps:
@@ -528,10 +546,12 @@ def build(analysis: dict, funnel_result: dict = None, causes: list = None,
           cross: list = None, notes: list = None, title: str = tr("Отчёт конвейера"),
           templates: list = None, segments: dict = None,
           crawl: dict = None, ai_segments: dict = None,
-          trend: dict = None, baseline: str = "", probe: dict = None) -> str:
+          trend: dict = None, baseline: str = "", probe: dict = None,
+          stack: dict = None) -> str:
     """
     `trend` — сравнение с прошлым прогоном (`doctor.compare_runs`), `baseline` — его
-    файл, `probe` — главная глазами браузера и ботов ИИ (`crawlers.probe_bots`).
+    файл, `probe` — главная глазами браузера и ботов ИИ (`crawlers.probe_bots`),
+    `stack` — на чём собран сайт (`stacks.detect`).
     """
     pages = analysis.get("pages") or []
     issues = analysis.get("issues") or []
@@ -584,7 +604,7 @@ def build(analysis: dict, funnel_result: dict = None, causes: list = None,
                         + _segments_html(segments)
                         + _crawlers_html(crawl, ai_segments))
 
-    doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + funnel_block + _probe_html(probe), a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
+    doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + _stack_html(stack) + funnel_block + _probe_html(probe), a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
 
     directory = os.path.dirname(os.path.abspath(out_path)) or "."
     os.makedirs(directory, exist_ok=True)

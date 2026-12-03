@@ -439,4 +439,7 @@ MESSAGES = {
     "<h2>Главная по User-Agent</h2>": "<h2>The home page by User-Agent</h2>",
     '<div class="scroll"><table><thead><tr><th>кто</th><th class="n">ответ</th><th>title</th><th>что это значит</th></tr></thead><tbody>':
         '<div class="scroll"><table><thead><tr><th>who</th><th class="n">response</th><th>title</th><th>what it means</th></tr></thead><tbody>',
+    '<h2>Стек и как его видят боты</h2>': '<h2>The stack and how bots see it</h2>',
+    '<div class="scroll"><table><thead><tr><th>боты</th><th>JavaScript</th><th>что увидят здесь</th></tr></thead><tbody>':
+        '<div class="scroll"><table><thead><tr><th>bots</th><th>JavaScript</th><th>what they will see here</th></tr></thead><tbody>',
 }

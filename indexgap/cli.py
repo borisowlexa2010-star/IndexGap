@@ -31,7 +31,7 @@ from urllib.parse import urlsplit
 from . import (aeo, argparse_ru, checks, cite, content, crawlers, doctor, engines, fetch, freshness, generate,
                history,
                install, portfolio, profiles, publish, repair, report, settings,
-               sources)
+               sources, stacks)
 from . import diff as diffs
 from . import i18n
 from . import prompts as prompts_mod
@@ -783,7 +783,7 @@ def _warn_stale_skills(config_path: str) -> None:
                  "она не трогает", a0=", ".join(stale)))
 
 
-def _analyse(args, pages=None):
+def _analyse(args, pages=None, show_stack=False):
     """
     Общая часть `check`, `brief` и `diff`: загрузить страницы, применить
     профиль, прогнать все локальные проверки.
@@ -804,6 +804,11 @@ def _analyse(args, pages=None):
                                args.config or config_path)
     project = profiles.apply(project, args.profile or project.get("profile"))
     _describe_project(project, rows)
+    # Стек считается всегда: наряды `brief` берут из него совет для js-shell.
+    # Печатается только там, где о нём спросили, — у check.
+    stack = stacks.detect(args.root, pages, project.get("checks"))
+    if show_stack and stacks.describe(stack):
+        print(stacks.describe(stack))
     print(tr("Профиль — {a0} ({a1})", a0=tr(project['_profile_title']),
              a1=project['_profile']))
 
@@ -874,6 +879,7 @@ def _analyse(args, pages=None):
 
     analysis["issues"] += _lastmod_issues(args)
     analysis["issues"] = checks.collapse_closed_groups(analysis["issues"], pages)
+    _note_stack_fix(stack, analysis["issues"], notes)
     if not getattr(args, "sitemap", None):
         # sitemap сборки знает, какие закрытые страницы владелец убрал и из
         # списка: такой noindex — решение. Остальное без --sitemap не сверяется.
@@ -902,7 +908,17 @@ def _analyse(args, pages=None):
             "template_notes": checks.template_wide(analysis["issues"],
                                                    len(pages), pages=pages),
             "templates": checks.template_risk(analysis["issues"], pages),
-            "content": content_result, "aeo": aeo_result}
+            "content": content_result, "aeo": aeo_result, "stack": stack}
+
+
+def _note_stack_fix(stack: dict, issues: list, notes: list) -> None:
+    """
+    Пустые оболочки есть — к общей заметке о них добавляется совет под стек:
+    «нужен серверный рендеринг» в Next.js и в SPA на Vite чинится по-разному.
+    """
+    line = stacks.fix_line(stack)
+    if line and any(i[2] == "js-shell" for i in issues):
+        notes.append("js-shell — " + line)
 
 
 _DUP_CODES = ("near-duplicate", "similar", "duplicate-risk")
@@ -983,7 +999,7 @@ def cmd_check(args):
     baseline = load_baseline(args.baseline) if args.baseline else None
     coverage_before = (baseline_coverage(args.baseline, baseline)
                        if baseline is not None else {})
-    got = _analyse(args)
+    got = _analyse(args, show_stack=True)
     pages, analysis = got["pages"], got["analysis"]
     notes, content_result, aeo_result = got["notes"], got["content"], got["aeo"]
     # Замечания загрузки уже напечатаны, но в отчёт и JSON идут тоже.
@@ -1097,6 +1113,7 @@ def cmd_check(args):
         "rows_without_page": (content_result or {}).get("rows_without_page"),
         "robots": (aeo_result or {}).get("robots"),
         "templates": got["templates"],
+        "stack": got["stack"],
         **({"baseline": dict(path=args.baseline, **diff)} if baseline is not None else {}),
     })
 
@@ -1115,7 +1132,7 @@ def cmd_check(args):
         print(tr("Критично: {a0}   Внимание: {a1}   Сирот: {a2}   Похожих пар: {a3} (выборка: группы клонов сравнивались с образцом)", a0=crit, a1=warn, a2=reported, a3=len(analysis['duplicates'])))
     else:
         print(tr("Критично: {a0}   Внимание: {a1}   Сирот: {a2}   Похожих пар: {a3}", a0=crit, a1=warn, a2=reported, a3=len(analysis['duplicates'])))
-    _print_first_things(analysis["issues"])
+    _print_first_things(analysis["issues"], got["stack"])
     _print_templates(got["templates"])
     print(tr("Отчёт: {a0}\nДанные: {a1}", a0=html_path, a1=json_path))
     if diff is not None:
@@ -1125,7 +1142,7 @@ def cmd_check(args):
     return 1 if (crit and args.strict) else 0
 
 
-def _print_first_things(issues):
+def _print_first_things(issues, stack=None):
     """
     Три пункта, с которых начинают. Скилл обещает их — теперь они есть.
 
@@ -1158,6 +1175,10 @@ def _print_first_things(issues):
         # восьмидесятом символе, он кончался ровно перед тем, что делать.
         for line in textwrap.wrap(report._help(code), width=68):
             print(f"         {line}")
+        if code == "js-shell" and stacks.fix_line(stack):
+            # Общий совет верен для всех стеков и потому мало кому помогает.
+            for line in textwrap.wrap(stacks.fix_line(stack), width=68):
+                print(f"         {line}")
 
 
 def _print_templates(templates: list, limit: int = 5) -> None:
@@ -1246,7 +1267,7 @@ def cmd_brief(args):
         template_notes=got["template_notes"],
         rows_by_key=(got["content"] or {}).get("matched"),
         profile_title=project.get("_profile_title", ""), site=args.site,
-        root=args.root, verify=_check_command(args))
+        root=args.root, verify=_check_command(args), stack=got["stack"])
 
     by_kind = Counter(b["kind"] for b in briefs)
     page_briefs = by_kind.get("page", 0)
@@ -1567,6 +1588,8 @@ def cmd_doctor(args):
     pages = _load(args)
     _sitemap_hreflang(args, pages)
     project = settings.resolve(args.root, pages, explicit=args.config or config_path)
+    stack = stacks.detect(args.root, pages, project.get("checks"))
+    _print_stack(stack)
     # Та же достижимость, что у check: ссылки закрытых в robots.txt страниц
     # поисковик не читает.
     robots_path = getattr(args, "robots", None) or _guess_robots(args)
@@ -1580,6 +1603,7 @@ def cmd_doctor(args):
                               language=project.get("language", ""), blocked=blocked)
     analysis["robots_blocked"] = sorted(blocked)
     notes = list(analysis.get("notes") or [])
+    _note_stack_fix(stack, analysis["issues"], notes)
 
     sitemap_urls = None
     if args.sitemap:
@@ -1715,9 +1739,10 @@ def cmd_doctor(args):
                         site=args.site, cross=cross, notes=notes,
                         title=tr("Разбор потерь"), segments=segments,
                         crawl=crawl, ai_segments=ai_seg,
-                        trend=trend, baseline=baseline_label, probe=probe)
+                        trend=trend, baseline=baseline_label, probe=probe, stack=stack)
     json_path = report_pair(args.out)[1]
     _write_json(json_path, {"site": args.site, "funnel": funnel_result,
+                            "stack": stack,
                             "causes": causes, "cross_engine": cross,
                             "segments": segments,
                             **({"baseline": dict(path=baseline_label, **trend)} if trend else {}),
@@ -1733,6 +1758,26 @@ def cmd_doctor(args):
         print(tr("История: {a0} — график {a1}", a0=saved, a1=history.render(history_dir, args.site or "")))
     print(tr("Проверки текста здесь не запускались — это делает `indexgap check`."))
     return 0
+
+
+def _print_stack(stack: dict) -> None:
+    """
+    Стек и — если часть текста рисует JavaScript — кто из ботов его увидит.
+    Таблица нужна именно тогда: при готовом HTML все боты видят одно и то же.
+    """
+    line = stacks.describe(stack)
+    if not line:
+        return
+    print(line)
+    if not stacks.shows_bots(stack):
+        return
+    print(tr("Кто что увидит:"))
+    for who, how, sees in stacks.bots_view(stack):
+        print(f"  {who}")
+        print(f"      {how} → {sees}")
+    import textwrap
+    for line in textwrap.wrap(stacks.bots_caveat(), width=74, break_on_hyphens=False):
+        print(f"  {line}")
 
 
 def _print_probe(probe) -> None:

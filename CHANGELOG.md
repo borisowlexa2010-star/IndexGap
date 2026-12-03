@@ -1,5 +1,51 @@
 # Changelog
 
+## 1.32.0 — unreleased
+
+The package now says what a site is built with and how crawlers see it,
+instead of handling framework quirks silently inside the checks.
+
+### Added
+
+* **Stack detection** (`indexgap/stacks.py`): Next.js (App Router or Pages
+  Router, `output: 'export'`), Nuxt (`ssr: false`), Astro, Gatsby, SvelteKit,
+  Remix, React Router in framework mode, Angular (with or without
+  `@angular/ssr`), Qwik City, SolidStart, Docusaurus, VitePress, Eleventy, Hexo,
+  Vite and Create React App single-page apps, Hugo, Jekyll, MkDocs, and hosted
+  builders and CMSs — WordPress, Ghost, Tilda, Webflow, Wix, Joomla, Drupal.
+  Project files (`package.json` dependencies and config files in the pages
+  folder or up to three folders above it, stopping at the repository root) come
+  first; without them the HTML of at most 200 sampled pages is read for
+  `<meta name="generator">` and framework marks (`__NEXT_DATA__`,
+  `self.__next_f`, `/_nuxt/`, `astro-island`, `ng-version`, `tildacdn` and
+  others). When the two disagree the project files win and the HTML hint is
+  kept in the evidence. A mark on one page in ten is an embed, not a stack.
+* **Rendering**: the share of pages whose text is in the source HTML, counted
+  with the same shell test that raises `js-shell`, gives `static`, `server`,
+  `client` or `mixed`.
+* `check` and `doctor` print one line after the project description, e.g.
+  `Stack: Next.js 15.2 (App Router), pages are built statically; text in the
+  source HTML on 1180 of 1200 pages.` Nothing is printed when no stack is
+  recognised. The JSON of both carries a `stack` object (the schema stays 2:
+  the key is new, no existing field changed).
+* **Who sees what**: when the text is drawn by JavaScript (`client` or
+  `mixed`), `doctor` prints which crawlers render JavaScript (Googlebot;
+  Bingbot and YandexBot less reliably) and which see only the source HTML
+  (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot,
+  Claude-User, PerplexityBot, Perplexity-User, CCBot), worded as what the
+  vendors document and logs commonly show, with `--logs` and `--probe-bots` as
+  the way to confirm it. The doctor HTML report has a "The stack and how bots
+  see it" section.
+* **Stack-specific fixes for `js-shell`**: the generic advice stays, and next
+  to it `check` (console, notes, HTML, JSON), `doctor` and `brief` work orders
+  give the fix for the detected stack — a server component and
+  `generateStaticParams` in the App Router, `getStaticProps` in the Pages
+  Router, SSR or `nitro.prerender`/`routeRules` in Nuxt, prerendering for a Vite
+  or CRA single-page app, `@angular/ssr`, `export const prerender = true` in
+  SvelteKit, rendering outside a `client:only` island in Astro, build-time
+  rendering of a client-side widget for static generators, and a JS-only block
+  or lazy-load plugin on hosted builders and CMSs.
+
 ## 1.31.1 — 2026-12-03
 
 The API providers added in 1.31 were checked against each service's current

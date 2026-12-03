@@ -283,7 +283,10 @@ WHY = {
  "js-shell":
    "The HTML a crawler receives contains no text at all — the page is drawn "
    "later by JavaScript. Search engines may render it eventually; the crawlers "
-   "behind AI answers largely do not, and they see an empty document.",
+   "behind AI answers largely do not, and they see an empty document. The fix "
+   "depends on the stack, so the finding carries the one for the stack IndexGap "
+   "detected — a server component in the Next.js App Router, SSR or prerendering "
+   "in Nuxt, prerendering a Vite single-page app — next to the generic advice.",
 
  "thin":
    "A page with too little text has nothing to rank on and little reason to "
@@ -651,7 +654,10 @@ COMMANDS = [
  ("check", "The full audit of generated pages",
   "Every check in this reference, run against the built pages (or Markdown sources) on disk: "
   "invented numbers, indexing, duplicates, hreflang clusters, headings and "
-  "structured data. Reports HTML and JSON."),
+  "structured data. Reports HTML and JSON. It also names the stack the site is "
+  "built with (Next.js, Nuxt, Astro, a Vite SPA, Hugo, WordPress, Tilda and "
+  "others, from package.json, config files or the generator marks in the HTML) "
+  "and how many pages carry their text in the source HTML."),
  ("brief", "Turn findings into work orders",
   "Lays the findings out as markdown files in indexgap-briefs/, mirroring the page tree, "
   "with an imperative fix, the thresholds the result must meet, and the dataset "
@@ -702,7 +708,9 @@ COMMANDS = [
   "hint only, since CDNs recognise real bots by IP and the logs stay the evidence; "
   "--cite adds a cite measurement; --baseline "
   "says what dropped out and which sections became gaps since the last run; "
-  "--history keeps every run and draws the funnel over time."),
+  "--history keeps every run and draws the funnel over time. When the detected "
+  "stack draws text with JavaScript, it prints which crawlers render JavaScript "
+  "and which see only the source HTML."),
  ("fetch", "Download a live site for check when there is no build",
   "Reads the sitemap (from --sitemap, robots.txt or /sitemap.xml), obeys "
   "robots.txt, never leaves the host, stops at --limit, and saves each page "

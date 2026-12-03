@@ -352,6 +352,20 @@ answers, while Google-Extended does not affect AI Overviews), empty JS shells,
 a direct answer in the first paragraph, question-shaped subheadings, valid
 JSON-LD that matches the visible text, machine-readable dates and author.
 
+**The stack and how crawlers see it.** `check` and `doctor` name what the site
+is built with — Next.js (App Router or Pages Router), Nuxt, Astro, SvelteKit,
+Remix, Angular, a Vite or Create React App single-page app, Gatsby, Docusaurus,
+VitePress, Hugo, Jekyll, Eleventy, MkDocs, WordPress, Tilda, Webflow, Wix and a
+few more — from `package.json` and config files next to the pages, or from the
+generator marks in the HTML when there are no sources. One line says how the
+pages are rendered and how many carry their text in the source HTML:
+`Stack: Next.js 15.2 (App Router), pages are built statically; text in the
+source HTML on 1180 of 1200 pages.` An empty JS shell then gets the fix for that
+stack next to the generic advice, and when the text is drawn by JavaScript,
+`doctor` shows which crawlers render it (Googlebot; Bingbot and YandexBot less
+reliably) and which see only the source HTML (GPTBot, OAI-SearchBot,
+ClaudeBot, PerplexityBot and the rest). The JSON report carries it as `stack`.
+
 **At publish time** — sitemap sharding past 45,000 URLs and a `lastmod` that
 changes only when the text, title or description changed. Editing one menu item
 does not mark the whole site as modified. IndexNow sends only what changed.
