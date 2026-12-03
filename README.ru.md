@@ -254,7 +254,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 это зависит от того, как устроен деплой. Проще всего собрать прошлый коммит:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 2                     # заодно прошлый коммит
 - run: npm ci && npm run build         # новая сборка → out/

@@ -284,7 +284,7 @@ step fails if either run fails. The action does not fetch the previous build —
 that depends on how you deploy. The simplest source is the previous commit:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 2                     # the previous commit as well
 - run: npm ci && npm run build         # the new build → out/
