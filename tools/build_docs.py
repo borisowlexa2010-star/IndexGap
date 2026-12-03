@@ -72,6 +72,48 @@ OUT = ROOT / "docs"
 # не пересказ сообщения, а причина, по которой за неё стоит браться.
 
 WHY = {
+ "prompt-branded-in-discovery":
+   "A discovery question that names the brand only measures whether the model knows the "
+   "name. It always looks good and predicts nothing about whether a buyer who does not know "
+   "you yet will hear of you. Branded questions belong in the facts check (branded=1), never "
+   "in the visibility numbers.",
+ "prompt-category-leak":
+   "Buyers describe a job or a pain, not the category. A buyer-words prompt that carries the "
+   "category's own product words is a second category prompt, and the category/buyer gap — "
+   "often the most useful number in the whole measurement — disappears.",
+ "prompt-words-imbalance":
+   "The category/buyer gap is computed from both halves. With fewer than a third of the "
+   "discovery prompts in buyer words, the buyer side rests on a handful of answers and one "
+   "lucky answer moves it by tens of points.",
+ "prompt-few":
+   "AI answers are not deterministic. Below about twenty discovery prompts a single answer "
+   "moves every rate by five points or more, and no change between two runs can be told "
+   "apart from noise.",
+ "prompt-dup":
+   "Two near-identical prompts count the same question twice and quietly give it double "
+   "weight in every rate. Keep one, or make the second differ in type, persona or country.",
+ "untracked-competitor":
+   "A brand the answers keep recommending but brand.json does not know is missing from the "
+   "share of voice, from the targets and from the competitor checks. It is usually the "
+   "competitor that matters most, precisely because nobody listed it.",
+ "up-for-grabs":
+   "When no answer recommends anyone, nobody owns the question yet. The clearest page that "
+   "answers exactly that question has a real chance to become the answer; that is rarer and "
+   "cheaper than displacing an established pick.",
+ "cited-not-named":
+   "The answer used your page as a source and still recommended others. The page is being "
+   "read; it is missing the thing that would make the model pick you — who it is for, the "
+   "price, a comparison, proof. With --fetch the check also looks at the page's first "
+   "sentence.",
+ "own-page-dependence":
+   "Informational: the share of the answers recommending you in which your own page is also "
+   "cited. Recommendations that rest only on your site are easier to lose than ones supported "
+   "by third-party lists and reviews.",
+ "ai-fact-wrong":
+   "An AI answer that states the wrong price or percentage about you is worse than no "
+   "mention: the buyer leaves with a fact you never published. The finding names the claim, "
+   "the value on your site, the page that has it, and the source the answer cited next to "
+   "the claim — often a competitor's comparison page, which is where the fix belongs.",
  "page-removed":
    "A page that had impressions and is gone without a redirect becomes a 404 at "
    "an address the engine still sends people to. Its ranking does not move to a "
@@ -588,6 +630,13 @@ FAMILIES = [
   "live: pages that disappear, pages that close, templates whose titles changed "
   "everywhere at once, text that was cut in half.",
   ['page-removed', 'page-closed', 'page-redirected', 'template-change', 'text-shrunk', 'nosnippet-added', 'page-opened', 'pages-added', 'new-finding']),
+ ("measure", "Measuring AI answers (prompts and cite --import)",
+  "Found by <code>indexgap prompts lint</code> in the prompt set and by "
+  "<code>indexgap cite --import</code> in collected AI answers. Every number they rest on "
+  "comes from the answers you collected, with its sample size.",
+  ["prompt-branded-in-discovery", "prompt-category-leak", "prompt-words-imbalance",
+   "prompt-few", "prompt-dup", "untracked-competitor", "up-for-grabs", "cited-not-named",
+   "own-page-dependence", "ai-fact-wrong"]),
 ]
 
 COMMANDS = [
@@ -668,12 +717,26 @@ COMMANDS = [
   "across a whole URL template, text cut in half, and critical findings the "
   "old build did not have. --strict fails the deploy on anything critical; the "
   "GitHub Action runs it with old-root."),
- ("cite", "Measure whether AI search cites you",
-  "Asks Perplexity, the OpenAI Responses API, Gemini and Grok a set of real "
-  "user questions and counts how often your domain comes back among the "
-  "sources. The only command that needs API keys, and it sends nothing without "
-  "an explicit flag. --baseline compares with a previous measurement and calls "
-  "a change notable only when an exact Fisher test separates it from noise."),
+ ("prompts", "Check a prompt set and build a paste pack",
+  "lint checks prompts.csv (id, prompt, words, type, persona, country, branded) before any "
+  "answer is collected: a discovery prompt that names the brand, a category word in a "
+  "buyer-words prompt, too few buyer-words prompts, fewer than twenty discovery prompts, "
+  "near-duplicate prompts. pack writes the instructions and prompts for collecting answers "
+  "by hand in the apps — a temporary chat, the copy button so links survive, "
+  "answers/<engine>/<id>.md, and three samples for the ten prompts closest to buying."),
+ ("cite", "Measure whether AI search cites and recommends you",
+  "Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, "
+  "Mistral and YandexGPT a set of real user questions and counts how often your domain "
+  "comes back among the sources (DeepSeek's API has no web search, so its answers are "
+  "marked as not searched). The only command that needs API keys, and it sends nothing "
+  "without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app "
+  "answers, an open-geo run artifact or a canonry results export — and scores them against "
+  "prompts.csv and brand.json: brands named, own citations, and the recommended and loss "
+  "lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. "
+  "--facts checks prices and percentages in the answers against the site, --targets writes "
+  "the third-party pages the answers cite. --baseline compares with a previous measurement "
+  "of the same prompt set and calls a change notable only when an exact Fisher test "
+  "separates it from noise."),
 ]
 
 
@@ -895,7 +958,13 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
     fam_slug, fam_title = family[0], family[1]
 
     behaviour = []
-    if data["site_level"] and code == "stale-year":
+    measured = fam_slug == "measure"
+    if measured:
+        behaviour.append(
+            "Reported by <code>indexgap prompts lint</code> or <code>indexgap cite "
+            "--import</code>, not by <code>indexgap check</code>: it is about the prompt set "
+            "or the collected AI answers, not about a page of the site.")
+    elif data["site_level"] and code == "stale-year":
         # Наряд у неё общий с сайтом, но находка — одна на раздел.
         behaviour.append(
             "This is a <b>section-level</b> finding: it belongs to the title "
@@ -910,7 +979,9 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
             "Fixed as a <b>group</b>. A single page out of a duplicate cluster "
             "cannot be fixed alone, so <code>indexgap brief</code> writes one "
             "work order per cluster rather than one per page.")
-    if data["template_wide"] and not data["site_level"]:
+    if measured:
+        pass
+    elif data["template_wide"] and not data["site_level"]:
         behaviour.append(
             "Collapsed when it fires <b>template-wide</b>. If it appears on 90% "
             "or more of the pages — or of one language version — of a site with "
@@ -922,7 +993,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
                 "Reported <b>per page</b> even when it is common. Appearing on "
                 "many pages is the nature of this finding rather than evidence "
                 "of one template defect, so collapsing it would hide real work.")
-    if data["shell_dependent"]:
+    if data["shell_dependent"] and not measured:
         behaviour.append(
             "Suppressed on JavaScript shells. A page with no text in its source "
             "HTML would trip this check for a reason that is already reported as "
@@ -943,6 +1014,18 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
         f'<li><a href="{c}.html">{esc(c)}</a><span>{esc(humanise(c))}</span></li>'
         for c in siblings if c != code)
 
+    if measured:
+        finding = ("<pre><code>indexgap prompts lint prompts.csv --brand brand.json\n"
+                   "indexgap cite --import answers/ --prompts prompts.csv "
+                   "--brand brand.json --out cite.json</code></pre>"
+                   '<p>See <a href="../commands/prompts.html"><code>indexgap prompts</code></a> '
+                   'and <a href="../commands/cite.html"><code>indexgap cite</code></a>.</p>')
+    else:
+        finding = ("<pre><code>pipx install indexgap\ncd your-project\nindexgap init\n"
+                   "indexgap check</code></pre>\n"
+                   '<p>Then <a href="../commands/brief.html"><code>indexgap brief</code></a> turns\n'
+                   "every finding on this page into a work order in <code>indexgap-briefs/</code>,\n"
+                   "with the thresholds the result has to satisfy and the command to check it.</p>")
     body = f"""
 <h1>{esc(humanise(code))}</h1>
 <div class="meta">
@@ -962,13 +1045,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
 {''.join(f'<p>{b}</p>' for b in behaviour)}
 
 <h2>Finding it</h2>
-<pre><code>pipx install indexgap
-cd your-project
-indexgap init
-indexgap check</code></pre>
-<p>Then <a href="../commands/brief.html"><code>indexgap brief</code></a> turns
-every finding on this page into a work order in <code>indexgap-briefs/</code>,
-with the thresholds the result has to satisfy and the command to check it.</p>
+{finding}
 
 <h2>Related checks in {esc(fam_title.lower())}</h2>
 <ul class="plain">{others}</ul>
