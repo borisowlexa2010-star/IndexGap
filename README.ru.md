@@ -239,7 +239,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v1.31.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.1
   with:
     root: out
     site: https://example.com
@@ -263,7 +263,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v1.31.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.1
   with:
     root: out
     site: https://example.com
@@ -727,8 +727,7 @@ indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
 
 Из приложений распознаются ChatGPT, Gemini, Perplexity, Claude, Copilot,
 Google AI Mode, DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM, Алиса AI
-и Le Chat. Через API — Perplexity, OpenAI, Gemini, Grok, DeepSeek (из памяти
-модели, без поиска), Qwen, GLM, Doubao, Mistral и YandexGPT.
+и Le Chat. Через API — Perplexity, OpenAI, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, Mistral и YandexGPT.
 
 **ИИ-краулеры по логам сервера, без ключей.** `doctor --logs access.log`
 (формат combined или JSON-строки CDN, `.gz` читается сам, флаг можно
@@ -932,7 +931,7 @@ JS-оболочкой. Пакет честно нашёл 1 099 `js-shell` — �
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v1.31.0
+  rev: v1.31.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

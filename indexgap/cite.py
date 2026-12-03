@@ -86,10 +86,9 @@ PROVIDERS = {
         "env": ("DEEPSEEK_API_KEY",),
         "url": "https://api.deepseek.com/chat/completions",
         "model": "deepseek-flash",
-        "search": False,
-        "note": N_("В открытом API DeepSeek поиска нет: ответ — из памяти модели, "
-                   "источников в нём не бывает. Такие ответы помечены searched=false: "
-                   "это замер того, что модель помнит о рынке, а не цитируемости."),
+        "note": N_("Поиск — серверный инструмент deepseek_web_search, режим без "
+                   "размышлений: так ищет и отвечает чат DeepSeek. Источники приходят "
+                   "в annotations и server_tool_calls."),
     },
     "qwen": {
         "title": "Qwen (DashScope)",
@@ -97,15 +96,16 @@ PROVIDERS = {
         "url": "https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/"
                "text-generation/generation",
         "model": "qwen-plus",
-        "note": N_("Поиск включён параметром enable_search, но модель сама решает, искать ли. "
-                   "Адрес — сингапурский регион; ключи Пекина и Сингапура разные, адрес "
-                   "другого региона задаётся в indexgap.json."),
+        "note": N_("Поиск включён параметром enable_search в режиме agent, но модель сама "
+                   "решает, искать ли. Адрес — общий домен DashScope сингапурского региона; "
+                   "адрес своего рабочего пространства или другого региона задаётся "
+                   "в indexgap.json."),
     },
     "glm": {
         "title": "GLM (Zhipu)",
         "env": ("ZHIPUAI_API_KEY",),
         "url": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
-        "model": "glm-4.5",
+        "model": "glm-5.3-flash",
         "search_engine": "search_pro",
         "note": N_("Поиск — инструмент web_search, источники приходят отдельным списком "
                    "web_search. Адрес — китайская платформа bigmodel.cn; для Z.ai адрес "
@@ -180,6 +180,10 @@ def _post(url: str, payload: dict, headers: dict) -> dict:
         return json.loads(response.read().decode("utf-8", "replace"))
 
 
+_NOT_SOURCES = frozenset(("icon", "site_icon", "favicon", "logo", "image", "image_url",
+                          "images", "thumbnail", "cover_image_url", "video_url"))
+
+
 def _urls_anywhere(data) -> list:
     """
     Все ссылки из ответа, где бы они ни лежали.
@@ -193,14 +197,20 @@ def _urls_anywhere(data) -> list:
 
     def walk(node):
         if isinstance(node, dict):
-            for value in node.values():
-                walk(value)
+            for key, value in node.items():
+                # Значок сайта и картинки — адреса CDN, а не источники ответа:
+                # иначе хост CDN поиска попадает в «конкуренты».
+                if key not in _NOT_SOURCES:
+                    walk(value)
         elif isinstance(node, list):
             for value in node:
                 walk(value)
         elif isinstance(node, str) and node.startswith(("http://", "https://")):
-            found.append(node)
+            if node not in seen:
+                seen.add(node)
+                found.append(node)
 
+    seen = set()
     walk(data)
     return found
 
@@ -246,12 +256,22 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
     messages = [{"role": "user", "content": prompt}]
     bearer = {"Authorization": f"Bearer {key}"}
 
-    if name in ("perplexity", "deepseek"):
+    if name == "perplexity":
         headers, payload = bearer, {"model": model, "messages": messages}
+    elif name == "deepseek":
+        # Поиск без размышлений — как в чате DeepSeek: модель сама решает,
+        # искать ли, и отвечает со ссылками. С размышлениями тот же инструмент
+        # включает «глубокий поиск» — это другой замер.
+        headers = bearer
+        payload = {"model": model, "messages": messages,
+                   "thinking": {"type": "disabled"},
+                   "tools": [{"type": "deepseek_web_search"}]}
     elif name in ("openai", "xai"):
         headers = bearer
         payload = {"model": model, "input": prompt,
                    "tools": [{"type": "web_search"}]}
+        if name == "openai":
+            payload["store"] = False      # вопросы о бренде не хранятся у провайдера
     elif name == "gemini":
         # Ключ идёт заголовком, а не в адресе: адрес попадает в логи прокси и
         # в текст ошибок.
@@ -264,20 +284,23 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
         headers = bearer
         payload = {"model": model, "input": {"messages": messages},
                    "parameters": {"result_format": "message", "enable_search": True,
-                                  "search_options": {"enable_source": True}}}
+                                  "search_options": {"search_strategy": "agent",
+                                                     "enable_source": True}}}
     elif name == "glm":
         headers = bearer
-        search = {"search_result": True}
+        # Без enable=true инструмент объявлен, но поиск выключен: по умолчанию false.
+        search = {"enable": True, "search_result": True}
         if opts["search_engine"]:
             search["search_engine"] = opts["search_engine"]
         payload = {"model": model, "messages": messages,
                    "tools": [{"type": "web_search", "web_search": search}]}
     elif name == "doubao":
         headers = bearer
-        payload = {"model": model, "input": prompt, "tools": [{"type": "web_search"}]}
+        payload = {"model": model, "input": prompt, "tools": [{"type": "web_search"}],
+                   "store": False}
     elif name == "mistral":
         headers = bearer
-        payload = {"model": model, "inputs": prompt, "stream": False,
+        payload = {"model": model, "inputs": prompt, "stream": False, "store": False,
                    "tools": [{"type": "web_search"}]}
     elif name == "yandex":
         env_map = os.environ if env is None else env
@@ -287,7 +310,9 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
             raise SourceError(tr("для {a0} нужен ещё каталог облака: задай {a1} или "
                                  "`cite.yandex.folder` в indexgap.json",
                                  a0=meta["title"], a1=meta["folder_env"][0]))
-        headers = {"Authorization": f"Api-Key {key}"}
+        # Как в примерах AI Studio для OpenAI-совместимого API: ключ — Bearer,
+        # каталог — заголовком x-project и в адресе модели.
+        headers = {"Authorization": f"Bearer {key}", "x-project": folder}
         target = model if model.startswith("gpt://") else f"gpt://{folder}/{model}"
         payload = {"model": target, "input": prompt, "tools": [{"type": "web_search"}]}
     else:

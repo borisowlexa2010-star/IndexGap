@@ -727,8 +727,7 @@ COMMANDS = [
  ("cite", "Measure whether AI search cites and recommends you",
   "Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, "
   "Mistral and YandexGPT a set of real user questions and counts how often your domain "
-  "comes back among the sources (DeepSeek's API has no web search, so its answers are "
-  "marked as not searched). The only command that needs API keys, and it sends nothing "
+  "comes back among the sources. The only command that needs API keys, and it sends nothing "
   "without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app "
   "answers, an open-geo run artifact or a canonry results export — and scores them against "
   "prompts.csv and brand.json: brands named, own citations, and the recommended and loss "

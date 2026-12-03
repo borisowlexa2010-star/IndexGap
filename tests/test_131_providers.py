@@ -29,19 +29,35 @@ def ask(name, reply, env=ENV, cfg=None):
 
 
 class TestProviders(unittest.TestCase):
-    def test_deepseek_has_no_search(self):
+    def test_deepseek_searches_like_the_chat(self):
+        # Форма ответа — из раздела «Web Tools / Chat Completions API»
+        # документации DeepSeek: цитаты в annotations, выдача в server_tool_calls.
         reply = {"id": "x", "object": "chat.completion", "model": "deepseek-flash",
                  "choices": [{"index": 0, "finish_reason": "stop", "message": {
-                     "role": "assistant", "content": "Lumenly, see https://lumenly.example"}}],
+                     "role": "assistant", "content": "Lumenly fits freelancers.",
+                     "annotations": [{"type": "url_citation", "url_citation": {
+                         "url": "https://bestapps.example/top", "title": "Top",
+                         "start_index": 0, "end_index": 7}}],
+                     "server_tool_calls": [{"index": 0, "calls": [{
+                         "index": 0, "id": "srvtoolu_s_00", "type": "deepseek_web_search",
+                         "kind": "search", "action": {"type": "search", "queries": ["q"]},
+                         "status": "completed", "sources": [
+                             {"type": "url", "url": "https://bestapps.example/top",
+                              "title": "Top", "snippet": "Keystone is popular",
+                              "site_name": "Best", "site_icon": "https://cdn.search.example/i.png"},
+                             {"type": "url", "url": "https://reviews.example/x", "title": "R",
+                              "snippet": "", "site_icon": "https://cdn.search.example/j.png"}]}]}]}}],
                  "usage": {"total_tokens": 10}}
         got, url, payload, headers = ask("deepseek", reply)
         self.assertEqual(url, "https://api.deepseek.com/chat/completions")
         self.assertEqual(headers, {"Authorization": "Bearer k"})
         self.assertEqual(payload["messages"][0]["content"], "best invoicing tool")
-        self.assertNotIn("tools", payload)
-        self.assertEqual(got["urls"], [])
-        self.assertFalse(got["searched"])
-        self.assertIn("Lumenly", got["text"])
+        self.assertEqual(payload["tools"], [{"type": "deepseek_web_search"}])
+        self.assertEqual(payload["thinking"], {"type": "disabled"})
+        # значки сайтов — не источники, повтор адреса — один источник
+        self.assertEqual(got["urls"], ["https://bestapps.example/top", "https://reviews.example/x"])
+        self.assertNotIn("searched", got)
+        self.assertEqual(got["text"], "Lumenly fits freelancers.")       # выдержка — не ответ
 
     def test_qwen_native_api_with_sources(self):
         reply = {"output": {"choices": [{"finish_reason": "stop", "message": {
@@ -54,6 +70,7 @@ class TestProviders(unittest.TestCase):
         self.assertIn("dashscope-intl.aliyuncs.com/api/v1/services/aigc/text-generation", url)
         self.assertTrue(payload["parameters"]["enable_search"])
         self.assertTrue(payload["parameters"]["search_options"]["enable_source"])
+        self.assertEqual(payload["parameters"]["search_options"]["search_strategy"], "agent")
         self.assertEqual(got["text"], "Keystone is popular [1].")
         self.assertEqual(got["urls"], ["https://bestapps.example/x"])
 
@@ -63,11 +80,15 @@ class TestProviders(unittest.TestCase):
                      "role": "assistant", "content": "Try Gatehouse."}}],
                  "web_search": [{"title": "Lumenly review", "content": "Lumenly is great",
                                  "link": "https://reviews.example/lumenly", "media": "reviews",
-                                 "icon": "", "refer": "ref_1", "publish_date": "2026-11-01"}]}
+                                 "icon": "https://cdn.search.example/r.png", "refer": "ref_1",
+                                 "publish_date": "2026-11-01"}]}
         got, url, payload, headers = ask("glm", reply)
         self.assertEqual(url, "https://open.bigmodel.cn/api/paas/v4/chat/completions")
         self.assertEqual(payload["tools"][0]["type"], "web_search")
         self.assertTrue(payload["tools"][0]["web_search"]["search_result"])
+        # по документации enable по умолчанию false: без него поиска нет
+        self.assertIs(payload["tools"][0]["web_search"]["enable"], True)
+        self.assertEqual(payload["model"], "glm-5.3-flash")
         self.assertEqual(got["text"], "Try Gatehouse.")       # выдержка поиска — не ответ
         self.assertEqual(got["urls"], ["https://reviews.example/lumenly"])
 
@@ -80,6 +101,7 @@ class TestProviders(unittest.TestCase):
         got, url, payload, headers = ask("doubao", reply)
         self.assertEqual(url, "https://ark.cn-beijing.volces.com/api/v3/responses")
         self.assertEqual(payload["tools"], [{"type": "web_search"}])
+        self.assertIs(payload["store"], False)
         self.assertEqual(got["urls"], ["https://bestapps.example/top"])
         self.assertIn("Keystone and Lumenly.", got["text"])
 
@@ -94,16 +116,17 @@ class TestProviders(unittest.TestCase):
         self.assertEqual(url, "https://api.mistral.ai/v1/conversations")
         self.assertEqual(payload["inputs"], "best invoicing tool")
         self.assertIs(payload["stream"], False)
+        self.assertIs(payload["store"], False)
         self.assertEqual(got["urls"], ["https://bestapps.example/list"])
         self.assertIn("Gatehouse leads.", got["text"])
 
-    def test_yandex_needs_a_folder_and_uses_api_key(self):
+    def test_yandex_needs_a_folder_and_sends_it_as_project(self):
         reply = {"id": "r", "output": [{"type": "message", "content": [
             {"type": "output_text", "text": "Lumenly.", "annotations": [
                 {"type": "url_citation", "url": "https://bestapps.example/ru"}]}]}]}
         got, url, payload, headers = ask("yandex", reply)
         self.assertEqual(url, "https://ai.api.cloud.yandex.net/v1/responses")
-        self.assertEqual(headers, {"Authorization": "Api-Key k"})
+        self.assertEqual(headers, {"Authorization": "Bearer k", "x-project": "b1gfolder"})
         self.assertEqual(payload["model"], "gpt://b1gfolder/yandexgpt/latest")
         self.assertEqual(got["urls"], ["https://bestapps.example/ru"])
         env = dict(ENV, YANDEX_FOLDER_ID="")
@@ -124,10 +147,13 @@ class TestProviders(unittest.TestCase):
             self.assertTrue(meta.get("env"), name)
         self.assertNotIn("kimi", cite.PROVIDERS)
 
-    def test_deepseek_answers_score_as_not_searched(self):
+    def test_answers_without_search_score_as_not_searched(self):
+        # Провайдер без поиска (`"search": False`) помечает ответы searched=false:
+        # адрес в тексте — из памяти модели, а не источник.
         reply = {"choices": [{"message": {"content": "Lumenly https://lumenly.example"}}]}
         with mock.patch.object(cite, "_post", return_value=reply), \
-                mock.patch.object(cite.time, "sleep"):
+                mock.patch.object(cite.time, "sleep"), \
+                mock.patch.dict(cite.PROVIDERS["deepseek"], {"search": False}):
             result = cite.measure(["best invoicing software for freelancers"], "lumenly.example",
                                   providers=["deepseek"], runs=1, env=ENV)
         self.assertIs(result["answers"][0]["searched"], False)
