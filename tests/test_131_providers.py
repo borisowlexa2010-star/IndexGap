@@ -127,7 +127,7 @@ class TestProviders(unittest.TestCase):
         got, url, payload, headers = ask("yandex", reply)
         self.assertEqual(url, "https://ai.api.cloud.yandex.net/v1/responses")
         self.assertEqual(headers, {"Authorization": "Bearer k", "x-project": "b1gfolder"})
-        self.assertEqual(payload["model"], "gpt://b1gfolder/yandexgpt/latest")
+        self.assertEqual(payload["model"], "gpt://b1gfolder/aliceai-llm/latest")
         self.assertEqual(got["urls"], ["https://bestapps.example/ru"])
         env = dict(ENV, YANDEX_FOLDER_ID="")
         with self.assertRaises(SourceError):

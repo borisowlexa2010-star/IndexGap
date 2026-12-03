@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.32.0 — unreleased
+## 1.32.0 — 2026-12-03
 
 The package now says what a site is built with and how crawlers see it,
 instead of handling framework quirks silently inside the checks.
@@ -45,6 +45,37 @@ instead of handling framework quirks silently inside the checks.
   SvelteKit, rendering outside a `client:only` island in Astro, build-time
   rendering of a client-side widget for static generators, and a JS-only block
   or lazy-load plugin on hosted builders and CMSs.
+* **Crawlers documented since 1.31:** YandexBot and
+  YandexRenderResourcesBot (search), Google-Agent, Google-GeminiNotebook and
+  Google-NotebookLM (fetches on a user's request), Google-CloudVertexBot (Vertex
+  AI Search for the site owner), Claude-Agent, MistralAI-Index (Le Chat's
+  search index) and MistralAI-Training. `doctor` reads a robots.txt block of
+  MistralAI-Index as a search loss and of MistralAI-Training as a training
+  opt-out.
+
+### Changed
+
+* **Yandex in `cite`:** the default model is Alice AI (`aliceai-llm/latest`),
+  the model behind Alice's answers; YandexGPT and the folder's other models are
+  set with `cite.yandex.model`.
+* **Perplexity:** requests go to `/v1/sonar`; the Sonar API has moved there
+  from `/chat/completions`.
+* Default models follow each provider's current list: `gpt-6.2-sol` for
+  OpenAI, `gemini-3.8-flash` for Gemini, `grok-4.7` for xAI. Every one can be
+  changed in `indexgap.json`.
+* The OAI-SearchBot user agent used by `--probe-bots` is the current 1.4
+  string.
+
+### Fixed
+
+* **Gemini sources:** grounding links are redirects through
+  `vertexaisearch.cloud.google.com`, which made Google's redirect host look
+  like the most cited site. A redirect now counts as the domain Gemini names
+  for it, and is skipped when it names none.
+* **YandexAdditional** was described as a crawler. Yandex documents it as a
+  robots.txt rule only: it sends no requests, so it is no longer expected in
+  logs or probed with `--probe-bots`; Alice AI takes pages from the YandexBot
+  index.
 
 ## 1.31.1 — 2026-12-03
 

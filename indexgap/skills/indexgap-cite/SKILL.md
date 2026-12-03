@@ -30,9 +30,10 @@ indexgap check ./public --site https://example.com
 
 - В таблице «Боты по логам» смотри колонку «зачем приходит». **ИИ-поиск**
   (OAI-SearchBot, Claude-SearchBot, PerplexityBot) и **ИИ по запросу человека**
-  (ChatGPT-User, Claude-User, Perplexity-User, YandexAdditional) — то, из чего
+  (ChatGPT-User, Claude-User, Perplexity-User, Google-Agent) — то, из чего
   собираются ответы. **Обучение** (GPTBot, ClaudeBot, CCBot) на сегодняшние
-  ответы не влияет.
+  ответы не влияет. Алиса AI берёт материалы из индекса YandexBot:
+  YandexAdditional — только правило robots.txt, своих запросов у него нет.
 - «N из N запросов получили 401/403» у бота ИИ-поиска — почти всегда защита
   CDN, а не robots.txt. Правится в настройках CDN.
 - `--probe-bots` открывает главную как браузер и как ИИ-боты. Это подсказка,

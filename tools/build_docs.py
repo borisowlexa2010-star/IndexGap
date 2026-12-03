@@ -734,7 +734,7 @@ COMMANDS = [
   "answers/<engine>/<id>.md, and three samples for the ten prompts closest to buying."),
  ("cite", "Measure whether AI search cites and recommends you",
   "Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, "
-  "Mistral and YandexGPT a set of real user questions and counts how often your domain "
+  "Mistral and Alice AI (Yandex AI Studio) a set of real user questions and counts how often your domain "
   "comes back among the sources. The only command that needs API keys, and it sends nothing "
   "without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app "
   "answers, an open-geo run artifact or a canonry results export — and scores them against "

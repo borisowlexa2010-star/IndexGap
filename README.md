@@ -269,7 +269,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v1.31.1
+- uses: borisowlexa2010-star/IndexGap@v1.32.0
   with:
     root: out
     site: https://example.com
@@ -293,7 +293,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v1.31.1
+- uses: borisowlexa2010-star/IndexGap@v1.32.0
   with:
     root: out
     site: https://example.com
@@ -672,7 +672,7 @@ Engines recognised for app answers include ChatGPT, Gemini, Perplexity, Claude,
 Copilot, Google AI Mode, DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM,
 Alice AI and Le Chat. API measurement covers Perplexity, OpenAI, Gemini, Grok,
 DeepSeek, Qwen, GLM, Doubao, Mistral and
-YandexGPT.
+Alice AI (Yandex AI Studio).
 
 **AI crawlers from your server logs, no keys.** `doctor --logs access.log`
 (combined format or CDN JSON lines, `.gz` read as is, repeatable) shows which
@@ -811,7 +811,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v1.31.1
+  rev: v1.32.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
