@@ -76,6 +76,9 @@ def _markdown(path: str) -> list:
             if not fname.lower().endswith((".md", ".txt")):
                 continue
             text, _ = read_text(os.path.join(folder, fname))
+            # Ответ, сохранённый в Windows, приходит с \r\n: текст ответа
+            # и разбор шапки не должны зависеть от системы.
+            text = text.replace("\r\n", "\n").replace("\r", "\n")
             fields, body = _front_matter(text)
             via = (fields.get("collected_via") or "app_paste").lower()
             if via not in VIA:

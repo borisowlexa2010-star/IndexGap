@@ -53,6 +53,13 @@ class TestFormats(unittest.TestCase):
         self.assertEqual((got["collected_via"], got["note"], got["text"]),
                          ("browser", "clean profile", "Keystone.\n"))
 
+    def test_windows_line_endings_are_normalised(self):
+        os.makedirs(os.path.join(self.dir, "claude"))
+        with open(os.path.join(self.dir, "claude", "p01.md"), "wb") as fh:
+            fh.write(b"---\r\ncollected_via: browser\r\n---\r\nKeystone.\r\n")
+        got = aeo_import.load(self.dir)["answers"][0]
+        self.assertEqual((got["collected_via"], got["text"]), ("browser", "Keystone.\n"))
+
     def test_open_geo_artifact(self):
         loaded = aeo_import.load(os.path.join(FIX, "open-geo-run.json"))
         self.assertEqual(loaded["format"], "open-geo")
