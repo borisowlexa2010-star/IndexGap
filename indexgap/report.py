@@ -198,8 +198,21 @@ CODE_HELP = {
     "robots-blocks-page": N_("robots.txt не пускает поисковик на эту страницу: она есть в сборке и, скорее всего, в sitemap, но текст её прочитан не будет."),
     "robots-blocks-all": N_("robots.txt закрывает сайт целиком."),
     "ai-crawler-blocked": N_("В robots.txt закрыт краулер ИИ-поисковика."),
+    "price-not-text": N_("Страница цен, а цен в исходном HTML нет: таблицу тарифов рисует скрипт или она картинкой. ИИ-поиск возьмёт цены с чужих сайтов."),
+    "lastmod-fake": N_("Почти у всех адресов sitemap один и тот же lastmod — дата сборки, а не правки. Поисковик перестаёт верить этим датам."),
     "robots-no-sitemap": N_("В robots.txt нет строки Sitemap."),
     "no-robots": N_("robots.txt не проверялся."),
+    # Замер ИИ-ответов.
+    "prompt-branded-in-discovery": N_("Вопрос без бренда называет бренд: он меряет только то, знает ли ИИ имя."),
+    "prompt-category-leak": N_("В вопросе словами покупателя стоит слово категории."),
+    "prompt-words-imbalance": N_("Вопросов словами покупателя меньше трети набора."),
+    "prompt-few": N_("Вопросов без бренда меньше двадцати: доли слишком шумные."),
+    "prompt-dup": N_("Два почти одинаковых вопроса в наборе."),
+    "untracked-competitor": N_("Ответы рекомендуют бренд, которого нет в brand.json."),
+    "up-for-grabs": N_("На вопрос ни один ответ не рекомендует никого."),
+    "cited-not-named": N_("Ответ ссылается на ваш сайт, но бренд не называет."),
+    "own-page-dependence": N_("Доля рекомендаций, в которых процитирована ваша же страница."),
+    "ai-fact-wrong": N_("ИИ называет о бренде цену или процент, которых нет на сайте."),
 }
 
 
@@ -275,6 +288,33 @@ def _crawlers_html(crawl: dict, ai_seg: dict = None) -> str:
                       a0=30, a1=len(ordered)) if len(ordered) > 30 else ""))
     notes = "".join(f'<p class="note">{_esc(n)}</p>' for n in crawl.get("notes") or ())
     return out + tr("<p class=\"note\">Обучающие боты (GPTBot, ClaudeBot, CCBot) на цитирование сегодня не влияют, поэтому в «открыто ИИ-поиском» не считаются. «По запросу человека» — ассистент открыл страницу, отвечая на чей-то вопрос.</p>") + notes
+
+
+def _probe_html(probe: dict) -> str:
+    """Главная по User-Agent: браузер и боты ИИ рядом, с оговоркой про IP."""
+    if not probe or not probe.get("browser"):
+        return ""
+    from .crawlers import PROBE_VERDICT
+
+    def status(row):
+        if row.get("status") is None:
+            return _esc(row.get("error") or "—")
+        return _esc(row["status"]) + (tr(" · проверка браузера") if row.get("challenge") else "")
+
+    hl = ' class="hl"'
+    rows = [f'<tr><td>{tr("браузер")}</td><td class="n">{status(probe["browser"])}</td>'
+            f'<td>{_esc(probe["browser"].get("title") or "")}</td><td></td></tr>']
+    rows += [f'<tr{hl if b.get("verdict") in ("blocked", "differs") else ""}>'
+             f'<td>{_esc(b["name"])}</td><td class="n">{status(b)}</td>'
+             f'<td>{_esc(b.get("title") or "")}</td>'
+             f'<td>{_esc(tr(PROBE_VERDICT[b["verdict"]]) if b.get("verdict") in PROBE_VERDICT else "")}</td></tr>'
+             for b in probe.get("bots") or ()]
+    return (tr("<h2>Главная по User-Agent</h2>")
+            + f'<p class="sub mono">{_esc(probe.get("url", ""))}</p>'
+            + tr("<div class=\"scroll\"><table><thead><tr><th>кто</th><th class=\"n\">ответ</th>"
+                 "<th>title</th><th>что это значит</th></tr></thead><tbody>")
+            + "".join(rows) + "</tbody></table></div>"
+            + f'<p class="note">{_esc(probe.get("caveat", ""))}</p>')
 
 
 def _funnel_html(f: dict) -> str:
@@ -488,8 +528,11 @@ def build(analysis: dict, funnel_result: dict = None, causes: list = None,
           cross: list = None, notes: list = None, title: str = tr("Отчёт конвейера"),
           templates: list = None, segments: dict = None,
           crawl: dict = None, ai_segments: dict = None,
-          trend: dict = None, baseline: str = "") -> str:
-    """`trend` — сравнение с прошлым прогоном (`doctor.compare_runs`), `baseline` — его файл."""
+          trend: dict = None, baseline: str = "", probe: dict = None) -> str:
+    """
+    `trend` — сравнение с прошлым прогоном (`doctor.compare_runs`), `baseline` — его
+    файл, `probe` — главная глазами браузера и ботов ИИ (`crawlers.probe_bots`).
+    """
     pages = analysis.get("pages") or []
     issues = analysis.get("issues") or []
     graph = analysis.get("graph") or {}
@@ -541,7 +584,7 @@ def build(analysis: dict, funnel_result: dict = None, causes: list = None,
                         + _segments_html(segments)
                         + _crawlers_html(crawl, ai_segments))
 
-    doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + funnel_block, a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
+    doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + funnel_block + _probe_html(probe), a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
 
     directory = os.path.dirname(os.path.abspath(out_path)) or "."
     os.makedirs(directory, exist_ok=True)

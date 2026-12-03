@@ -1,0 +1,33 @@
+{
+  "schema_version": "open-geo.run-artifact.v1",
+  "generated_at": "2026-11-20T10:00:00+00:00",
+  "run": {"id": 7, "run_at": "2026-11-20T09:00:00Z", "status": "completed", "engine": "google",
+          "group_id": null, "n_queries": 3, "n_ok": 3, "n_failed": 0},
+  "brand": {"id": 1, "name": "Lumenly", "target": "lumenly.example"},
+  "metrics": {"all": {"run_id": 7, "lens": "all", "n_queries": 3}},
+  "lens_sentiment": {"all": null},
+  "results": [
+    {"query": "best invoicing software for freelancers", "lens": "general",
+     "captured_at": "2026-11-20T09:01:00Z", "overview_present": true,
+     "sources": [{"rank": 1, "url": "https://bestapps.example/invoicing", "domain": "bestapps.example"},
+                 {"rank": 2, "url": "https://lumenly.example/features", "domain": "lumenly.example"}],
+     "citations": [{"rank": 1, "url": "https://lumenly.example/features", "domain": "lumenly.example"}],
+     "target_source_ranks": [2], "target_citation_ranks": [1],
+     "answer_text_md": "Popular picks are **Keystone** and **Gatehouse**.",
+     "brand_in_answer_text": false, "sentiment": "cited, not named",
+     "screenshot_path": null, "prior_context": false, "prior_context_evidence": null},
+    {"query": "Alternatives to Keystone?", "lens": "comparative",
+     "captured_at": "2026-11-20T09:02:00Z", "overview_present": true,
+     "sources": [{"rank": 1, "url": "https://bestapps.example/keystone-alternatives", "domain": "bestapps.example"}],
+     "citations": [], "target_source_ranks": [], "target_citation_ranks": [],
+     "answer_text_md": "Lumenly and Gatehouse are common alternatives to Keystone.",
+     "brand_in_answer_text": true, "sentiment": "listed first",
+     "screenshot_path": null, "prior_context": false, "prior_context_evidence": null},
+    {"query": "cheapest invoicing tool with recurring invoices", "lens": "general",
+     "captured_at": "2026-11-20T09:03:00Z", "overview_present": false,
+     "sources": [], "citations": [], "target_source_ranks": [], "target_citation_ranks": [],
+     "answer_text_md": null, "brand_in_answer_text": false, "sentiment": null,
+     "screenshot_path": null, "prior_context": false, "prior_context_evidence": null}
+  ],
+  "domain_stats": {"all": []}
+}

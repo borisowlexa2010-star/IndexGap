@@ -100,8 +100,9 @@ indexgap notify --key <your-key>    # tell IndexNow what actually changed
 indexgap doctor --sitemap ./public/sitemap.xml --indexed gsc.csv
 indexgap portfolio projects.json    # every site you own, in one run
 indexgap profiles                   # what the content-type presets change
-indexgap cite --domain example.com --prompt "best visa service for Thailand"
-                                    # do AI answers cite you? (your own API keys)
+indexgap prompts lint prompts.csv  # a buyer prompt set for measuring AI answers
+indexgap cite --import answers/ --prompts prompts.csv --brand brand.json
+                                    # does AI name, recommend and cite you?
 indexgap fetch https://example.com --out-dir ./live
                                     # no build? download the live site for check
 ```
@@ -268,7 +269,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v1.30.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.0
   with:
     root: out
     site: https://example.com
@@ -292,7 +293,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v1.30.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.0
   with:
     root: out
     site: https://example.com
@@ -626,6 +627,39 @@ cites you" — what it measured is the API, which OpenAI's own docs describe as
 behaving differently from the product. It is the only command that needs API
 keys, it is off by default, and it sends nothing without `--send`.
 
+**Recommended, not just cited.** A citation is one of three different things.
+An answer can *name* a brand, *recommend* it, or *cite* its site, and an AI can
+cite your blog while recommending three competitors. 1.31 measures all three:
+
+```bash
+indexgap prompts lint prompts.csv --brand brand.json      # buyer prompts vs category prompts, no brand names
+indexgap prompts pack prompts.csv --out paste-pack.md     # a pack for collecting answers in the apps by hand
+indexgap cite --import answers/ --prompts prompts.csv --brand brand.json --out cite-2026-12
+indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+  --facts --root ./public --targets targets.csv --fetch --out cite-2026-12
+```
+
+- **Where answers come from.** They come from the apps people use: a markdown
+  folder you paste into, an open-geo run artifact, or a canonry results export.
+  They can also come from the APIs with `--send`. App and API numbers are always
+  shown in separate columns, never added together.
+- **What the script finds.** It finds which brands each answer names, in order,
+  and whether your site is cited.
+- **What the agent fills in.** It fills in which brands the answer actually
+  recommends, and why you lost each prompt. The labels are: open ground, not in
+  the running, cited but not picked, named but not picked, wrong facts.
+- **The report.** It opens with the gap between prompts in the category's
+  words and prompts in the buyer's words. Every rate carries its sample size.
+- **`--facts`.** Checks prices and numbers the answers state about you against
+  the site, and names the page the answer cited next to the error.
+- **`--targets`.** Lists the third-party pages AI cites that do not list you.
+
+Engines recognised for app answers include ChatGPT, Gemini, Perplexity, Claude,
+Copilot, Google AI Mode, DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM,
+Alice AI and Le Chat. API measurement covers Perplexity, OpenAI, Gemini, Grok,
+DeepSeek (answers from memory, no search), Qwen, GLM, Doubao, Mistral and
+YandexGPT.
+
 **AI crawlers from your server logs, no keys.** `doctor --logs access.log`
 (combined format or CDN JSON lines, `.gz` read as is, repeatable) shows which
 bots actually fetched which pages, split by why they came: **training**
@@ -744,9 +778,9 @@ killed a 47,000-page run. Across eleven of them critical findings went from
 
 ## For agents
 
-`SKILL.en.md` at the root is the overview (`SKILL.md` is the same in Russian). `indexgap/skills/` holds five
+`SKILL.en.md` at the root is the overview (`SKILL.md` is the same in Russian). `indexgap/skills/` holds six
 stage-specific skills — `indexgap-plan`, `indexgap-review`, `indexgap-publish`,
-`indexgap-portfolio`, `indexgap-cite` — which `indexgap init` copies into your project's
+`indexgap-portfolio`, `indexgap-cite`, `indexgap-aeo-fix` — which `indexgap init` copies into your project's
 `.claude/skills/`. A narrow skill fires more accurately than a broad one:
 the agent sees only the commands and finding codes for the stage it's in.
 
@@ -763,7 +797,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v1.30.0
+  rev: v1.31.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

@@ -1,5 +1,112 @@
 # Changelog
 
+## 1.31.0 — 2026-12-03
+
+AI answers are now measured the way buyers meet them: whether an answer
+*names* the brand, *recommends* it and *cites* its site are three separate
+numbers, with the reason for every lost prompt and a check of the facts AI
+states. The method follows the open OpenAEO audit (MIT); the code is written
+from scratch in this package's style, standard library only.
+
+### Prompt sets: `indexgap prompts`
+
+* `prompts lint prompts.csv` checks the prompt set before anything is collected:
+  * `prompt-branded-in-discovery`: the brand named in a discovery prompt;
+  * `prompt-category-leak`: category words in a buyer-words prompt;
+  * `prompt-words-imbalance`: fewer than a third of prompts in buyer words;
+  * `prompt-few`: fewer than 20 discovery prompts;
+  * `prompt-dup`: near-duplicate prompts.
+* `prompts pack` writes a paste pack for collecting answers in the apps by
+  hand: temporary chats, the copy button, a fixed folder layout, and three
+  samples for the prompts closest to buying.
+* `brand.json` holds:
+  * aliases, localised ones included;
+  * the domain, the market and the category words;
+  * competitors;
+  * `not_confused_with`: a brand mention in a sentence about a namesake is not
+    counted.
+
+### Measuring answers: `indexgap cite`
+
+* `--import` reads answers from a markdown folder (`answers/<engine>/<id>.md`),
+  an open-geo run artifact v1 or a canonry results export v1. Every answer
+  carries `collected_via` (api, app_paste or browser), and the report never
+  adds them together.
+* For each answer:
+  * the brands it names, in order;
+  * whether our site is cited, and every cited host;
+  * whether the answer searched the web or came from memory.
+
+  The agent fills in which brands it actually recommends and, for every lost
+  prompt, one reason: open ground, not in the running, cited but not picked,
+  named but not picked, or wrong facts. These are kept on re-runs.
+* Rates are computed on prompts that do not name the brand, each with its
+  sample size:
+  * recommended, mentioned and own-site cited;
+  * first place and position;
+  * share of voice for every brand.
+
+  They are split by engine, prompt type and words, and the report opens with
+  the gap between category-words and buyer-words prompts.
+* New findings:
+  * `untracked-competitor`: a brand recommended in 2+ answers that is not tracked;
+  * `up-for-grabs`: prompts where no answer recommends anyone;
+  * `cited-not-named`: our site is cited but the brand is not named;
+  * `own-page-dependence`: recommendations that rest only on our own pages.
+* `--facts` compares prices and numbers that answers state about the brand
+  with the site build, a dataset or the live site. `ai-fact-wrong` names the
+  claim, the right value, the page that has it, and the URL the answer cited
+  next to the claim. Competitors' comparison pages are flagged.
+* `--targets targets.csv` lists the third-party pages the answers cite,
+  weighted by answers. With `--fetch` they are grouped:
+  * often cited, we are absent;
+  * we are listed below competitors;
+  * directory or ranking;
+  * unreadable.
+
+  An unreadable page is never counted as "absent".
+* `--baseline` applies Fisher's exact test to the recommended, mention and
+  citation rates, and refuses to compare runs with a different prompt set or
+  collection method.
+* More engines:
+  * **API** (all need `--send` and your own keys): DeepSeek (its API has no
+    web search, so answers come from memory and are marked so), Qwen, GLM,
+    Doubao, Mistral and YandexGPT.
+  * **App folders:** answers from DeepSeek, Qwen, Kimi, Doubao, Yuanbao,
+    ERNIE, GLM, Alice AI and Le Chat are recognised.
+  * **Matching:** brand names are matched in Chinese, Japanese and Korean
+    answers too.
+
+### Site checks for AI
+
+* `ai-crawler-blocked` covers more of what each block does:
+  * Google-Extended also removes the site from grounded answers in Gemini,
+    while Google Search and AI Overviews are unaffected;
+  * YandexAdditional is now known: blocking it keeps the site out of Alice AI
+    answers.
+* New `price-not-text` (warning): a pricing page whose HTML has no price, so
+  AI quotes prices from third-party pages. An empty JavaScript shell is
+  reported only as `js-shell`.
+* New `lastmod-fake` (warning): 90% or more of a sitemap of 10+ addresses share
+  one build timestamp. It replaces the doctor note and now also runs in `check`.
+* New `doctor --probe-bots`: opens the home page as a browser and as AI bots
+  and reports refusals and challenge pages. It always carries the caveat that
+  CDNs verify real bots by IP; server logs stay the main source.
+
+### Skills
+
+* `indexgap-cite` follows the new order:
+  1. logs and site checks;
+  2. the prompt set;
+  3. app answers, with a clean Claude run from an empty folder;
+  4. API;
+  5. scoring;
+  6. facts;
+  7. third-party pages.
+* New `indexgap-aeo-fix` turns the loss reasons and `targets.csv` into a ranked
+  list of specific actions, each tied to a row of the report, with rules for
+  answer pages and comparison pages.
+
 ## 1.30.0 — 2026-11-27
 
 This release covers the 17 findings 1.29 left open: 14 needed new design work

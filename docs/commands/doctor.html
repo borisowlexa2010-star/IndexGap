@@ -19,7 +19,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"indexgap doctor \u2014 the crawl-to-index funnel","description":"The crawl-to-index funnel. Usage, flags and where doctor sits in the indexgap pipeline.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-11-27",
+ "datePublished":"2026-08-29","dateModified":"2026-12-03",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -92,13 +92,13 @@ font-size:.85rem;color:var(--ink3)}
 <h1>indexgap doctor</h1>
 <div class="meta"><span class="tag acc">command</span></div>
 <p class="lede">The crawl-to-index funnel.</p>
-<p>Follows the pages from what was generated, through the sitemap, to what each search engine has actually indexed — and reports where they were lost, section by section: the URL section that loses noticeably more than the rest of the site is highlighted, because the cause there is usually one template, one set of links or one sitemap. Given a Bing Webmaster Tools AI Performance export, it adds the step after the index: which pages Microsoft Copilot actually cites, which of them you have closed from search, and which you left out of the sitemap. --logs reads the server's access log and shows which pages AI search bots and assistants acting on a person's request actually fetched — separately from training crawlers — and which sections they skip; --verify-bots drops spoofed bots by their published address ranges; --cite adds a cite measurement; --baseline says what dropped out and which sections became gaps since the last run; --history keeps every run and draws the funnel over time.</p>
+<p>Follows the pages from what was generated, through the sitemap, to what each search engine has actually indexed — and reports where they were lost, section by section: the URL section that loses noticeably more than the rest of the site is highlighted, because the cause there is usually one template, one set of links or one sitemap. Given a Bing Webmaster Tools AI Performance export, it adds the step after the index: which pages Microsoft Copilot actually cites, which of them you have closed from search, and which you left out of the sitemap. --logs reads the server's access log and shows which pages AI search bots and assistants acting on a person's request actually fetched — separately from training crawlers — and which sections they skip; --verify-bots drops spoofed bots by their published address ranges; --probe-bots opens the home page as a browser and as AI bots and compares the responses, to catch a CDN refusing them — a hint only, since CDNs recognise real bots by IP and the logs stay the evidence; --cite adds a cite measurement; --baseline says what dropped out and which sections became gaps since the last run; --history keeps every run and draws the funnel over time.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap doctor [-h] [--site SITE] [--home HOME] [--config CONFIG]
                        [--profile PROFILE] [--sitemap SITEMAP] [--live]
                        [--indexed [engine=]file.csv] [--gsc GSC]
                        [--logs access.log] [--baseline old-doctor.json]
-                       [--history reports/] [--verify-bots]
+                       [--history reports/] [--probe-bots] [--verify-bots]
                        [--cite indexgap-cite.json] [--out OUT]
                        [--lang {en,ru}]
                        [root]
@@ -135,6 +135,10 @@ options:
   --history reports/    a history folder: the run is saved there, compared
                         with the previous one in it, and trend.html is drawn
                         beside it
+  --probe-bots          open the home page as a browser and as AI bots (OAI-
+                        SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot,
+                        Claude-User, bingbot) and compare the responses: is
+                        the CDN refusing the bots? Uses the network
   --verify-bots         check the bot addresses from --logs against published
                         ranges and DNS and drop spoofed ones. Uses the network
   --cite indexgap-cite.json
@@ -147,13 +151,13 @@ options:
   --lang {en,ru}        output language: en or ru. By default from
                         INDEXGAP_LANG or the system locale, otherwise English</code></pre>
 <h2>The rest of the pipeline</h2>
-<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="cite.html">cite</a><span>Measure whether AI search cites you</span></li></ul>
+<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li><li><a href="cite.html">cite</a><span>Measure whether AI search cites and recommends you</span></li></ul>
 <p><a href="profiles.html">← profiles</a> · <a href="fetch.html">fetch →</a></p>
 
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-11-27">2026-11-27</time>,
-  for indexgap 1.30.0.</p>
-  <p>indexgap 1.30.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-03">2026-12-03</time>,
+  for indexgap 1.31.0.</p>
+  <p>indexgap 1.31.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

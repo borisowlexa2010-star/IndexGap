@@ -133,7 +133,14 @@ AI_AGENTS = {
     "perplexitybot": N_("Perplexity не проиндексирует страницу"),
     "claudebot": N_("Anthropic не будет использовать страницу"),
     "claude-searchbot": N_("Claude не покажет страницу в ответах с поиском"),
-    "google-extended": N_("Gemini не будет использовать страницу для обучения (на AI Overviews не влияет)"),
+    # Google-Extended — не только обучение: тот же запрет закрывает страницу для
+    # ответов приложений Gemini и для grounding (Gemini API, Vertex AI). Поиск
+    # Google и AI Overviews он не трогает — их ведёт Googlebot.
+    "google-extended": N_("Gemini не будет использовать страницу ни для обучения, ни для "
+                          "ответов с опорой на источники (приложения Gemini, grounding в "
+                          "Gemini API и Vertex AI); на Google Поиск и AI Overviews не влияет"),
+    "yandexadditional": N_("Алиса AI (ассистент Яндекса) не будет брать материалы страницы "
+                           "в свои ответы; на поиск Яндекса не влияет"),
     "applebot-extended": N_("Apple Intelligence не будет использовать страницу"),
     "bingbot": N_("Bing не проиндексирует страницу — а вместе с ним Copilot"),
     "claude-user": N_("Claude не сможет открыть страницу по прямой просьбе пользователя"),
@@ -149,6 +156,10 @@ AI_AGENTS = {
 # выводится из текста сообщения: раньше она искалась по русскому слову внутри
 # уже переведённой строки, и в английском выводе все четыре были «инфо».
 AI_SEARCH_AGENTS = {"oai-searchbot", "perplexitybot", "claude-searchbot", "bingbot"}
+# Эти запреты не трогают обычный поиск, но убирают сайт из ответов ассистента:
+# Gemini (Google-Extended) и Алисы AI (YandexAdditional). Это уже не только
+# решение про обучение, но и не потеря поиска — поэтому «внимание».
+AI_ANSWER_AGENTS = {"google-extended", "yandexadditional"}
 
 
 # Опечатки, которые парсер Google принимает за настоящие директивы.
@@ -486,7 +497,8 @@ def check_robots(robots: dict, pages=None) -> list:
         entry = rules.get(agent)
         search = agent in AI_SEARCH_AGENTS
         if entry and (_search_bot_closed(entry) if search else _blocks_everything(entry)):
-            level = "critical" if search else "info"
+            level = ("critical" if search
+                     else "warning" if agent in AI_ANSWER_AGENTS else "info")
             issues.append((level, "robots.txt", "ai-crawler-blocked",
                            tr("{a0} закрыт: {a1}", a0=agent, a1=tr(why))))
     if not robots.get("sitemaps"):
@@ -771,6 +783,79 @@ def check_shell(page, cfg: dict = None) -> list:
                  # документации не должен зависеть от порядка файлов
                  tr("в исходном HTML нет текста — его рисует JavaScript, а краулеры ИИ-поиска его не исполняют"))]
     return []
+
+
+# Сегмент адреса, который называет страницу цен. Только сегмент целиком (или
+# из одних таких слов: `plans-and-pricing`): статья блога
+# `/blog/how-we-set-prices/` — не страница цен.
+_PRICE_WORDS = {"pricing", "price", "prices", "цены", "цена", "тарифы", "стоимость",
+                "preise", "tarifs", "prix", "precios", "prezzi", "precos", "preços"}
+# «plans» бывает и планировками квартир, и планами поездки: такой адрес — страница
+# цен, только если об этом говорят её title или H1.
+_PLAN_WORDS = {"plans", "plan"}
+_JOINERS = {"and", "и", "&", "y", "et", "und"}
+# Разделы, где страница с таким именем — статья или справка о ценах, а не прайс.
+_NOT_PRICING_SECTIONS = {"blog", "blogs", "news", "article", "articles", "post", "posts",
+                         "tag", "tags", "category", "categories", "topic", "topics",
+                         "docs", "doc", "documentation", "help", "support", "faq", "wiki",
+                         "kb", "guide", "guides", "learn", "блог", "статьи", "новости",
+                         "справка", "помощь"}
+_LOOKS_PRICED = re.compile(r"pric|тариф|цен[аыу]|стоимост|subscription|подписк|preis|tarif|prix|precio",
+                           re.I)
+
+
+def _segment_words(segment: str) -> list:
+    from urllib.parse import unquote
+    segment = unquote(segment).lower()
+    segment = re.sub(r"\.(?:html?|php|aspx?)$", "", segment)
+    return [w for w in re.split(r"[-_+.]+", segment) if w]
+
+
+def is_pricing_page(page) -> bool:
+    """
+    Страница цен по адресу: последний сегмент — `pricing`, `prices`, `цены`,
+    `тарифы`, `стоимость` (или `plans`, если title или H1 говорят о ценах), а
+    раздел выше — не блог и не справка.
+    """
+    from urllib.parse import urlsplit
+    segments = [s for s in urlsplit(page.url).path.split("/") if s]
+    if not segments:
+        return False
+    words = _segment_words(segments[-1])
+    meaningful = [w for w in words if w not in _JOINERS]
+    if not meaningful or any(w not in _PRICE_WORDS | _PLAN_WORDS for w in meaningful):
+        return False
+    if any(_segment_words(s) and set(_segment_words(s)) & _NOT_PRICING_SECTIONS
+           for s in segments[:-1]):
+        return False
+    if any(w in _PRICE_WORDS for w in meaningful):
+        return True
+    h1 = " ".join(text for level, text in (page.headings or ()) if level == 1)
+    return bool(_LOOKS_PRICED.search(f"{page.title or ''} {h1}"))
+
+
+def check_price_text(page) -> list:
+    """
+    Страница цен, в исходном HTML которой нет ни одной цены.
+
+    Таблицу тарифов часто рисует скрипт или кладёт в картинку. Краулеры ИИ-поиска
+    JavaScript не исполняют и картинок не читают: о ценах они узнают со сторонних
+    сайтов — устаревших или чужих. Пустую оболочку целиком уже назвал `js-shell`,
+    здесь о ней не повторяем.
+    """
+    from .checks import redirect_target
+    from .content import has_price
+    if not is_pricing_page(page) or redirect_target(page):
+        return []
+    text = " ".join(part for part in (page.title, page.description, page.text,
+                                      getattr(page, "chrome", "")) if part)
+    if has_price(text):
+        return []
+    return [("warning", page.url, "price-not-text",
+             tr("страница цен, а в исходном HTML нет ни одной цены — краулеры ИИ-поиска "
+                "не исполняют JavaScript и не читают картинки и возьмут цены со сторонних "
+                "сайтов. Если цен на сайте нет намеренно (по запросу), прими находку через "
+                "ignore"))]
 
 
 def _no_constant(name):
@@ -1232,6 +1317,7 @@ def run(pages: list, robots_path: str = "", cfg: dict = None) -> dict:
         issues += check_jsonld(page)
         issues += check_microdata(page)
         issues += check_provenance(page)
+        issues += check_price_text(page)
     return {
         "issues": issues,
         "robots": robots,

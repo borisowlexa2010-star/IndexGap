@@ -70,6 +70,10 @@ BOTS = (
     ("meta-externalfetcher", "meta-externalfetcher", "Meta", AI_USER),
     ("meta-externalagent", "meta-externalagent", "Meta", TRAINING),
     ("youbot", "YouBot", "You.com", AI_SEARCH),
+    # Робот Яндекса, который забирает материалы для ответов Алисы AI. В
+    # robots.txt его имя — `YandexAdditional`, в User-Agent — с `Bot` на конце;
+    # подстрока ловит оба написания.
+    ("yandexadditional", "YandexAdditional", "Yandex", AI_SEARCH),
     # Amazonbot — общий краулер Amazon (данные и для обучения моделей); поиск
     # и запросы людей у Amazon ходят как Amzn-SearchBot и Amzn-User.
     ("amzn-searchbot", "Amzn-SearchBot", "Amazon", AI_SEARCH),
@@ -84,6 +88,11 @@ BOTS = (
 )
 
 AI_PURPOSES = (AI_SEARCH, AI_USER)
+
+# Имена, которые бывают только в robots.txt: своего робота у них нет, страницы
+# забирают Googlebot и Applebot, а запрет решает, можно ли брать их для ИИ.
+# В логах их не увидеть, и представляться ими при проверке бессмысленно.
+ROBOTS_ONLY = ("Google-Extended", "Applebot-Extended")
 
 # Обычный «combined» формат nginx и Apache; хвост с referer и UA бывает не всегда.
 # Apache `vhost_combined` пишет перед адресом `хост:порт`.
@@ -475,6 +484,7 @@ RDNS = {
     "Googlebot": ("googlebot.com", "google.com"),
     "bingbot": ("search.msn.com",),
     "Applebot": ("applebot.apple.com",),
+    "YandexAdditional": ("yandex.ru", "yandex.net", "yandex.com"),
 }
 
 
@@ -568,3 +578,123 @@ def without_spoofed(logs: dict, spoofed: set) -> dict:
     events = [e for e in logs["events"] if (e[0], e[4]) not in spoofed]
     return {**logs, "events": events, "bots": _aggregate(events),
             "bot_hits": len(events)}
+
+
+# ── проверка по User-Agent (`doctor --probe-bots`) ─────────────────────────────
+
+# Обычный браузер — точка отсчёта: что сайт отдаёт человеку.
+PROBE_BROWSER = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                 "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
+# Боты, которыми представляется проверка. Google-Extended и Applebot-Extended —
+# только имена в robots.txt (`ROBOTS_ONLY`): таким User-Agent никто не ходит.
+PROBE_AGENTS = (
+    ("OAI-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; "
+                      "OAI-SearchBot/1.3; +https://openai.com/searchbot"),
+    ("ChatGPT-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; "
+                     "ChatGPT-User/1.0; +https://openai.com/bot"),
+    ("PerplexityBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; "
+                      "PerplexityBot/1.0; +https://perplexity.ai/perplexitybot)"),
+    ("ClaudeBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; "
+                  "ClaudeBot/1.0; +claudebot@anthropic.com)"),
+    ("Claude-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; "
+                    "Claude-User/1.0; +Claude-User@anthropic.com)"),
+    ("bingbot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; "
+                "bingbot/2.0; +http://www.bing.com/bingbot.htm) Chrome/131.0.0.0 Safari/537.36"),
+)
+# Ответы, которыми CDN и защита от ботов отказывают: запрет, «слишком часто»,
+# «сервис недоступен» (так Cloudflare отдаёт проверку браузера).
+REFUSED = (401, 403, 429, 503)
+_CHALLENGE = re.compile(r"just a moment|attention required|checking your browser|"
+                        r"verify you are human|are you a robot|ddos-guard|"
+                        r"один момент|проверка браузера|вы не робот", re.I)
+PROBE_VERDICT = {
+    "same": N_("как у браузера"),
+    "blocked": N_("браузер прошёл, а этот User-Agent — нет: похоже, CDN или защита от "
+                  "ботов не пускают бота"),
+    "differs": N_("ответ не такой, как у браузера"),
+    "inconclusive": N_("браузеру тоже отказано — сравнивать не с чем"),
+    "no-answer": N_("нет ответа"),
+}
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
+PROBE_CAVEAT = N_(
+    "Проверка шла с вашего адреса с подставленным User-Agent. CDN и защита от ботов "
+    "(Cloudflare и другие) узнают настоящих ботов по IP, поэтому результат может ошибаться "
+    "в обе стороны: поддельного бота блокируют, когда настоящий проходит, и пропускают, "
+    "когда настоящего не пускают. Подтверждение — в логах CDN или файрвола; главный "
+    "источник о ботах — --logs.")
+
+
+def _fetch_as(url: str, agent: str, timeout: int = 15) -> tuple:
+    """
+    (код, заголовки, начало страницы) для одного User-Agent. Редиректы
+    проходятся: проверка браузера бывает и после перехода на `/en/`. Код ответа
+    с ошибкой — тоже ответ: у страницы проверки CDN есть заголовок и <title>.
+    """
+    import urllib.error
+    headers = {"User-Agent": agent,
+               "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8"}
+    try:
+        with urllib.request.urlopen(urllib.request.Request(url, headers=headers),
+                                    timeout=timeout) as resp:
+            return resp.status, dict(resp.headers), resp.read(65536).decode("utf-8", "replace")
+    except urllib.error.HTTPError as error:
+        try:
+            body = error.read(65536).decode("utf-8", "replace")
+        except Exception:
+            body = ""
+        return error.code, dict(error.headers or {}), body
+
+
+def _probe_row(name: str, agent: str, url: str, fetch) -> dict:
+    row = {"name": name, "user_agent": agent, "status": None, "challenge": False,
+           "title": "", "error": ""}
+    try:
+        status, headers, body = fetch(url, agent)
+    except (OSError, ValueError, http.client.HTTPException) as exc:
+        row["error"] = str(exc) or exc.__class__.__name__
+        return row
+    lowered = {str(k).lower(): str(v) for k, v in (headers or {}).items()}
+    found = _TITLE.search(body or "")
+    title = " ".join(found.group(1).split())[:120] if found else ""
+    row.update(status=status, title=title,
+               # `cf-mitigated: challenge` Cloudflare ставит на страницу проверки.
+               challenge=bool(lowered.get("cf-mitigated") or _CHALLENGE.search(title)))
+    return row
+
+
+def _passes(row: dict) -> bool:
+    return bool(row.get("status")) and row["status"] < 400 and not row.get("challenge")
+
+
+def probe_bots(site: str, fetch=None) -> dict:
+    """
+    Главная страница глазами браузера и глазами ботов ИИ: один запрос на каждый
+    User-Agent. Ходит в сеть — только по флагу `doctor --probe-bots`.
+
+    Вердикт по боту: `same` — ответ как у браузера; `blocked` — браузер прошёл,
+    а бот получил отказ или страницу проверки; `differs` — оба прошли, но коды
+    разные; `inconclusive` — браузеру и самому отказали, сравнивать не с чем;
+    `no-answer` — запрос не дошёл.
+    """
+    from urllib.parse import urlsplit, urlunsplit
+    fetch = fetch or _fetch_as
+    parts = urlsplit(site or "")
+    url = urlunsplit((parts.scheme, parts.netloc, parts.path or "/", "", ""))
+    browser = _probe_row("browser", PROBE_BROWSER, url, fetch)
+    bots = []
+    for name, agent in PROBE_AGENTS:
+        row = _probe_row(name, agent, url, fetch)
+        if row["status"] is None:
+            row["verdict"] = "no-answer"
+        elif not _passes(browser):
+            row["verdict"] = "differs" if _passes(row) else "inconclusive"
+        elif not _passes(row):
+            row["verdict"] = "blocked"
+        elif row["status"] != browser["status"]:
+            row["verdict"] = "differs"
+        else:
+            row["verdict"] = "same"
+        bots.append(row)
+    return {"url": url, "browser": browser, "bots": bots,
+            "blocked": [b["name"] for b in bots if b["verdict"] == "blocked"],
+            "caveat": tr(PROBE_CAVEAT)}
