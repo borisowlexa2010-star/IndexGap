@@ -429,4 +429,14 @@ MESSAGES = {
     'Ничего не изменилось.': 'Nothing changed.',
     '<h2>С прошлого прогона</h2>': '<h2>Since the previous run</h2>',
     'Сравнение с {a0}': 'Compared with {a0}',
+    # 1.31: страница цен, lastmod, главная по User-Agent
+    "Страница цен, а цен в исходном HTML нет: таблицу тарифов рисует скрипт или она картинкой. ИИ-поиск возьмёт цены с чужих сайтов.":
+        "A pricing page with no prices in its raw HTML: a script draws the plan table, or it is an image. AI search will take prices from other sites.",
+    "Почти у всех адресов sitemap один и тот же lastmod — дата сборки, а не правки. Поисковик перестаёт верить этим датам.":
+        "Almost every address in the sitemap has the same lastmod: the build date, not an edit. Search engines stop trusting these dates.",
+    " · проверка браузера": " · browser check",
+    "браузер": "browser",
+    "<h2>Главная по User-Agent</h2>": "<h2>The home page by User-Agent</h2>",
+    '<div class="scroll"><table><thead><tr><th>кто</th><th class="n">ответ</th><th>title</th><th>что это значит</th></tr></thead><tbody>':
+        '<div class="scroll"><table><thead><tr><th>who</th><th class="n">response</th><th>title</th><th>what it means</th></tr></thead><tbody>',
 }

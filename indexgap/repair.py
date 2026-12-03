@@ -175,6 +175,14 @@ FIX = {
     "ai-crawler-blocked": N_("Реши сознательно, нужен ли этот краулер, и открой "
                              "его в robots.txt, если нужен."),
     "robots-no-sitemap": N_("Добавь строку `Sitemap:` в robots.txt."),
+    "price-not-text": N_("Отдай цены в серверном HTML текстом: сумма, валюта и срок оплаты у "
+                         "каждого тарифа. Переключатель «месяц/год» и калькулятор могут "
+                         "остаться скриптом, но хотя бы одна цена тарифа должна стоять в "
+                         "разметке, а не в картинке и не в JSON для скрипта."),
+    "lastmod-fake": N_("Бери lastmod из даты правки страницы — коммита файла, поля "
+                       "`updated` во фронтматтере или хэша текста (`indexgap sitemap` "
+                       "делает так), а не из времени сборки. Не знаешь дату честно — "
+                       "лучше не ставь lastmod вовсе."),
     "robots-unreadable": N_("Положи robots.txt в корень сайта или укажи путь "
                             "к нему через --robots. Пока файла нет, проверки "
                             "доступа краулеров не сделаны — это не значит, "
@@ -219,7 +227,7 @@ SITE_LEVEL = {"robots-blocks-all", "ai-crawler-blocked", "robots-no-sitemap",
               "translations-parked", "heavy-images", "dataset-unbound",
               # У находки появился адрес раздела; наряд остаётся на сайт: страницы
               # с таким адресом может не быть, а если есть — чинить надо не её.
-              "stale-year", "duplicate-risk", "noindex-group"}
+              "stale-year", "duplicate-risk", "noindex-group", "lastmod-fake"}
 
 HEADER = "<!-- indexgap-brief -->"
 

@@ -578,8 +578,8 @@ MESSAGES = {
         "the server's access log (combined or JSON lines, .gz is fine): which pages AI search bots fetched; repeat for several files",
     'access.log':
         'access.log',
-    'Нужен хотя бы --sitemap, --indexed или --logs, иначе сверять не с чем.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log':
-        'At least --sitemap, --indexed or --logs is needed, otherwise there is nothing to compare with.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log',
+    'Нужен хотя бы --sitemap, --indexed, --logs или --probe-bots, иначе сверять не с чем.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log':
+        'At least --sitemap, --indexed, --logs or --probe-bots is needed, otherwise there is nothing to compare with.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log',
     'Открыто ИИ-поиском (по логам)':
         'Opened by AI search (logs)',
     'Цитирование — {a0}: {a1} страниц(ы), {a2} прогонов с цитатой':
@@ -699,4 +699,11 @@ MESSAGES = {
         '--out is empty: give the report a file name, for example indexgap-check.html',
     '  ! база снята с проверками, выключенными в этом прогоне ({a0}): {a1} находок базы не проверены и в «исчезло» не входят':
         '  ! the baseline was taken with checks that are off in this run ({a0}): {a1} baseline findings were not checked and are not counted as gone',
+    # 1.31: doctor --probe-bots
+    "открыть главную как браузер и как боты ИИ (OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Claude-User, bingbot) и сравнить ответы: не отказывает ли CDN ботам. Ходит в сеть":
+        "open the home page as a browser and as AI bots (OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Claude-User, bingbot) and compare the responses: is the CDN refusing the bots? Uses the network",
+    "--probe-bots открывает главную сайта — нужен --site с полным адресом, например --site https://example.com":
+        "--probe-bots opens the site's home page, so it needs --site with a full address, for example --site https://example.com",
+    "\nГлавная по User-Agent ({a0}):": "\nThe home page by User-Agent ({a0}):",
+    " проверка браузера": " browser check",
 }

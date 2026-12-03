@@ -197,7 +197,7 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
             a0=source, a1=SITEMAP_NS.strip("{}"), a2=namespace or tr("не объявлено")))
     tag = root.tag.rsplit("}", 1)[-1]
     if tag == "sitemapindex":
-        urls, errors, alternates, repeated = [], [], {}, False
+        urls, errors, alternates, repeated, stamps = [], [], {}, False, []
         locs = []
         for sm in [e for e in root
                    if e.tag.rsplit("}", 1)[-1] == "sitemap"]:
@@ -213,6 +213,7 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
             if child:
                 result = read_sitemap(child, _depth + 1, _seen, fetcher, _stack + (key,))
                 urls.extend(result["urls"])
+                stamps.extend(result.get("stamps") or [""] * len(result["urls"]))
                 _merge_alternates(alternates, result.get("alternates"))
                 warnings += [w for w in result.get("warnings") or () if w not in warnings]
                 problem = result["error"]
@@ -224,11 +225,11 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
         if not urls and not errors and not repeated:
             errors.append(tr("{a0}: индекс не дал ни одного адреса", a0=source))
         return {"urls": urls, "error": "; ".join(errors[:5]), "alternates": alternates,
-                "warnings": warnings}
+                "warnings": warnings, "stamps": stamps}
 
     # Только <url>/<loc>: у <image:loc> и <video:loc> то же имя, и 831
     # картинка каталога виз засчитывалась страницами sitemap.
-    urls, alternates, lastmods = [], {}, []
+    urls, alternates, lastmods, stamps = [], {}, [], []
     for url in root:
         if url.tag.rsplit("}", 1)[-1] != "url":
             continue
@@ -237,8 +238,10 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
         if not loc:
             continue
         urls.append(loc)
-        lastmods += [el.text.strip() for el in url
-                     if el.text and el.text.strip() and el.tag.rsplit("}", 1)[-1] == "lastmod"]
+        own = [el.text.strip() for el in url
+               if el.text and el.text.strip() and el.tag.rsplit("}", 1)[-1] == "lastmod"]
+        lastmods += own
+        stamps.append(own[0] if own else "")
         # hreflang можно объявить и здесь, в `<xhtml:link>`: Google считает
         # sitemap равноправным способом. Раньше эта разметка не читалась, и
         # каждая переведённая страница получала «нет hreflang».
@@ -251,7 +254,8 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
     if not urls:
         return {"urls": [], "error": tr("{a0}: в файле нет ни одного <loc>", a0=source)}
     warnings += _urlset_warnings(source, urls, lastmods, len(data))
-    return {"urls": urls, "error": "", "alternates": alternates, "warnings": warnings}
+    return {"urls": urls, "error": "", "alternates": alternates, "warnings": warnings,
+            "stamps": stamps}
 
 
 # Пределы протокола sitemaps.org для одного файла: файл больше поисковик
@@ -299,14 +303,8 @@ def _urlset_warnings(source: str, urls: list, lastmods: list, size: int) -> list
         warnings.append(tr(
             "{a0}: {a1} <lastmod> — в будущем ({a2}): поисковик таким датам не верит",
             a0=source, a1=len(future), a2=", ".join(sorted(set(future))[:3])))
-    # Одинаковая дата со временем у каждого адреса — это время сборки, а не
-    # правки. Голая дата бывает честной (сайт выложен в один день), её не трогаем.
-    if (len(lastmods) >= 5 and len(lastmods) == len(urls) and len(set(lastmods)) == 1
-            and "T" in lastmods[0]):
-        warnings.append(tr(
-            "{a0}: у всех {a1} адресов один и тот же <lastmod> {a2} — это время сборки, "
-            "а не правки, и поисковик перестаёт на него смотреть",
-            a0=source, a1=len(urls), a2=lastmods[0]))
+    # Одна дата сборки у всех адресов — уже не заметка, а находка `lastmod-fake`
+    # (`fake_lastmod`): она нужна и в `check`, и в счёте, и в наряде.
     return warnings
 
 
@@ -323,7 +321,7 @@ def read_sitemaps(sources, fetcher=None) -> dict:
     """
     if isinstance(sources, str):
         sources = [sources]
-    urls, seen, errors, alternates, warnings = [], set(), [], {}, []
+    urls, seen, errors, alternates, warnings, dated = [], set(), [], {}, [], []
     for source in sources or ():
         result = read_sitemap(source, fetcher=fetcher)
         if result.get("error"):
@@ -334,7 +332,82 @@ def read_sitemaps(sources, fetcher=None) -> dict:
                 seen.add(url)
                 urls.append(url)
         _merge_alternates(alternates, result.get("alternates"))
-    return {"urls": urls, "errors": errors, "alternates": alternates, "warnings": warnings}
+        if result.get("urls"):
+            dated.append({"source": source, "built": _built_on(source),
+                          "stamps": dict(zip(result["urls"], result.get("stamps") or ()))})
+    return {"urls": urls, "errors": errors, "alternates": alternates, "warnings": warnings,
+            "lastmods": dated}
+
+
+def _built_on(source: str) -> list:
+    """
+    Дни, когда файл появился: дата записи файла на диске, а у файла из сети —
+    день чтения. Оба часовых пояса, местный и UTC: сборка за полночь по UTC
+    не должна прятать совпадение.
+    """
+    from datetime import datetime, timezone
+    when = None
+    if not source.startswith(("http://", "https://")):
+        try:
+            when = os.path.getmtime(source)
+        except OSError:
+            return []
+    moment = (datetime.fromtimestamp(when, timezone.utc) if when is not None
+              else datetime.now(timezone.utc))
+    return sorted({moment.date().isoformat(), moment.astimezone().date().isoformat()})
+
+
+# Меньше адресов — и одна дата у всех ничего не значит: сайт из пяти страниц
+# честно выкладывают за один день.
+FAKE_LASTMOD_MIN = 10
+FAKE_LASTMOD_SHARE = 0.9
+_MIDNIGHT = re.compile(r"T00:00(?::00(?:\.0+)?)?(?:Z|[+-]00:00)?$")
+
+
+def _stamp_key(value: str) -> tuple:
+    """(значение для сравнения, есть ли время дня): полночь — это голая дата."""
+    value = (value or "").strip()
+    if "T" not in value or _MIDNIGHT.search(value):
+        return value[:10], False
+    return value, True
+
+
+def fake_lastmod(sm: dict, label=None) -> list:
+    """
+    Находки `lastmod-fake`: у 90% адресов sitemap и больше один и тот же
+    <lastmod>, и это либо метка времени до секунды, либо дата, когда файл записан.
+
+    Такой lastmod ставит сборка, а не правка: поисковик перестаёт ему верить и
+    не узнаёт по нему, что на самом деле изменилось. Одинаковая голая дата в
+    другой день бывает честной — сайт выложен за один день, — и не трогается.
+    Меньше `FAKE_LASTMOD_MIN` адресов не оцениваются вовсе.
+    """
+    label = label or (lambda s: s if "://" in s else os.path.basename(s) or s)
+    issues = []
+    for item in (sm or {}).get("lastmods") or ():
+        stamps = item.get("stamps") or {}
+        total = len(stamps)
+        keys = [_stamp_key(v) for v in stamps.values() if v]
+        if total < FAKE_LASTMOD_MIN or not keys:
+            continue
+        (value, timed), count = Counter(keys).most_common(1)[0]
+        if count < FAKE_LASTMOD_SHARE * total:
+            continue
+        where = label(item.get("source") or "")
+        if timed:
+            issues.append(("warning", where, "lastmod-fake", tr(
+                "{a0}: у {a1} из {a2} адресов один и тот же <lastmod> {a3} — метка до "
+                "секунды, это время сборки, а не правки. Поисковик перестаёт верить таким "
+                "датам и не узнаёт по ним, что изменилось", a0=where, a1=count, a2=total,
+                a3=value)))
+        elif value in (item.get("built") or ()):
+            issues.append(("warning", where, "lastmod-fake", tr(
+                "{a0}: у {a1} из {a2} адресов <lastmod> {a3} — день, когда записан сам "
+                "sitemap: дату ставит сборка, а не правка, и поисковик перестаёт ей "
+                "верить. Если сегодня правда изменились почти все страницы (правка "
+                "шаблона, первая публикация), находка уйдёт сама", a0=where, a1=count,
+                a2=total, a3=value)))
+    return issues
 
 
 def _merge_alternates(into: dict, more) -> None:

@@ -189,8 +189,22 @@ MESSAGES = {
         "Claude will not show the page in answers that use search",
     "Disallow: / для всех агентов — сайт закрыт от всех поисковиков целиком":
         "Disallow: / for every agent — the whole site is closed to every search engine",
-    "Gemini не будет использовать страницу для обучения (на AI Overviews не влияет)":
-        "Gemini will not use the page for training (this does not affect AI Overviews)",
+    "Gemini не будет использовать страницу ни для обучения, ни для ответов с опорой на "
+    "источники (приложения Gemini, grounding в Gemini API и Vertex AI); на Google Поиск и "
+    "AI Overviews не влияет":
+        "Gemini will use the page neither for training nor for grounded answers (the Gemini "
+        "apps, grounding in the Gemini API and Vertex AI); Google Search and AI Overviews are "
+        "not affected",
+    "страница цен, а в исходном HTML нет ни одной цены — краулеры ИИ-поиска не исполняют "
+    "JavaScript и не читают картинки и возьмут цены со сторонних сайтов. Если цен на сайте "
+    "нет намеренно (по запросу), прими находку через ignore":
+        "a pricing page with no price anywhere in its raw HTML — AI-search crawlers do not "
+        "run JavaScript or read images, so they will take prices from third-party sites. If "
+        "the site deliberately shows no prices (on request), accept the finding with ignore",
+    "Алиса AI (ассистент Яндекса) не будет брать материалы страницы в свои ответы; на поиск "
+    "Яндекса не влияет":
+        "Alice AI (Yandex's assistant) will not use the page's material in its answers; Yandex "
+        "Search is not affected",
     "OpenAI не будет использовать страницу для обучения (на показ в поиске это не влияет)":
         "OpenAI will not use the page for training (this does not affect appearing "
         "in search)",
@@ -372,8 +386,19 @@ MESSAGES = {
         '{a0}: {a1} <lastmod> values are not W3C dates ({a2}): search engines do not accept them',
     '{a0}: {a1} <lastmod> — в будущем ({a2}): поисковик таким датам не верит':
         '{a0}: {a1} <lastmod> values are in the future ({a2}): search engines do not trust them',
-    '{a0}: у всех {a1} адресов один и тот же <lastmod> {a2} — это время сборки, а не правки, и поисковик перестаёт на него смотреть':
-        '{a0}: all {a1} addresses share one <lastmod> {a2} — that is the build time, not an edit, and search engines stop looking at it',
+    "{a0}: у {a1} из {a2} адресов один и тот же <lastmod> {a3} — метка до секунды, это "
+    "время сборки, а не правки. Поисковик перестаёт верить таким датам и не узнаёт по ним, "
+    "что изменилось":
+        "{a0}: {a1} of {a2} addresses share one <lastmod> {a3}, a timestamp down to the "
+        "second — that is the build time, not an edit. Search engines stop trusting such "
+        "dates and cannot tell from them what changed",
+    "{a0}: у {a1} из {a2} адресов <lastmod> {a3} — день, когда записан сам sitemap: дату "
+    "ставит сборка, а не правка, и поисковик перестаёт ей верить. Если сегодня правда "
+    "изменились почти все страницы (правка шаблона, первая публикация), находка уйдёт сама":
+        "{a0}: {a1} of {a2} addresses have <lastmod> {a3}, the day the sitemap itself was "
+        "written: the build sets the date, not an edit, and search engines stop trusting it. "
+        "If almost every page really changed today (a template edit, a first launch), the "
+        "finding will go away on its own",
     'не объявлено':
         'not declared',
     'Лог {a0} повреждён или обрезан ({a1}) — прочитать из него ничего не удалось.':
@@ -388,4 +413,13 @@ MESSAGES = {
         'log {a0} is truncated or corrupt — only the lines before the damage were read',
     '{a0}: данные прогона doctor повреждены или правлены руками — сравнивать с ними нельзя':
         '{a0}: the doctor run data is damaged or was edited by hand — it cannot be compared against',
+    # 1.31: crawlers.probe_bots
+    "Проверка шла с вашего адреса с подставленным User-Agent. CDN и защита от ботов (Cloudflare и другие) узнают настоящих ботов по IP, поэтому результат может ошибаться в обе стороны: поддельного бота блокируют, когда настоящий проходит, и пропускают, когда настоящего не пускают. Подтверждение — в логах CDN или файрвола; главный источник о ботах — --logs.":
+        "The check ran from your own address with a substituted User-Agent. CDNs and bot protection (Cloudflare and others) recognise real bots by IP, so the result can be wrong both ways: a fake bot gets blocked while the real one passes, and gets through while the real one is refused. Confirm in the CDN or firewall logs; the primary source on bots is --logs.",
+    "как у браузера": "same as the browser",
+    "браузер прошёл, а этот User-Agent — нет: похоже, CDN или защита от ботов не пускают бота":
+        "the browser got through and this User-Agent did not: the CDN or bot protection looks to be refusing the bot",
+    "ответ не такой, как у браузера": "a different response from the browser's",
+    "браузеру тоже отказано — сравнивать не с чем": "the browser was refused too, so there is nothing to compare with",
+    "нет ответа": "no answer",
 }

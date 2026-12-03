@@ -488,7 +488,7 @@ AEO_CODES = frozenset({
     "jsonld-faq-invisible", "jsonld-mismatch", "jsonld-no-type", "long-paragraph",
     "microdata-mismatch", "no-answer", "no-author", "no-date", "no-question-headings",
     "no-robots", "no-structure", "robots-blocks-all", "robots-blocks-page",
-    "robots-no-sitemap", "robots-unreadable"})
+    "price-not-text", "robots-no-sitemap", "robots-unreadable"})
 CONTENT_CODES = FACT_CODES | frozenset({
     "brief-left", "llm-leftover", "mojibake", "same-opening", "still-draft",
     "template-skeleton", "unfilled-slot", "vague-anchor"})
@@ -745,6 +745,17 @@ def _sitemap_notes(args, sm: dict) -> list:
     return notes
 
 
+def _lastmod_issues(args) -> list:
+    """
+    `lastmod-fake` по sitemap из --sitemap, а без флага — по sitemap.xml сборки:
+    дату сборки на всех адресах ставит генератор сайта, и видно это до деплоя.
+    """
+    if getattr(args, "sitemap", None):
+        return doctor.fake_lastmod(_sitemaps(args))
+    path = _build_file(args.root, "sitemap.xml")
+    return doctor.fake_lastmod(doctor.read_sitemaps([path])) if path else []
+
+
 def _sitemap_hreflang(args, pages) -> None:
     """hreflang, объявленный в sitemap, отдаётся страницам до проверок."""
     if not getattr(args, "sitemap", None):
@@ -860,6 +871,7 @@ def _analyse(args, pages=None):
             aeo_result["issues"] = [i for i in aeo_result["issues"] if i[2] != "no-robots"]
         analysis["issues"] += aeo_result["issues"]
 
+    analysis["issues"] += _lastmod_issues(args)
     analysis["issues"] = checks.collapse_closed_groups(analysis["issues"], pages)
     if not getattr(args, "sitemap", None):
         # sitemap сборки знает, какие закрытые страницы владелец убрал и из
@@ -1577,6 +1589,10 @@ def cmd_doctor(args):
         notes += _sitemap_notes(args, sm)
         sitemap_urls = sm["urls"]
         _warn_undeclared(_guess_robots(args), args.sitemap, args.root, args.site)
+        # Бывшая заметка «у всех адресов один lastmod» — теперь находка: в JSON
+        # и HTML она идёт с остальными, а в консоли печатается, как печаталась.
+        faked = doctor.fake_lastmod(sm)
+        analysis["issues"] = checks.sort_issues(analysis["issues"] + faked)
     rejected = {}
     by_engine, by_source, cited, impressions = _collect_indexed(args, rejected)
     cited = dict(cited or {})
@@ -1594,10 +1610,14 @@ def cmd_doctor(args):
     if logs and getattr(args, "verify_bots", False):
         verdicts = crawlers.verify(logs)
         logs = crawlers.without_spoofed(logs, verdicts.pop("_spoofed"))
+    probe_bots = getattr(args, "probe_bots", False)
+    if probe_bots and not urlsplit(args.site or "").netloc:
+        raise SourceError(tr("--probe-bots открывает главную сайта — нужен --site с "
+                             "полным адресом, например --site https://example.com"))
     if (sitemap_urls is None and not by_engine and not by_source and not cited
-            and not logs and not rejected):
+            and not logs and not rejected and not probe_bots):
         raise SourceError(
-            tr("Нужен хотя бы --sitemap, --indexed или --logs, иначе сверять не с чем.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log"))
+            tr("Нужен хотя бы --sitemap, --indexed, --logs или --probe-bots, иначе сверять не с чем.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log"))
 
     funnel_result = doctor.funnel(pages, sitemap_urls, None,
                                   by_engine=by_engine, by_source=by_source,
@@ -1625,6 +1645,8 @@ def cmd_doctor(args):
     _print_sitemap_detail(funnel_result)
     _print_segments(segments)
     _print_crawlers(crawl, ai_seg)
+    probe = crawlers.probe_bots(args.site) if probe_bots else None
+    _print_probe(probe)
 
     if cross:
         print(tr("\nСравнение поисковиков:"))
@@ -1670,6 +1692,9 @@ def cmd_doctor(args):
 
     for note in notes:
         print(f"  ! {note}")
+    for issue in analysis["issues"]:
+        if issue[2] == "lastmod-fake":
+            print(f"  ! {issue[3]}")
 
     run = {"site": args.site, "funnel": funnel_result, "segments": segments,
            "ai_crawlers": crawl or None, "ai_segments": ai_seg}
@@ -1689,7 +1714,7 @@ def cmd_doctor(args):
                         site=args.site, cross=cross, notes=notes,
                         title=tr("Разбор потерь"), segments=segments,
                         crawl=crawl, ai_segments=ai_seg,
-                        trend=trend, baseline=baseline_label)
+                        trend=trend, baseline=baseline_label, probe=probe)
     json_path = report_pair(args.out)[1]
     _write_json(json_path, {"site": args.site, "funnel": funnel_result,
                             "causes": causes, "cross_engine": cross,
@@ -1697,6 +1722,7 @@ def cmd_doctor(args):
                             **({"baseline": dict(path=baseline_label, **trend)} if trend else {}),
                             "ai_crawlers": crawl or None, "ai_segments": ai_seg,
                             "foreign": foreign, "live": live, "near_page_one": near,
+                            "bot_probe": probe,
                             "notes": notes,
                             # HTML отсылает «полный список — в JSON»: он здесь.
                             "issues": _serialize_issues(analysis.get("issues") or [])})
@@ -1706,6 +1732,24 @@ def cmd_doctor(args):
         print(tr("История: {a0} — график {a1}", a0=saved, a1=history.render(history_dir, args.site or "")))
     print(tr("Проверки текста здесь не запускались — это делает `indexgap check`."))
     return 0
+
+
+def _print_probe(probe) -> None:
+    """Главная глазами браузера и ботов ИИ — с оговоркой, без которой её читать нельзя."""
+    if not probe:
+        return
+    print(tr("\nГлавная по User-Agent ({a0}):", a0=probe["url"]))
+
+    def status(row):
+        if row.get("status") is None:
+            return row.get("error") or "—"
+        return f"{row['status']}" + (tr(" проверка браузера") if row.get("challenge") else "")
+
+    print(f"  {tr('браузер'):<16} {status(probe['browser'])}")
+    for row in probe["bots"]:
+        mark = "!" if row["verdict"] in ("blocked", "differs") else " "
+        print(f"{mark} {row['name']:<16} {status(row):<24} {tr(crawlers.PROBE_VERDICT[row['verdict']])}")
+    print(f"  ! {probe['caveat']}")
 
 
 def cmd_fetch(args):
@@ -2838,6 +2882,10 @@ def build_parser():
                    help=tr("прошлый JSON doctor: что выпало и что вернулось с того прогона, какие разделы стали разрывом"))
     p.add_argument("--history", default="", metavar="reports/",
                    help=tr("папка истории: прогон сохраняется туда, сравнивается с прошлым из неё, а рядом рисуется trend.html"))
+    p.add_argument("--probe-bots", action="store_true",
+                   help=tr("открыть главную как браузер и как боты ИИ (OAI-SearchBot, "
+                           "ChatGPT-User, PerplexityBot, ClaudeBot, Claude-User, bingbot) и "
+                           "сравнить ответы: не отказывает ли CDN ботам. Ходит в сеть"))
     p.add_argument("--verify-bots", action="store_true",
                    help=tr("проверить адреса ботов из --logs по опубликованным диапазонам и DNS и исключить поддельных. Ходит в сеть"))
     p.add_argument("--cite", action="append", metavar="indexgap-cite.json",

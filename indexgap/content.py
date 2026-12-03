@@ -1675,6 +1675,22 @@ def _kind(text: str) -> str:
     return words[-1][:4] if words else ""
 
 
+_PRICE_PER_PERIOD = re.compile(r"(?<![\w.,])(?:" + NUMBER + ")" + _PER_PERIOD.pattern, re.I | re.U)
+
+
+def has_price(text: str) -> bool:
+    """
+    Есть ли в тексте хоть одна цена: число с валютой на любом письме, которое
+    знает сверка фактов («$29», «9.900 €», «٩٩ دولار», «3万円»), или число со сроком
+    оплаты без валюты («29 / mo», «490 в месяц»). Распознавание то же, что у
+    сверки с датасетом, — второго набора правил для цен нет.
+    """
+    prepared = _cjk_compounds(_same_signs(text or ""))
+    if any(_kind(unit) == "money" for unit in _numbers_in(prepared, None).values()):
+        return True
+    return bool(_PRICE_PER_PERIOD.search(prepared))
+
+
 def _row_kinds(row: dict) -> dict:
     """{число строки: чем оно меряется} — для чисел, посчитанных из строки."""
     out = {}

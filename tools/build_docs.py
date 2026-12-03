@@ -470,7 +470,23 @@ WHY = {
  "ai-crawler-blocked":
    "The crawlers behind AI answers are blocked in robots.txt. That may well be "
    "deliberate — the point is that it should be a decision, taken knowingly, "
-   "rather than a line inherited from a template.",
+   "rather than a line inherited from a template."
+   " The level follows what the block costs. An AI-search crawler (OAI-SearchBot, PerplexityBot, Claude-SearchBot, Bingbot) is critical: the site drops out of that engine's answers. Google-Extended and YandexAdditional are warnings: they leave ordinary search alone (Google Search and AI Overviews, Yandex Search) but take the site out of an assistant's answers, Gemini's grounded answers for the first and Alice AI's for the second. Google-Extended is often blocked as a training opt-out, and that is only half of what it does. Training-only crawlers (GPTBot, ClaudeBot, CCBot, Meta-ExternalAgent, Applebot-Extended) are info.",
+ "price-not-text":
+   "A pricing page (the last URL segment is pricing, prices, plans, цены, тарифы or "
+   "стоимость) whose raw HTML has no price at all. The plan table is drawn by a "
+   "script or shipped as an image, and the crawlers behind AI answers run no "
+   "JavaScript and read no images — so when someone asks what the product costs, "
+   "the answer is built from third-party pages, often old ones."
+   " Prices are recognised the same way the fact check recognises them, in every script it knows: a currency sign, code or word before or after the number, or a billing period (\u201c29 / mo\u201d, \u201c490 в месяц\u201d). Only whole URL segments count, so a blog post about setting prices is not a pricing page, and pages under blog, docs or help sections are skipped; a segment of plans alone needs a title or H1 that talks about prices. A page that is an empty JavaScript shell is reported once, as js-shell, not again here.",
+ "lastmod-fake":
+   "At least 90% of the addresses in a sitemap of ten or more share one lastmod, "
+   "and it is either a timestamp down to the second or the day the sitemap file "
+   "itself was written (for a sitemap read over the network, the day it was read). "
+   "Both mean the build stamps the date, not an edit — and an "
+   "engine that sees every page \u201cupdated\u201d on every deploy stops reading "
+   "lastmod at all, including on the pages that really changed."
+   " The same bare date on every address on some other day can be honest (a site launched in one day), so it is left alone, as are sitemaps with fewer than ten addresses. `check` reads the sitemap from --sitemap, or the sitemap.xml of the build; `doctor` reads --sitemap. A sitemap built by `indexgap sitemap` takes lastmod from the content hash, so it can only trip this on a first run, before any history exists.",
 
  "robots-blocks-page":
    "A page in the build that robots.txt does not let Googlebot crawl. The rules are matched the way Google matches them: the agent's own group beats `*`, the longest matching rule wins, `Allow` wins a tie, `*` and `$` work. Such a page cannot be read, so its text, canonical and even its noindex are invisible \u2014 it can still be indexed as a bare URL from links. Pages already closed with noindex and a whole-site block (reported once as `robots-blocks-all`) are not repeated here.",
@@ -556,11 +572,12 @@ FAMILIES = [
   ["no-question-headings", "no-answer", "answer-short", "answer-long",
    "answer-preamble", "jsonld-broken", "jsonld-no-type", "jsonld-faq-invisible",
    "jsonld-mismatch", "microdata-mismatch",
-   "no-author", "no-date", "ai-crawler-blocked"]),
+   "no-author", "no-date", "ai-crawler-blocked", "price-not-text"]),
 
- ("robots", "robots.txt",
+ ("robots", "robots.txt and sitemap",
   "Site-level findings: one file, one fix, reported once rather than per page.",
-  ["robots-blocks-all", "robots-blocks-page", "robots-no-sitemap", "robots-unreadable", "no-robots"]),
+  ["robots-blocks-all", "robots-blocks-page", "robots-no-sitemap", "robots-unreadable", "no-robots",
+   "lastmod-fake"]),
 
  ("freshness", "Freshness",
   "Pages whose usefulness has an expiry date, still open for indexing after it "
@@ -631,7 +648,10 @@ COMMANDS = [
   "server's access log and shows which pages AI search bots and assistants "
   "acting on a person's request actually fetched — separately from training "
   "crawlers — and which sections they skip; --verify-bots drops spoofed bots by "
-  "their published address ranges; --cite adds a cite measurement; --baseline "
+  "their published address ranges; --probe-bots opens the home page as a browser "
+  "and as AI bots and compares the responses, to catch a CDN refusing them — a "
+  "hint only, since CDNs recognise real bots by IP and the logs stay the evidence; "
+  "--cite adds a cite measurement; --baseline "
   "says what dropped out and which sections became gaps since the last run; "
   "--history keeps every run and draws the funnel over time."),
  ("fetch", "Download a live site for check when there is no build",
@@ -800,9 +820,10 @@ LEVEL_OVERRIDES = {
                                    "changed on most pages of one URL template at once"},
     "new-finding": {"levels": {"critical", "warning"},
                     "message": "a finding that the old build did not have"},
-    "ai-crawler-blocked": {"levels": {"critical", "info"},
+    "ai-crawler-blocked": {"levels": {"critical", "warning", "info"},
                            "message": "OAI-SearchBot is closed: … (critical for the "
-                                      "AI-search crawlers, info for training crawlers)"},
+                                      "AI-search crawlers, warning for Google-Extended and "
+                                      "YandexAdditional, info for training crawlers)"},
     "translations-parked": {"levels": {"critical"},
                             "message": "… language versions are closed with noindex and a "
                                        "canonical to the original — parked, not published"},

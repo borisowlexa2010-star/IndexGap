@@ -159,11 +159,20 @@ class TestProtocolWarnings(Base):
         self.assertEqual(self.warnings(urlset(f"{SITE}/", lastmod="2024-05")), "")
 
     def test_one_build_timestamp_on_every_url(self):
-        locs = [f"{SITE}/p{i}/" for i in range(6)]
-        self.assertIn("время сборки",
-                      self.warnings(urlset(*locs, lastmod="2026-01-05T03:00:00+00:00")))
+        # С 1.31 это не заметка, а находка `lastmod-fake` (test_131_sitechecks):
+        # в заметках её больше нет, чтобы не сказать одно и то же дважды.
+        locs = [f"{SITE}/p{i}/" for i in range(12)]
+        source = self.path("s.xml")
+        write(source, urlset(*locs, lastmod="2026-01-05T03:00:00+00:00"))
+        sm = doctor.read_sitemaps([source])
+        self.assertNotIn("время сборки", " ".join(sm["warnings"]))
+        self.assertEqual([i[2] for i in doctor.fake_lastmod(sm)], ["lastmod-fake"])
         # Голая одинаковая дата бывает честной: сайт выложен в один день.
+        write(source, urlset(*locs, lastmod="2026-01-05"))
+        os.utime(source, (1767571200 + 86400 * 30,) * 2)
+        sm = doctor.read_sitemaps([source])
         self.assertEqual(self.warnings(urlset(*locs, lastmod="2026-01-05")), "")
+        self.assertEqual(doctor.fake_lastmod(sm), [])
 
 
 class TestNotesReachTheReport(Base):

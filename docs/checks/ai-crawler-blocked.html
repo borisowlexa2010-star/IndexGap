@@ -91,15 +91,15 @@ font-size:.85rem;color:var(--ink3)}
 
 <h1>ai crawler blocked</h1>
 <div class="meta">
-  <span class="tag critical">critical</span> <span class="tag info">info</span>
+  <span class="tag critical">critical</span> <span class="tag warning">warning</span> <span class="tag info">info</span>
   <span class="tag">ai-crawler-blocked</span>
   <span class="tag acc">AI search and answer extraction</span>
 </div>
-<p class="lede">The crawlers behind AI answers are blocked in robots.txt. That may well be deliberate — the point is that it should be a decision, taken knowingly, rather than a line inherited from a template.</p>
+<p class="lede">The crawlers behind AI answers are blocked in robots.txt. That may well be deliberate — the point is that it should be a decision, taken knowingly, rather than a line inherited from a template. The level follows what the block costs. An AI-search crawler (OAI-SearchBot, PerplexityBot, Claude-SearchBot, Bingbot) is critical: the site drops out of that engine's answers. Google-Extended and YandexAdditional are warnings: they leave ordinary search alone (Google Search and AI Overviews, Yandex Search) but take the site out of an assistant's answers, Gemini's grounded answers for the first and Alice AI's for the second. Google-Extended is often blocked as a training opt-out, and that is only half of what it does. Training-only crawlers (GPTBot, ClaudeBot, CCBot, Meta-ExternalAgent, Applebot-Extended) are info.</p>
 
 <h2>What indexgap reports</h2>
 <p>The finding reads:</p>
-<pre><code>critical  ai-crawler-blocked  OAI-SearchBot is closed: … (critical for the AI-search crawlers, info for training crawlers)</code></pre>
+<pre><code>critical  ai-crawler-blocked  OAI-SearchBot is closed: … (critical for the AI-search crawlers, warning for Google-Extended and YandexAdditional, info for training crawlers)</code></pre>
 
 <h2>How to fix it</h2><div class="fix"><p>Decide deliberately whether you want this crawler, and open it up in robots.txt if you do.</p></div>
 
@@ -116,7 +116,7 @@ every finding on this page into a work order in <code>indexgap-briefs/</code>,
 with the thresholds the result has to satisfy and the command to check it.</p>
 
 <h2>Related checks in ai search and answer extraction</h2>
-<ul class="plain"><li><a href="no-question-headings.html">no-question-headings</a><span>no question headings</span></li><li><a href="no-answer.html">no-answer</a><span>no answer</span></li><li><a href="answer-short.html">answer-short</a><span>answer short</span></li><li><a href="answer-long.html">answer-long</a><span>answer long</span></li><li><a href="answer-preamble.html">answer-preamble</a><span>answer preamble</span></li><li><a href="jsonld-broken.html">jsonld-broken</a><span>jsonld broken</span></li><li><a href="jsonld-no-type.html">jsonld-no-type</a><span>jsonld no type</span></li><li><a href="jsonld-faq-invisible.html">jsonld-faq-invisible</a><span>jsonld faq invisible</span></li><li><a href="jsonld-mismatch.html">jsonld-mismatch</a><span>jsonld mismatch</span></li><li><a href="microdata-mismatch.html">microdata-mismatch</a><span>microdata mismatch</span></li><li><a href="no-author.html">no-author</a><span>no author</span></li><li><a href="no-date.html">no-date</a><span>no date</span></li></ul>
+<ul class="plain"><li><a href="no-question-headings.html">no-question-headings</a><span>no question headings</span></li><li><a href="no-answer.html">no-answer</a><span>no answer</span></li><li><a href="answer-short.html">answer-short</a><span>answer short</span></li><li><a href="answer-long.html">answer-long</a><span>answer long</span></li><li><a href="answer-preamble.html">answer-preamble</a><span>answer preamble</span></li><li><a href="jsonld-broken.html">jsonld-broken</a><span>jsonld broken</span></li><li><a href="jsonld-no-type.html">jsonld-no-type</a><span>jsonld no type</span></li><li><a href="jsonld-faq-invisible.html">jsonld-faq-invisible</a><span>jsonld faq invisible</span></li><li><a href="jsonld-mismatch.html">jsonld-mismatch</a><span>jsonld mismatch</span></li><li><a href="microdata-mismatch.html">microdata-mismatch</a><span>microdata mismatch</span></li><li><a href="no-author.html">no-author</a><span>no author</span></li><li><a href="no-date.html">no-date</a><span>no date</span></li><li><a href="price-not-text.html">price-not-text</a><span>price not text</span></li></ul>
 <p><a href="index.html">All checks</a> · <a href="index.html#aeo">AI search and answer extraction</a></p>
 
 <footer>
