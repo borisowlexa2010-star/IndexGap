@@ -62,7 +62,7 @@ outputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-python@v5
+    - uses: actions/setup-python@v7
       with:
         python-version: ${{ inputs.python-version }}
 
@@ -157,7 +157,7 @@ runs:
     - name: Keep the report
       # Без каталога путь стал бы «/» — загружать нечего, а не всё подряд.
       if: always() && steps.check.outputs.dir != ''
-      uses: actions/upload-artifact@v4
+      uses: actions/upload-artifact@v7
       with:
         name: ${{ inputs.artifact }}
         path: ${{ steps.check.outputs.dir }}/

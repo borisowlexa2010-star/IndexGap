@@ -1,5 +1,38 @@
 # Changelog
 
+## 1.31.1 — 2026-12-03
+
+The API providers added in 1.31 were checked against each service's current
+documentation. Three of them did not search as intended.
+
+### Fixed
+
+* **GLM:** the `web_search` tool was declared without `enable: true`, and the
+  documentation gives `false` as the default, so answers came back without a
+  search. The default model `glm-4.5` is no longer accepted by the API; the
+  default is now `glm-5.3-flash`.
+* **DeepSeek:** the API now has web search. `cite` asks with the
+  `deepseek_web_search` server tool and thinking disabled, which is how
+  DeepSeek Chat searches, so DeepSeek answers are scored as searched answers
+  with sources instead of answers from memory.
+* **Sources:** site icons and images in search results (`icon`, `site_icon`
+  and similar CDN addresses) were counted as cited pages, so a search
+  provider's icon CDN could show up among the competitors' hosts. They are now
+  skipped, and a repeated address in one answer counts once.
+* **YandexGPT:** the key is sent as `Authorization: Bearer` with the folder in
+  the `x-project` header, as in the AI Studio examples for the
+  OpenAI-compatible API.
+* **Qwen:** search runs in the `agent` strategy, which the documentation
+  recommends for answers with sources.
+
+### Changed
+
+* OpenAI, Doubao and Mistral requests set `store: false`, so the prompts about
+  the brand are not kept on the provider's side.
+* GitHub Actions moved to the current Node 24 majors (`checkout@v7`,
+  `setup-python@v7`, `upload-artifact@v7`, `download-artifact@v8`), in the
+  composite action as well. Python 3.15 is listed among the supported versions.
+
 ## 1.31.0 — 2026-12-03
 
 AI answers are now measured the way buyers meet them: whether an answer

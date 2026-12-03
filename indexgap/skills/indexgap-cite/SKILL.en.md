@@ -105,7 +105,6 @@ indexgap cite --prompts prompts.csv --brand brand.json --domain example.com \
 
 Show the number of calls and **ask whether to spend the money**.
 - This measures the API, not the app: they overlap but are not equal.
-- DeepSeek's API has no search, so its answers come from the model's memory.
 - API and app numbers are never added together.
 
 ## 5. Scoring: mention, recommendation, citation

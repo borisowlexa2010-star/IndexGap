@@ -269,7 +269,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v1.31.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.1
   with:
     root: out
     site: https://example.com
@@ -284,7 +284,7 @@ step fails if either run fails. The action does not fetch the previous build —
 that depends on how you deploy. The simplest source is the previous commit:
 
 ```yaml
-- uses: actions/checkout@v4
+- uses: actions/checkout@v7
   with:
     fetch-depth: 2                     # the previous commit as well
 - run: npm ci && npm run build         # the new build → out/
@@ -293,7 +293,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v1.31.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.1
   with:
     root: out
     site: https://example.com
@@ -657,7 +657,7 @@ indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
 Engines recognised for app answers include ChatGPT, Gemini, Perplexity, Claude,
 Copilot, Google AI Mode, DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM,
 Alice AI and Le Chat. API measurement covers Perplexity, OpenAI, Gemini, Grok,
-DeepSeek (answers from memory, no search), Qwen, GLM, Doubao, Mistral and
+DeepSeek, Qwen, GLM, Doubao, Mistral and
 YandexGPT.
 
 **AI crawlers from your server logs, no keys.** `doctor --logs access.log`
@@ -797,7 +797,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v1.31.0
+  rev: v1.31.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

@@ -277,14 +277,14 @@ MESSAGES = {
         "text on the pricing page, not in an image.",
 
     # ── движки и провайдеры ───────────────────────────────────────────────────
-    "В открытом API DeepSeek поиска нет: ответ — из памяти модели, источников в нём не бывает. Такие ответы помечены searched=false: это замер того, что модель помнит о рынке, а не цитируемости.":
-        "DeepSeek's public API has no web search: the answer comes from model memory and has "
-        "no sources. Such answers are marked searched=false: this measures what the model "
-        "remembers about the market, not citations.",
-    "Поиск включён параметром enable_search, но модель сама решает, искать ли. Адрес — сингапурский регион; ключи Пекина и Сингапура разные, адрес другого региона задаётся в indexgap.json.":
-        "Search is enabled with enable_search, but the model decides whether to search. The "
-        "endpoint is the Singapore region; Beijing and Singapore keys differ, and another "
-        "region's endpoint is set in indexgap.json.",
+    "Поиск — серверный инструмент deepseek_web_search, режим без размышлений: так ищет и отвечает чат DeepSeek. Источники приходят в annotations и server_tool_calls.":
+        "Search is the deepseek_web_search server tool with thinking disabled, which is how "
+        "DeepSeek Chat searches and answers. The sources come back in annotations and "
+        "server_tool_calls.",
+    "Поиск включён параметром enable_search в режиме agent, но модель сама решает, искать ли. Адрес — общий домен DashScope сингапурского региона; адрес своего рабочего пространства или другого региона задаётся в indexgap.json.":
+        "Search is enabled with enable_search in agent mode, but the model decides whether "
+        "to search. The endpoint is the shared DashScope domain of the Singapore region; set "
+        "your workspace's endpoint or another region's in indexgap.json.",
     "Поиск — инструмент web_search, источники приходят отдельным списком web_search. Адрес — китайская платформа bigmodel.cn; для Z.ai адрес и движок поиска задаются в indexgap.json.":
         "Search is the web_search tool, and the sources come back as a separate web_search "
         "list. The endpoint is the Chinese bigmodel.cn platform; for Z.ai, set the endpoint "
