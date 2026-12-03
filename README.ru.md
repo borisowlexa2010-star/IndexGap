@@ -239,7 +239,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v1.30.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.0
   with:
     root: out
     site: https://example.com
@@ -263,7 +263,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v1.30.0
+- uses: borisowlexa2010-star/IndexGap@v1.31.0
   with:
     root: out
     site: https://example.com
@@ -697,6 +697,39 @@ sitemap раздела. Раздел сравнивается с остальн�
 упоминаниями вне сайта и позицией в обычной выдаче, и это отдельная задача,
 не про код.
 
+**Рекомендует, а не только цитирует.** Цитирование — одна из трёх разных
+вещей. Ответ может бренд *назвать*, *рекомендовать* или *процитировать* его
+сайт, и ИИ вполне может цитировать ваш блог, рекомендуя трёх конкурентов.
+С 1.31 пакет меряет все три:
+
+```bash
+indexgap prompts lint prompts.csv --brand brand.json      # вопросы словами покупателя и словами категории, без бренда
+indexgap prompts pack prompts.csv --out paste-pack.md     # пакет для ручного сбора ответов в приложениях
+indexgap cite --import answers/ --prompts prompts.csv --brand brand.json --out cite-2026-12
+indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+  --facts --root ./public --targets targets.csv --fetch --out cite-2026-12
+```
+
+- **Откуда ответы.** Из приложений, которыми пользуются люди: из папки
+  markdown, куда их вставили руками, из артефакта open-geo или из выгрузки
+  canonry. Либо из API с `--send`. Цифры приложений и API всегда стоят в
+  разных колонках и никогда не складываются.
+- **Что находит скрипт.** Какие бренды ответ называет, по порядку, и
+  процитирован ли ваш сайт.
+- **Что заполняет агент.** Кого ответ на самом деле рекомендует и почему
+  потерян вопрос. Метки: свободное поле, нас нет в списке, цитирует, но
+  выбирает других, называет, но выбирает других, неверные факты.
+- **Отчёт.** Начинается с разрыва между вопросами словами категории и
+  словами покупателя. У каждой доли указан размер выборки.
+- **`--facts`.** Сверяет цены и числа, которые ответы называют о вас, с
+  сайтом и называет страницу, процитированную рядом с ошибкой.
+- **`--targets`.** Список сторонних страниц, которые цитирует ИИ и где вас нет.
+
+Из приложений распознаются ChatGPT, Gemini, Perplexity, Claude, Copilot,
+Google AI Mode, DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM, Алиса AI
+и Le Chat. Через API — Perplexity, OpenAI, Gemini, Grok, DeepSeek (из памяти
+модели, без поиска), Qwen, GLM, Doubao, Mistral и YandexGPT.
+
 **ИИ-краулеры по логам сервера, без ключей.** `doctor --logs access.log`
 (формат combined или JSON-строки CDN, `.gz` читается сам, флаг можно
 повторять) показывает, какие боты на самом деле забирали какие страницы, и
@@ -877,11 +910,12 @@ JS-оболочкой. Пакет честно нашёл 1 099 `js-shell` — �
 
 ## Для агентов
 
-В корне `SKILL.md` — обзор и общие правила. В `indexgap/skills/` пять узких
+В корне `SKILL.md` — обзор и общие правила. В `indexgap/skills/` шесть узких
 скиллов по стадиям: `indexgap-plan` (семантика и заготовки), `indexgap-review`
 (проверка перед публикацией), `indexgap-publish` (sitemap, IndexNow, разбор
 потерь), `indexgap-portfolio` (несколько сайтов сразу), `indexgap-cite`
-(ИИ-поиск: логи краулеров, замер цитирования, сравнение замеров).
+(ИИ-поиск: логи краулеров, вопросы, ответы из приложений и API, рекомендации,
+факты, сторонние страницы), `indexgap-aeo-fix` (что чинить по замеру).
 `indexgap init` копирует их в `.claude/skills/` проекта.
 
 Узкий скилл срабатывает точнее общего: агент видит только команды и коды
@@ -898,7 +932,7 @@ JS-оболочкой. Пакет честно нашёл 1 099 `js-shell` — �
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v1.30.0
+  rev: v1.31.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

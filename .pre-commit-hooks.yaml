@@ -1,7 +1,7 @@
 # Хук для pre-commit: https://pre-commit.com
 # В .pre-commit-config.yaml проекта:
 #   - repo: https://github.com/borisowlexa2010-star/IndexGap
-#     rev: v1.30.0
+#     rev: v1.31.0
 #     hooks:
 #       - id: indexgap-check
 #         args: [public, --site, https://example.com]
