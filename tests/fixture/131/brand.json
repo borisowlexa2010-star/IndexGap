@@ -1,0 +1,12 @@
+{
+  "brand": "Lumenly",
+  "aliases": ["Lumenly Invoices", "卢门利"],
+  "domain": "https://www.lumenly.example/",
+  "market": "UK",
+  "category_words": ["invoicing software", "invoicing"],
+  "not_confused_with": [{"name": "Lumenly Lighting", "domain": "lumenly-lighting.example", "terms": ["lamp", "lighting"]}],
+  "competitors": {
+    "Keystone": {"domain": "https://keystone.example", "aliases": ["Keystone Billing"]},
+    "Gatehouse": "gatehouse.example"
+  }
+}

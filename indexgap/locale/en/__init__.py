@@ -6,11 +6,11 @@
 переводчик открывает `locale/en/checks.py`, а не ищет строку среди семисот.
 """
 
-from . import (checks, cite, cli, content, core, diff, doctor, fetch, hreflang, repair, report,
-               signals, summary)
+from . import (aeo_measure, checks, cite, cli, content, core, diff, doctor, fetch, hreflang,
+               repair, report, signals, summary)
 
 MESSAGES = {}
 for _part in (core, checks, report, doctor, content, cli, hreflang, cite, repair, summary, signals,
-              diff, fetch):
+              diff, fetch, aeo_measure):
     MESSAGES.update(_part.MESSAGES)
 del _part

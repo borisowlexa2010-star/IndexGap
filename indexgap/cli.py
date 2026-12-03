@@ -34,6 +34,7 @@ from . import (aeo, argparse_ru, checks, cite, content, crawlers, doctor, engine
                sources)
 from . import diff as diffs
 from . import i18n
+from . import prompts as prompts_mod
 from .i18n import tr
 from .subject import subject_of
 from .core import (SourceError, check_site_url, default_jobs, load_manifest, load_pages,
@@ -2277,6 +2278,14 @@ def cmd_cite(args):
     if args.limit < 1:
         raise SourceError(tr("--limit — сколько вопросов взять из семантики, не меньше 1"))
     project = apply_project_defaults(args)
+    if getattr(args, "import_", None):
+        return _cite_import(args)
+    if getattr(args, "against", "") and getattr(args, "baseline", "") and \
+            _scored(args.against) + _scored(args.baseline):
+        return _cite_against(args)
+    if getattr(args, "facts", False) or getattr(args, "targets", ""):
+        raise SourceError(tr("--facts и --targets работают с ответами: добавь --import answers/ "
+                             "(или --import cite.json)"))
     baseline = cite.load_result(args.baseline) if getattr(args, "baseline", "") else None
     if getattr(args, "against", ""):
         if baseline is None:
@@ -2380,13 +2389,220 @@ def cmd_cite(args):
     for line in result["errors"][:5]:
         print(f"  ! {line}")
 
+    if args.prompts and args.prompts.lower().endswith(".csv"):
+        result["prompts_sha256"] = prompts_mod.read_prompts(args.prompts)["sha256"]
     if baseline is not None:
+        before = baseline.get("prompts_sha256")
+        if before and result.get("prompts_sha256") and before != result["prompts_sha256"]:
+            path = os.path.splitext(args.out)[0] + ".json"
+            _write_json(path, result)
+            raise SourceError(tr("Замеры не сравнимы: набор вопросов разный (хеш prompts.csv "
+                                 "{a0} → {a1}). Данные записаны в {a2}, сравнения нет.",
+                                 a0=before[:12], a1=result["prompts_sha256"][:12], a2=path))
         result["baseline"] = dict(path=args.baseline, **cite.compare(result, baseline))
         _print_cite_compare(result["baseline"])
     path = os.path.splitext(args.out)[0] + ".json"
     _write_json(path, result)
     print(tr("\nДанные: {a0}", a0=path))
     return 0
+
+
+def _scored(path: str) -> int:
+    """1, если это разбор `cite --import`, а не замер через API."""
+    from .aeo_score import SCHEMA
+    try:
+        with open(path, encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError):
+        return 0
+    return int(isinstance(data, dict) and data.get("schema") == SCHEMA)
+
+
+def _load_scored(path: str) -> dict:
+    if not _scored(path):
+        raise SourceError(tr("{a0}: это не разбор `indexgap cite --import`. Разбор ответов "
+                             "сравнивается только с разбором, а замер через API — с замером.",
+                             a0=path))
+    with open(path, encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def _cite_against(args) -> int:
+    from . import aeo_score
+    diff = aeo_score.compare(_load_scored(args.against), _load_scored(args.baseline))
+    _print_scored_compare(diff)
+    return 0
+
+
+def _print_scored_compare(diff: dict) -> None:
+    names = {"recommended": tr("рекомендуют"), "mention": tr("называют"),
+             "own_citation": tr("цитируют ваш сайт")}
+    print(tr("\nС прошлого разбора (тот же prompts.csv, тот же способ сбора):"))
+    if not diff["rows"]:
+        print(tr("  сравнивать нечего: в одном из разборов нет заполненных цифр"))
+    for row in diff["rows"]:
+        (a, n1), (b, n2) = row["before"], row["after"]
+        mark = (tr("заметно (p={a0:.2f})", a0=row["p"]) if row["notable"]
+                else tr("в пределах шума"))
+        print(tr("  [{a0}] {a1:<20} {a2}/{a3} → {a4}/{a5}  ({a6:+.0%})  {a7}",
+                 a0=row["collected_via"], a1=names.get(row["metric"], row["metric"]),
+                 a2=a, a3=n1, a4=b, a5=n2, a6=row["delta"], a7=mark))
+
+
+def _cite_import(args) -> int:
+    """
+    Разбор готовых ответов: ничего не отправляется, ключи не нужны.
+
+    Сеть трогается только с --fetch: для --targets, --facts на живом сайте
+    и для проверки первого предложения своей процитированной страницы.
+    """
+    from . import aeo_import, aeo_score, aeo_facts
+    if not args.prompts or not args.prompts.lower().endswith(".csv"):
+        raise SourceError(tr("Для разбора ответов нужен набор вопросов: --prompts prompts.csv "
+                             "(id, prompt, words, type, persona, country, branded). Без него "
+                             "не понять, какой ответ на какой вопрос."))
+    if not args.brand:
+        raise SourceError(tr("Для разбора ответов нужен бренд: --brand brand.json (или имя)."))
+    brand = prompts_mod.load_brand(args.brand)
+    if args.domain and not brand.get("domain"):
+        brand["domain"] = prompts_mod.host(args.domain)
+    prompt_set = prompts_mod.read_prompts(args.prompts)
+    for problem in prompt_set["problems"]:
+        print(f"  ! {problem}")
+    raw = []
+    for path in args.import_:
+        loaded = aeo_import.load(path)
+        print(tr("{a0}: {a1}, ответов {a2}", a0=path, a1=loaded["format"],
+                 a2=len(loaded["answers"])))
+        for name in loaded["skipped"]:
+            print(tr("  ! {a0} лежит вне папки движка и пропущен: нужен answers/<engine>/<id>.md",
+                     a0=name))
+        raw += loaded["answers"]
+    out = os.path.splitext(args.out)[0] + ".json"
+    kept = aeo_score.kept_lists(out)
+    result = aeo_score.score(raw, prompt_set, brand, kept)
+
+    if args.fetch:
+        m = aeo_score.Matcher(brand)
+        fetched = {}
+        for r in result["answers"]:
+            if r["cited_own"] and m.me not in r["named"]:
+                for url in r["own_urls"][:3]:
+                    if url not in fetched:
+                        got = aeo_facts.fetch_page(url)
+                        if got.get("status") == 200:
+                            fetched[url] = ("named" if aeo_score.first_sentence_names(got["html"], m)
+                                            else "not-named")
+        if fetched:
+            result["findings"] = aeo_score.issue_dicts(
+                aeo_score.findings(result["answers"], m, fetched))
+
+    if args.facts:
+        if args.root:
+            if not args.site:
+                raise SourceError(tr("--facts с --root: нужен и --site https://…, чтобы у страниц "
+                                     "были адреса"))
+            pages = aeo_facts.pages_from_root(args.root, check_site_url(args.site))
+        elif args.dataset:
+            pages = aeo_facts.pages_from_rows(generate.read_dataset(args.dataset)["rows"])
+        elif args.fetch and args.site:
+            pages, errors = aeo_facts.pages_from_live(result, check_site_url(args.site))
+            for line in errors[:5]:
+                print(f"  ! {line}")
+        else:
+            raise SourceError(tr("--facts сверяет ответы с сайтом: укажи --root каталог сборки "
+                                 "и --site, или --dataset, или --fetch и --site для живого сайта."))
+        checked = aeo_facts.check_facts(result, pages, brand)
+        result["facts"] = checked["facts"]
+        result["findings"] += aeo_score.issue_dicts(checked["issues"])
+
+    if args.targets:
+        rows = aeo_facts.build_targets(result, brand,
+                                       fetch=aeo_facts.fetch_page if args.fetch else None)
+        aeo_facts.write_targets(rows, args.targets)
+        result["targets"] = {"path": args.targets, "count": len(rows),
+                             "groups": dict(Counter(r["group"] for r in rows))}
+
+    refusal = None
+    if args.baseline:
+        try:
+            result["baseline"] = dict(path=args.baseline,
+                                      **aeo_score.compare(result, _load_scored(args.baseline)))
+        except SourceError as exc:
+            refusal = exc
+
+    _write_json(out, result)
+    md = os.path.splitext(out)[0] + ".md"
+    with open(md, "w", encoding="utf-8") as fh:
+        fh.write(aeo_score.markdown(result))
+
+    lines = aeo_score.report_lines(result)
+    print("")
+    for line in lines:
+        print(line)
+    if result["unmatched"]:
+        print(tr("\nНе привязаны к вопросам ({a0}): {a1}", a0=len(result["unmatched"]),
+                 a1=", ".join(result["unmatched"][:8])))
+    for line in result["bad_loss"]:
+        print(tr("  ! loss «{a0}» — не из списка {a1}", a0=line,
+                 a1=", ".join(aeo_score.LOSS)))
+    unfilled = sum(1 for r in result["answers"]
+                   if not r.get("branded") and r.get("recommended") is None)
+    if unfilled:
+        print(tr("\nСписки recommended не заполнены у {a0} ответов: прочитай ответ и впиши "
+                 "бренды, которые он рекомендует, по порядку ([] — никого), и loss, если вас "
+                 "среди них нет. Повторный запуск их сохранит.", a0=unfilled))
+    if result["findings"]:
+        print(tr("\nНаходки:"))
+        for f in result["findings"][:20]:
+            print(f"  {f['level']:<8} {f['code']:<22} {f['url']}  {f['message'][:160]}")
+    if result.get("facts"):
+        print(tr("\nФакты: неверных {a0}, совпало {a1}, нечем проверить {a2}",
+                 a0=len(result["facts"]["wrong"]), a1=result["facts"]["confirmed"],
+                 a2=len(result["facts"]["unverifiable"])))
+    if result.get("targets"):
+        print(tr("Цели: {a0} страниц → {a1}", a0=result["targets"]["count"], a1=args.targets))
+        if not args.fetch:
+            print(tr("  страницы не скачивались: добавь --fetch, чтобы узнать, есть ли на них вы "
+                     "и конкуренты"))
+    if result.get("baseline"):
+        _print_scored_compare(result["baseline"])
+    print(tr("\nДанные: {a0}\nОтчёт: {a1}", a0=out, a1=md))
+    if refusal is not None:
+        raise refusal
+    return 0
+
+
+def cmd_prompts(args) -> int:
+    """Проверка набора вопросов и памятка для ручного сбора ответов."""
+    prompt_set = prompts_mod.read_prompts(args.csv)
+    for problem in prompt_set["problems"]:
+        print(f"  ! {problem}")
+    if args.action == "pack":
+        engines = [e.strip() for e in args.engines.split(",") if e.strip()] \
+            or list(prompts_mod.DEFAULT_ENGINES)
+        text = prompts_mod.pack(prompt_set, engines)
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(text)
+        print(tr("Памятка: {a0} — вопросов {a1}", a0=args.out, a1=len(prompt_set["rows"])))
+        return 0
+    brand = prompts_mod.load_brand(args.brand) if args.brand else None
+    words = [w.strip() for w in args.category_words.split(",") if w.strip()]
+    issues = prompts_mod.lint(prompt_set, brand, words)
+    discovery = sum(1 for r in prompt_set["rows"] if not r["branded"])
+    print(tr("Вопросов: {a0}, без бренда {a1}, с брендом {a2}",
+             a0=len(prompt_set["rows"]), a1=discovery, a2=len(prompt_set["rows"]) - discovery))
+    if not brand:
+        print(tr("  ! без --brand не проверено, нет ли бренда в вопросах без бренда"))
+    if not words and not (brand or {}).get("category_words"):
+        print(tr("  ! без --category-words не проверено, нет ли слов категории в вопросах "
+                 "словами покупателя"))
+    for level, where, code, message in issues:
+        print(f"  {level:<8} {code:<28} {where}  {message}")
+    if not issues:
+        print(tr("Находок нет."))
+    critical = sum(1 for i in issues if i[0] == "critical")
+    return 1 if (args.strict and critical) else 0
 
 
 def _print_cite_compare(diff: dict, limit: int = 10) -> None:
@@ -2818,7 +3034,38 @@ def build_parser():
                    help=tr("прошлый замер: показать, что изменилось, и что из этого не шум"))
     p.add_argument("--against", default="", metavar="new-cite.json",
                    help=tr("сравнить --baseline с готовым замером, ничего не отправляя"))
+    p.add_argument("--import", dest="import_", action="append", metavar="answers/",
+                   help=tr("разобрать готовые ответы: каталог answers/<engine>/<id>.md, "
+                           "артефакт open-geo v1, выгрузку canonry v1 или JSON indexgap cite; "
+                           "можно повторять. Нужны --prompts prompts.csv и --brand"))
+    p.add_argument("--facts", action="store_true",
+                   help=tr("сверить цены и проценты из ответов с сайтом: --root со сборкой, "
+                           "--dataset или --fetch с --site"))
+    p.add_argument("--root", default="", help=tr("каталог сборки сайта для --facts"))
+    p.add_argument("--targets", default="", metavar="targets.csv",
+                   help=tr("записать страницы, которые цитируют ответы, без своего сайта "
+                           "и сайтов конкурентов"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("скачать процитированные страницы: для --targets, --facts и "
+                           "находки cited-not-named. Без флага сеть не трогается"))
     p.set_defaults(func=cmd_cite)
+
+    p = sub.add_parser("prompts",
+                       help=tr("набор вопросов для замера ИИ-ответов: проверка и памятка"))
+    p.add_argument("action", choices=("lint", "pack"),
+                   help=tr("lint — проверить набор, pack — собрать памятку для ручного сбора"))
+    p.add_argument("csv", help=tr("prompts.csv: id, prompt, words, type, persona, country, branded"))
+    p.add_argument("--brand", default="", help=tr("название бренда или brand.json"))
+    p.add_argument("--category-words", default="",
+                   help=tr("слова категории через запятую: в вопросах словами покупателя "
+                           "их быть не должно"))
+    p.add_argument("--out", default="paste-pack.md", help=tr("куда записать памятку (pack)"))
+    p.add_argument("--engines", default="",
+                   help=tr("папки движков через запятую; по умолчанию {a0}",
+                           a0=", ".join(prompts_mod.DEFAULT_ENGINES)))
+    p.add_argument("--strict", action="store_true",
+                   help=tr("ненулевой код возврата при критичных находках — для CI"))
+    p.set_defaults(func=cmd_prompts)
 
     p = sub.add_parser("profiles", help=tr("какие бывают типы контента и чем отличаются"))
     p.set_defaults(func=cmd_profiles)

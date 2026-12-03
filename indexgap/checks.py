@@ -1959,6 +1959,11 @@ CODE_WEIGHT = {
     "template-skeleton": 10, "same-opening": 11, "thin": 12,
     "no-title": 13, "no-h1": 14, "duplicate-title": 15, "deep": 16,
     "similar": 17, "duplicate-risk": 10, "broken-link": 17, "broken-image": 17, "redirect-home": 16, "wrong-link-form": 17, "canonical-form": 17, "source-note": 18, "check-by-eye": 19, "stale-closed": 30,
+    # Замер ИИ-ответов (`indexgap prompts`, `indexgap cite --import`).
+    "ai-fact-wrong": 4, "prompt-branded-in-discovery": 6, "prompt-category-leak": 18,
+    "prompt-words-imbalance": 19, "prompt-few": 20, "prompt-dup": 21,
+    "cited-not-named": 18, "up-for-grabs": 20, "untracked-competitor": 22,
+    "own-page-dependence": 30,
 }
 
 

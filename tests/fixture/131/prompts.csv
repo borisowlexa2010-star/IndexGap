@@ -1,0 +1,7 @@
+id,prompt,words,type,persona,country,branded
+p01,best invoicing software for freelancers,category,best,freelancer,UK,0
+p02,how do i stop chasing clients for late payments,buyer,problem,freelancer,UK,0
+p03,alternatives to Keystone,buyer,alternatives,small agency,UK,0
+p04,Keystone vs Gatehouse for a two person studio,buyer,vs,small agency,UK,0
+p05,cheapest invoicing tool with recurring invoices,category,price,freelancer,UK,0
+b01,how much does Lumenly cost,,,,UK,1

@@ -77,6 +77,65 @@ PROVIDERS = {
         "note": N_("Ищет и по вебу, и по X. Доля источников из X в ответах "
                    "заметна — это особенность сервиса, а не вашего сайта."),
     },
+    # ── добавлены в 1.31: адреса, заголовки и форма запроса — по официальной
+    # документации каждого сервиса. Адрес можно заменить в indexgap.json:
+    # `"cite": {"qwen": {"url": "…", "model": "…"}}` — у Qwen и GLM свои
+    # адреса для разных регионов.
+    "deepseek": {
+        "title": "DeepSeek (API)",
+        "env": ("DEEPSEEK_API_KEY",),
+        "url": "https://api.deepseek.com/chat/completions",
+        "model": "deepseek-flash",
+        "search": False,
+        "note": N_("В открытом API DeepSeek поиска нет: ответ — из памяти модели, "
+                   "источников в нём не бывает. Такие ответы помечены searched=false: "
+                   "это замер того, что модель помнит о рынке, а не цитируемости."),
+    },
+    "qwen": {
+        "title": "Qwen (DashScope)",
+        "env": ("DASHSCOPE_API_KEY",),
+        "url": "https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/"
+               "text-generation/generation",
+        "model": "qwen-plus",
+        "note": N_("Поиск включён параметром enable_search, но модель сама решает, искать ли. "
+                   "Адрес — сингапурский регион; ключи Пекина и Сингапура разные, адрес "
+                   "другого региона задаётся в indexgap.json."),
+    },
+    "glm": {
+        "title": "GLM (Zhipu)",
+        "env": ("ZHIPUAI_API_KEY",),
+        "url": "https://open.bigmodel.cn/api/paas/v4/chat/completions",
+        "model": "glm-4.5",
+        "search_engine": "search_pro",
+        "note": N_("Поиск — инструмент web_search, источники приходят отдельным списком "
+                   "web_search. Адрес — китайская платформа bigmodel.cn; для Z.ai адрес "
+                   "и движок поиска задаются в indexgap.json."),
+    },
+    "doubao": {
+        "title": "Doubao (Volcengine Ark)",
+        "env": ("ARK_API_KEY",),
+        "url": "https://ark.cn-beijing.volces.com/api/v3/responses",
+        "model": "doubao-seed-2-1-pro-260915",
+        "note": N_("Поиск — плагин web_search в Responses API Ark. Это не приложение "
+                   "Doubao: у приложения свой поиск и своя выдача."),
+    },
+    "mistral": {
+        "title": "Mistral (API)",
+        "env": ("MISTRAL_API_KEY",),
+        "url": "https://api.mistral.ai/v1/conversations",
+        "model": "mistral-medium-latest",
+        "note": N_("Поиск работает только в Conversations API, не в chat/completions. "
+                   "Le Chat ищет иначе — цифры близки, но не равны."),
+    },
+    "yandex": {
+        "title": "YandexGPT (AI Studio)",
+        "env": ("YANDEX_API_KEY",),
+        "folder_env": ("YANDEX_FOLDER_ID",),
+        "url": "https://ai.api.cloud.yandex.net/v1/responses",
+        "model": "yandexgpt/latest",
+        "note": N_("Поиск — инструмент web_search в Responses API AI Studio, расходует "
+                   "квоту Search API. Это модель через API, а не Алиса в приложении."),
+    },
 }
 
 
@@ -164,33 +223,73 @@ def _text_anywhere(data) -> str:
     return "\n".join(parts)
 
 
+def _options(name: str, cfg: dict = None) -> dict:
+    """Настройки провайдера: свой раздел `cite.<имя>` сильнее общего `cite`."""
+    cfg = cfg or {}
+    own = cfg.get(name) if isinstance(cfg.get(name), dict) else {}
+    meta = PROVIDERS[name]
+    return {"model": own.get("model") or cfg.get("model") or meta["model"],
+            "url": own.get("url") or meta["url"],
+            "folder": own.get("folder") or "",
+            "search_engine": own.get("search_engine") or meta.get("search_engine", "")}
+
+
 def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
     """Один вопрос одному провайдеру. Возвращает ссылки и текст ответа."""
     meta = PROVIDERS[name]
-    model = (cfg or {}).get("model") or meta["model"]
+    opts = _options(name, cfg)
+    model, url = opts["model"], opts["url"]
     key = _key(name, env)
     if not key:
         raise SourceError(tr("нет ключа для {a0}: задай {a1}",
                              a0=meta["title"], a1=tr(" или ").join(meta["env"])))
+    messages = [{"role": "user", "content": prompt}]
+    bearer = {"Authorization": f"Bearer {key}"}
 
-    if name == "perplexity":
-        url, headers = meta["url"], {"Authorization": f"Bearer {key}"}
-        payload = {"model": model,
-                   "messages": [{"role": "user", "content": prompt}]}
-    elif name == "openai":
-        url, headers = meta["url"], {"Authorization": f"Bearer {key}"}
-        payload = {"model": model, "input": prompt,
-                   "tools": [{"type": "web_search"}]}
-    elif name == "xai":
-        url, headers = meta["url"], {"Authorization": f"Bearer {key}"}
+    if name in ("perplexity", "deepseek"):
+        headers, payload = bearer, {"model": model, "messages": messages}
+    elif name in ("openai", "xai"):
+        headers = bearer
         payload = {"model": model, "input": prompt,
                    "tools": [{"type": "web_search"}]}
     elif name == "gemini":
         # Ключ идёт заголовком, а не в адресе: адрес попадает в логи прокси и
         # в текст ошибок.
-        url, headers = meta["url"], {"x-goog-api-key": key}
+        headers = {"x-goog-api-key": key}
         payload = {"model": model, "input": prompt,
                    "tools": [{"type": "google_search"}]}
+    elif name == "qwen":
+        # Родной API DashScope: в OpenAI-совместимом режиме источники поиска
+        # не возвращаются, а без них замер цитируемости бессмыслен.
+        headers = bearer
+        payload = {"model": model, "input": {"messages": messages},
+                   "parameters": {"result_format": "message", "enable_search": True,
+                                  "search_options": {"enable_source": True}}}
+    elif name == "glm":
+        headers = bearer
+        search = {"search_result": True}
+        if opts["search_engine"]:
+            search["search_engine"] = opts["search_engine"]
+        payload = {"model": model, "messages": messages,
+                   "tools": [{"type": "web_search", "web_search": search}]}
+    elif name == "doubao":
+        headers = bearer
+        payload = {"model": model, "input": prompt, "tools": [{"type": "web_search"}]}
+    elif name == "mistral":
+        headers = bearer
+        payload = {"model": model, "inputs": prompt, "stream": False,
+                   "tools": [{"type": "web_search"}]}
+    elif name == "yandex":
+        env_map = os.environ if env is None else env
+        folder = opts["folder"] or next((env_map.get(v, "").strip() for v in meta["folder_env"]
+                                         if env_map.get(v, "").strip()), "")
+        if not folder:
+            raise SourceError(tr("для {a0} нужен ещё каталог облака: задай {a1} или "
+                                 "`cite.yandex.folder` в indexgap.json",
+                                 a0=meta["title"], a1=meta["folder_env"][0]))
+        headers = {"Authorization": f"Api-Key {key}"}
+        target = model if model.startswith("gpt://") else f"gpt://{folder}/{model}"
+        payload = {"model": target, "input": prompt, "tools": [{"type": "web_search"}]}
     else:
         raise SourceError(tr("неизвестный провайдер: {a0}", a0=name))
 
@@ -211,7 +310,30 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
     except json.JSONDecodeError:
         raise SourceError(tr("{a0} вернул не JSON", a0=meta["title"]))
 
-    return {"urls": _urls_anywhere(data), "text": _text_anywhere(data)}
+    text = _message_text(name, data)
+    if meta.get("search") is False:
+        # Без поиска ссылок-источников нет: адрес в тексте — из памяти модели.
+        return {"urls": [], "text": text, "searched": False}
+    return {"urls": _urls_anywhere(data), "text": text}
+
+
+def _message_text(name: str, data) -> str:
+    """
+    Текст ответа. У GLM и Qwen рядом с ответом лежат выдержки из найденных
+    страниц (`web_search[].content`, `search_info`): сбор всех полей `content`
+    подряд засчитал бы бренд, названный в чужой выдержке, упоминанием в ответе.
+    """
+    try:
+        if name in ("perplexity", "deepseek", "glm"):
+            return str(data["choices"][0]["message"]["content"] or "")
+        if name == "qwen":
+            output = data["output"]
+            if output.get("choices"):
+                return str(output["choices"][0]["message"]["content"] or "")
+            return str(output.get("text") or "")
+    except (KeyError, IndexError, TypeError, AttributeError):
+        pass
+    return _text_anywhere(data)
 
 
 def _bare(host: str) -> str:
@@ -252,18 +374,24 @@ def measure(prompts: list, domain: str, brand: str = "", providers: list = None,
                a0="\n      ".join(missing_keys())))
 
     brand_re = re.compile(re.escape(brand), re.I) if brand else None
-    results, errors = [], []
+    results, errors, answers = [], [], []
     for prompt in prompts:
         for name in providers:
             hits, mentions, cited, competitors, failed = 0, 0, [], {}, 0
             url_hits = {}
-            for _ in range(max(1, runs)):
+            for sample in range(1, max(1, runs) + 1):
                 try:
                     answer = ask(name, prompt, cfg, env)
                 except SourceError as exc:
                     failed += 1
                     errors.append(f"{name}: {exc}")
                     continue
+                # Сам ответ тоже сохраняется: по нему `cite --import` считает
+                # упоминания и рекомендации так же, как по ответам из приложения.
+                answers.append({"engine": name, "prompt": prompt, "sample": sample,
+                                "collected_via": "api", "text": answer.get("text") or "",
+                                "urls": list(answer.get("urls") or ()),
+                                "searched": answer.get("searched", True)})
                 hosts = [_host(u) for u in answer["urls"]]
                 own = [u for u, h in zip(answer["urls"], hosts)
                        if h == domain or h.endswith("." + domain)]
@@ -297,6 +425,7 @@ def measure(prompts: list, domain: str, brand: str = "", providers: list = None,
             })
     return {"results": results, "errors": errors, "domain": domain,
             "brand": brand, "providers": providers, "runs": runs,
+            "collected_via": "api", "answers": answers,
             "notes": notes_for(providers)}
 
 
@@ -322,11 +451,17 @@ def notes_for(providers: list) -> list:
 
 
 def read_prompts(path: str) -> list:
-    """Вопросы: по одному в строке. Пустые строки и `#` пропускаются."""
+    """
+    Вопросы: по одному в строке. Пустые строки и `#` пропускаются.
+    prompts.csv с колонками id и prompt читается как набор `indexgap prompts`.
+    """
     from .core import read_text
 
     if not os.path.exists(path):
         raise SourceError(tr("Файл с вопросами {a0} не найден.", a0=path))
+    if path.lower().endswith(".csv"):
+        from .prompts import read_prompts as read_set
+        return [row["prompt"] for row in read_set(path)["rows"]]
     text, _ = read_text(path)
     out = [line.strip() for line in text.splitlines()
            if line.strip() and not line.strip().startswith("#")]
