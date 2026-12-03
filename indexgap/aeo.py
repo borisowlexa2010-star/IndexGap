@@ -141,6 +141,8 @@ AI_AGENTS = {
                           "Gemini API и Vertex AI); на Google Поиск и AI Overviews не влияет"),
     "yandexadditional": N_("Алиса AI (ассистент Яндекса) не будет брать материалы страницы "
                            "в свои ответы; на поиск Яндекса не влияет"),
+    "mistralai-index": N_("Mistral не покажет страницу в ответах с поиском"),
+    "mistralai-training": N_("Mistral не будет использовать страницу для обучения"),
     "applebot-extended": N_("Apple Intelligence не будет использовать страницу"),
     "bingbot": N_("Bing не проиндексирует страницу — а вместе с ним Copilot"),
     "claude-user": N_("Claude не сможет открыть страницу по прямой просьбе пользователя"),
@@ -155,7 +157,8 @@ AI_AGENTS = {
 # это потеря трафика, а не решение про обучение. Важность записана здесь, а не
 # выводится из текста сообщения: раньше она искалась по русскому слову внутри
 # уже переведённой строки, и в английском выводе все четыре были «инфо».
-AI_SEARCH_AGENTS = {"oai-searchbot", "perplexitybot", "claude-searchbot", "bingbot"}
+AI_SEARCH_AGENTS = {"oai-searchbot", "perplexitybot", "claude-searchbot", "bingbot",
+                    "mistralai-index"}
 # Эти запреты не трогают обычный поиск, но убирают сайт из ответов ассистента:
 # Gemini (Google-Extended) и Алисы AI (YandexAdditional). Это уже не только
 # решение про обучение, но и не потеря поиска — поэтому «внимание».

@@ -31,8 +31,10 @@ indexgap check ./public --site https://example.com
 - In the "bots in the logs" table, read the purpose column.
   - **AI search** (OAI-SearchBot, Claude-SearchBot, PerplexityBot) and **AI on
     a person's request** (ChatGPT-User, Claude-User, Perplexity-User,
-    YandexAdditional) are what answers are built from.
+    Google-Agent) are what answers are built from.
   - **Training** (GPTBot, ClaudeBot, CCBot) does not affect today's answers.
+  - Alice AI takes pages from the YandexBot index: YandexAdditional is only a
+    robots.txt rule and makes no requests of its own.
 - "N of N requests got 401/403" for an AI search bot is almost always the CDN,
   not robots.txt. Fix it in the CDN settings.
 - `--probe-bots` opens the home page as a browser and as AI bots. It is a

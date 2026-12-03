@@ -1,5 +1,82 @@
 # Changelog
 
+## 1.32.0 — 2026-12-03
+
+The package now says what a site is built with and how crawlers see it,
+instead of handling framework quirks silently inside the checks.
+
+### Added
+
+* **Stack detection** (`indexgap/stacks.py`): Next.js (App Router or Pages
+  Router, `output: 'export'`), Nuxt (`ssr: false`), Astro, Gatsby, SvelteKit,
+  Remix, React Router in framework mode, Angular (with or without
+  `@angular/ssr`), Qwik City, SolidStart, Docusaurus, VitePress, Eleventy, Hexo,
+  Vite and Create React App single-page apps, Hugo, Jekyll, MkDocs, and hosted
+  builders and CMSs — WordPress, Ghost, Tilda, Webflow, Wix, Joomla, Drupal.
+  Project files (`package.json` dependencies and config files in the pages
+  folder or up to three folders above it, stopping at the repository root) come
+  first; without them the HTML of at most 200 sampled pages is read for
+  `<meta name="generator">` and framework marks (`__NEXT_DATA__`,
+  `self.__next_f`, `/_nuxt/`, `astro-island`, `ng-version`, `tildacdn` and
+  others). When the two disagree the project files win and the HTML hint is
+  kept in the evidence. A mark on one page in ten is an embed, not a stack.
+* **Rendering**: the share of pages whose text is in the source HTML, counted
+  with the same shell test that raises `js-shell`, gives `static`, `server`,
+  `client` or `mixed`.
+* `check` and `doctor` print one line after the project description, e.g.
+  `Stack: Next.js 15.2 (App Router), pages are built statically; text in the
+  source HTML on 1180 of 1200 pages.` Nothing is printed when no stack is
+  recognised. The JSON of both carries a `stack` object (the schema stays 2:
+  the key is new, no existing field changed).
+* **Who sees what**: when the text is drawn by JavaScript (`client` or
+  `mixed`), `doctor` prints which crawlers render JavaScript (Googlebot;
+  Bingbot and YandexBot less reliably) and which see only the source HTML
+  (GPTBot, OAI-SearchBot, ChatGPT-User, ClaudeBot, Claude-SearchBot,
+  Claude-User, PerplexityBot, Perplexity-User, CCBot), worded as what the
+  vendors document and logs commonly show, with `--logs` and `--probe-bots` as
+  the way to confirm it. The doctor HTML report has a "The stack and how bots
+  see it" section.
+* **Stack-specific fixes for `js-shell`**: the generic advice stays, and next
+  to it `check` (console, notes, HTML, JSON), `doctor` and `brief` work orders
+  give the fix for the detected stack — a server component and
+  `generateStaticParams` in the App Router, `getStaticProps` in the Pages
+  Router, SSR or `nitro.prerender`/`routeRules` in Nuxt, prerendering for a Vite
+  or CRA single-page app, `@angular/ssr`, `export const prerender = true` in
+  SvelteKit, rendering outside a `client:only` island in Astro, build-time
+  rendering of a client-side widget for static generators, and a JS-only block
+  or lazy-load plugin on hosted builders and CMSs.
+* **Crawlers documented since 1.31:** YandexBot and
+  YandexRenderResourcesBot (search), Google-Agent, Google-GeminiNotebook and
+  Google-NotebookLM (fetches on a user's request), Google-CloudVertexBot (Vertex
+  AI Search for the site owner), Claude-Agent, MistralAI-Index (Le Chat's
+  search index) and MistralAI-Training. `doctor` reads a robots.txt block of
+  MistralAI-Index as a search loss and of MistralAI-Training as a training
+  opt-out.
+
+### Changed
+
+* **Yandex in `cite`:** the default model is Alice AI (`aliceai-llm/latest`),
+  the model behind Alice's answers; YandexGPT and the folder's other models are
+  set with `cite.yandex.model`.
+* **Perplexity:** requests go to `/v1/sonar`; the Sonar API has moved there
+  from `/chat/completions`.
+* Default models follow each provider's current list: `gpt-6.2-sol` for
+  OpenAI, `gemini-3.8-flash` for Gemini, `grok-4.7` for xAI. Every one can be
+  changed in `indexgap.json`.
+* The OAI-SearchBot user agent used by `--probe-bots` is the current 1.4
+  string.
+
+### Fixed
+
+* **Gemini sources:** grounding links are redirects through
+  `vertexaisearch.cloud.google.com`, which made Google's redirect host look
+  like the most cited site. A redirect now counts as the domain Gemini names
+  for it, and is skipped when it names none.
+* **YandexAdditional** was described as a crawler. Yandex documents it as a
+  robots.txt rule only: it sends no requests, so it is no longer expected in
+  logs or probed with `--probe-bots`; Alice AI takes pages from the YandexBot
+  index.
+
 ## 1.31.1 — 2026-12-03
 
 The API providers added in 1.31 were checked against each service's current

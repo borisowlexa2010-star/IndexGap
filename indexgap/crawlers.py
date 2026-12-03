@@ -59,6 +59,8 @@ BOTS = (
     ("chatgpt-user", "ChatGPT-User", "OpenAI", AI_USER),
     ("gptbot", "GPTBot", "OpenAI", TRAINING),
     ("claude-searchbot", "Claude-SearchBot", "Anthropic", AI_SEARCH),
+    # Агент Claude в настоящем браузере: страницу открывает задача человека.
+    ("claude-agent", "Claude-Agent", "Anthropic", AI_USER),
     ("claude-user", "Claude-User", "Anthropic", AI_USER),
     ("claude-web", "Claude-Web", "Anthropic", AI_USER),
     ("claudebot", "ClaudeBot", "Anthropic", TRAINING),
@@ -66,14 +68,26 @@ BOTS = (
     ("perplexity-user", "Perplexity-User", "Perplexity", AI_USER),
     ("perplexitybot", "PerplexityBot", "Perplexity", AI_SEARCH),
     ("mistralai-user", "MistralAI-User", "Mistral", AI_USER),
+    ("mistralai-index", "MistralAI-Index", "Mistral", AI_SEARCH),
+    ("mistralai-training", "MistralAI-Training", "Mistral", TRAINING),
     ("duckassistbot", "DuckAssistBot", "DuckDuckGo", AI_USER),
     ("meta-externalfetcher", "meta-externalfetcher", "Meta", AI_USER),
     ("meta-externalagent", "meta-externalagent", "Meta", TRAINING),
     ("youbot", "YouBot", "You.com", AI_SEARCH),
-    # Робот Яндекса, который забирает материалы для ответов Алисы AI. В
-    # robots.txt его имя — `YandexAdditional`, в User-Agent — с `Bot` на конце;
-    # подстрока ловит оба написания.
+    # YandexAdditional по документации Яндекса «не совершает запросов для
+    # индексирования»: это правило robots.txt для быстрых ответов YandexGPT
+    # и ответов Поиска с Алисой, а страницы для них забирает YandexBot. Строка
+    # User-Agent у него описана, поэтому в логах он узнаётся — но как имя
+    # из robots.txt (`ROBOTS_ONLY`), а не как отдельный обходчик.
     ("yandexadditional", "YandexAdditional", "Yandex", AI_SEARCH),
+    ("yandexrenderresourcesbot", "YandexRenderResourcesBot", "Yandex", SEARCH),
+    ("yandexbot", "YandexBot", "Yandex", SEARCH),
+    # Google: агенты по задаче человека (Project Mariner и др.), NotebookLM
+    # (раньше Google-NotebookLM) и обход по заказу владельца для Vertex AI.
+    ("google-agent", "Google-Agent", "Google", AI_USER),
+    ("google-gemininotebook", "Google-GeminiNotebook", "Google", AI_USER),
+    ("google-notebooklm", "Google-NotebookLM", "Google", AI_USER),
+    ("google-cloudvertexbot", "Google-CloudVertexBot", "Google", AI_SEARCH),
     # Amazonbot — общий краулер Amazon (данные и для обучения моделей); поиск
     # и запросы людей у Amazon ходят как Amzn-SearchBot и Amzn-User.
     ("amzn-searchbot", "Amzn-SearchBot", "Amazon", AI_SEARCH),
@@ -92,7 +106,7 @@ AI_PURPOSES = (AI_SEARCH, AI_USER)
 # Имена, которые бывают только в robots.txt: своего робота у них нет, страницы
 # забирают Googlebot и Applebot, а запрет решает, можно ли брать их для ИИ.
 # В логах их не увидеть, и представляться ими при проверке бессмысленно.
-ROBOTS_ONLY = ("Google-Extended", "Applebot-Extended")
+ROBOTS_ONLY = ("Google-Extended", "Applebot-Extended", "YandexAdditional")
 
 # Обычный «combined» формат nginx и Apache; хвост с referer и UA бывает не всегда.
 # Apache `vhost_combined` пишет перед адресом `хост:порт`.
@@ -485,6 +499,7 @@ RDNS = {
     "bingbot": ("search.msn.com",),
     "Applebot": ("applebot.apple.com",),
     "YandexAdditional": ("yandex.ru", "yandex.net", "yandex.com"),
+    "YandexBot": ("yandex.ru", "yandex.net", "yandex.com"),
 }
 
 
@@ -588,8 +603,9 @@ PROBE_BROWSER = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
 # Боты, которыми представляется проверка. Google-Extended и Applebot-Extended —
 # только имена в robots.txt (`ROBOTS_ONLY`): таким User-Agent никто не ходит.
 PROBE_AGENTS = (
-    ("OAI-SearchBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; "
-                      "OAI-SearchBot/1.3; +https://openai.com/searchbot"),
+    ("OAI-SearchBot", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                      "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36; compatible; "
+                      "OAI-SearchBot/1.4; +https://openai.com/searchbot"),
     ("ChatGPT-User", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko); compatible; "
                      "ChatGPT-User/1.0; +https://openai.com/bot"),
     ("PerplexityBot", "Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; "

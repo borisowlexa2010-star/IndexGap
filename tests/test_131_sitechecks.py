@@ -94,7 +94,8 @@ class TestBotList(unittest.TestCase):
                          ("meta-externalagent/1.1", "meta-externalagent")):
             self.assertEqual(crawlers.identify(ua)[0], name)
         # Robots-only: у них нет своего User-Agent, только имя в robots.txt.
-        self.assertEqual(set(crawlers.ROBOTS_ONLY), {"Google-Extended", "Applebot-Extended"})
+        self.assertEqual(set(crawlers.ROBOTS_ONLY),
+                         {"Google-Extended", "Applebot-Extended", "YandexAdditional"})
         for token in ("yandexadditional", "google-extended", "applebot-extended",
                       "meta-externalagent", "claude-user", "perplexity-user"):
             self.assertIn(token, aeo.AI_AGENTS)

@@ -92,7 +92,7 @@ font-size:.85rem;color:var(--ink3)}
 <h1>indexgap cite</h1>
 <div class="meta"><span class="tag acc">command</span></div>
 <p class="lede">Measure whether AI search cites and recommends you.</p>
-<p>Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, Mistral and YandexGPT a set of real user questions and counts how often your domain comes back among the sources. The only command that needs API keys, and it sends nothing without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app answers, an open-geo run artifact or a canonry results export — and scores them against prompts.csv and brand.json: brands named, own citations, and the recommended and loss lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. --facts checks prices and percentages in the answers against the site, --targets writes the third-party pages the answers cite. --baseline compares with a previous measurement of the same prompt set and calls a change notable only when an exact Fisher test separates it from noise.</p>
+<p>Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, Mistral and Alice AI (Yandex AI Studio) a set of real user questions and counts how often your domain comes back among the sources. The only command that needs API keys, and it sends nothing without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app answers, an open-geo run artifact or a canonry results export — and scores them against prompts.csv and brand.json: brands named, own citations, and the recommended and loss lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. --facts checks prices and percentages in the answers against the site, --targets writes the third-party pages the answers cite. --baseline compares with a previous measurement of the same prompt set and calls a change notable only when an exact Fisher test separates it from noise.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap cite [-h] [--domain DOMAIN] [--site SITE] [--brand BRAND]
                      [--prompts PROMPTS] [--prompt PROMPT] [--dataset DATASET]
@@ -148,8 +148,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-03">2026-12-03</time>,
-  for indexgap 1.31.1.</p>
-  <p>indexgap 1.31.1 — quality control for programmatic SEO pipelines.
+  for indexgap 1.32.0.</p>
+  <p>indexgap 1.32.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -295,9 +295,11 @@ MESSAGES = {
     "Поиск работает только в Conversations API, не в chat/completions. Le Chat ищет иначе — цифры близки, но не равны.":
         "Search works only in the Conversations API, not in chat/completions. Le Chat searches "
         "differently: the numbers are close, not equal.",
-    "Поиск — инструмент web_search в Responses API AI Studio, расходует квоту Search API. Это модель через API, а не Алиса в приложении.":
-        "Search is the web_search tool of the AI Studio Responses API and uses Search API "
-        "quota. This is the model through the API, not Alice in the app.",
+    "Модель Алисы AI через Responses API AI Studio, поиск — инструмент web_search (расходует квоту Search API). Это API, а не Алиса в приложении: цифры близки, но не равны. YandexGPT и другие модели каталога задаются в indexgap.json: `cite.yandex.model`.":
+        "The Alice AI model through the AI Studio Responses API; search is the web_search "
+        "tool (it uses Search API quota). This is the API, not Alice in the app: the numbers "
+        "are close but not equal. YandexGPT and the folder's other models are set in "
+        "indexgap.json: `cite.yandex.model`.",
     "для {a0} нужен ещё каталог облака: задай {a1} или `cite.yandex.folder` в indexgap.json":
         "{a0} also needs the cloud folder: set {a1} or `cite.yandex.folder` in indexgap.json",
     "ответ над обычной выдачей Google: копируй блок целиком вместе со ссылками":

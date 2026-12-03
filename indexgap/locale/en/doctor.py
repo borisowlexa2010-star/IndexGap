@@ -181,6 +181,10 @@ MESSAGES = {
         "Apple Intelligence will not use the page",
     "Bing не проиндексирует страницу — а вместе с ним Copilot":
         "Bing will not index the page — and Copilot goes with it",
+    "Mistral не будет использовать страницу для обучения":
+        "Mistral will not use the page for training",
+    "Mistral не покажет страницу в ответах с поиском":
+        "Mistral will not show the page in answers that use search",
     "ChatGPT не покажет страницу в ответах своего поиска":
         "ChatGPT will not show the page in its search answers",
     "ChatGPT не сможет открыть страницу по прямой просьбе пользователя":

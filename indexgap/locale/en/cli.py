@@ -706,4 +706,5 @@ MESSAGES = {
         "--probe-bots opens the site's home page, so it needs --site with a full address, for example --site https://example.com",
     "\nГлавная по User-Agent ({a0}):": "\nThe home page by User-Agent ({a0}):",
     " проверка браузера": " browser check",
+    "Кто что увидит:": "Who will see what:",
 }

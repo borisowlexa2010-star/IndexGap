@@ -269,7 +269,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v1.31.1
+- uses: borisowlexa2010-star/IndexGap@v1.32.0
   with:
     root: out
     site: https://example.com
@@ -293,7 +293,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v1.31.1
+- uses: borisowlexa2010-star/IndexGap@v1.32.0
   with:
     root: out
     site: https://example.com
@@ -351,6 +351,20 @@ not interchangeable — blocking OAI-SearchBot removes you from ChatGPT search
 answers, while Google-Extended does not affect AI Overviews), empty JS shells,
 a direct answer in the first paragraph, question-shaped subheadings, valid
 JSON-LD that matches the visible text, machine-readable dates and author.
+
+**The stack and how crawlers see it.** `check` and `doctor` name what the site
+is built with — Next.js (App Router or Pages Router), Nuxt, Astro, SvelteKit,
+Remix, Angular, a Vite or Create React App single-page app, Gatsby, Docusaurus,
+VitePress, Hugo, Jekyll, Eleventy, MkDocs, WordPress, Tilda, Webflow, Wix and a
+few more — from `package.json` and config files next to the pages, or from the
+generator marks in the HTML when there are no sources. One line says how the
+pages are rendered and how many carry their text in the source HTML:
+`Stack: Next.js 15.2 (App Router), pages are built statically; text in the
+source HTML on 1180 of 1200 pages.` An empty JS shell then gets the fix for that
+stack next to the generic advice, and when the text is drawn by JavaScript,
+`doctor` shows which crawlers render it (Googlebot; Bingbot and YandexBot less
+reliably) and which see only the source HTML (GPTBot, OAI-SearchBot,
+ClaudeBot, PerplexityBot and the rest). The JSON report carries it as `stack`.
 
 **At publish time** — sitemap sharding past 45,000 URLs and a `lastmod` that
 changes only when the text, title or description changed. Editing one menu item
@@ -658,7 +672,7 @@ Engines recognised for app answers include ChatGPT, Gemini, Perplexity, Claude,
 Copilot, Google AI Mode, DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM,
 Alice AI and Le Chat. API measurement covers Perplexity, OpenAI, Gemini, Grok,
 DeepSeek, Qwen, GLM, Doubao, Mistral and
-YandexGPT.
+Alice AI (Yandex AI Studio).
 
 **AI crawlers from your server logs, no keys.** `doctor --logs access.log`
 (combined format or CDN JSON lines, `.gz` read as is, repeatable) shows which
@@ -797,7 +811,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v1.31.1
+  rev: v1.32.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

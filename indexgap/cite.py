@@ -48,7 +48,7 @@ PROVIDERS = {
     "perplexity": {
         "title": "Perplexity",
         "env": ("PERPLEXITY_API_KEY",),
-        "url": "https://api.perplexity.ai/chat/completions",
+        "url": "https://api.perplexity.ai/v1/sonar",
         "model": "sonar",
         "note": N_("Единственный из четырёх, кто по замыслу отвечает с источниками. "
                    "Ближе всех к тому, что видит человек в самом сервисе."),
@@ -57,7 +57,7 @@ PROVIDERS = {
         "title": "ChatGPT (API)",
         "env": ("OPENAI_API_KEY",),
         "url": "https://api.openai.com/v1/responses",
-        "model": "gpt-5.6",
+        "model": "gpt-6.2-sol",
         "note": N_("Поиск включается инструментом, и модель сама решает, искать ли. "
                    "В самом ChatGPT это работает иначе — цифры близки, но не равны."),
     },
@@ -65,7 +65,7 @@ PROVIDERS = {
         "title": "Gemini (API)",
         "env": ("GEMINI_API_KEY", "GOOGLE_API_KEY"),
         "url": "https://generativelanguage.googleapis.com/v1beta/interactions",
-        "model": "gemini-3.7-flash",
+        "model": "gemini-3.8-flash",
         "note": N_("Grounding через API — не то же самое, что AI Overviews "
                    "в обычной выдаче Google. Считать одним нельзя."),
     },
@@ -73,7 +73,7 @@ PROVIDERS = {
         "title": "Grok",
         "env": ("XAI_API_KEY",),
         "url": "https://api.x.ai/v1/responses",
-        "model": "grok-4",
+        "model": "grok-4.7",
         "note": N_("Ищет и по вебу, и по X. Доля источников из X в ответах "
                    "заметна — это особенность сервиса, а не вашего сайта."),
     },
@@ -128,13 +128,15 @@ PROVIDERS = {
                    "Le Chat ищет иначе — цифры близки, но не равны."),
     },
     "yandex": {
-        "title": "YandexGPT (AI Studio)",
+        "title": "Alice AI (AI Studio)",
         "env": ("YANDEX_API_KEY",),
         "folder_env": ("YANDEX_FOLDER_ID",),
         "url": "https://ai.api.cloud.yandex.net/v1/responses",
-        "model": "yandexgpt/latest",
-        "note": N_("Поиск — инструмент web_search в Responses API AI Studio, расходует "
-                   "квоту Search API. Это модель через API, а не Алиса в приложении."),
+        "model": "aliceai-llm/latest",
+        "note": N_("Модель Алисы AI через Responses API AI Studio, поиск — инструмент "
+                   "web_search (расходует квоту Search API). Это API, а не Алиса "
+                   "в приложении: цифры близки, но не равны. YandexGPT и другие модели "
+                   "каталога задаются в indexgap.json: `cite.yandex.model`."),
     },
 }
 
@@ -180,6 +182,11 @@ def _post(url: str, payload: dict, headers: dict) -> dict:
         return json.loads(response.read().decode("utf-8", "replace"))
 
 
+# Gemini отдаёт источник адресом-переадресацией Vertex AI Search, а настоящий
+# домен — в `title` рядом. Хост переадресации — не источник и не конкурент.
+_REDIRECT_HOSTS = ("vertexaisearch.cloud.google.com",)
+_DOMAIN_TITLE = re.compile(r"^(?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)+$", re.I)
+
 _NOT_SOURCES = frozenset(("icon", "site_icon", "favicon", "logo", "image", "image_url",
                           "images", "thumbnail", "cover_image_url", "video_url"))
 
@@ -197,6 +204,13 @@ def _urls_anywhere(data) -> list:
 
     def walk(node):
         if isinstance(node, dict):
+            link = next((node[k] for k in ("uri", "url") if isinstance(node.get(k), str)), "")
+            if link and _host(link) in _REDIRECT_HOSTS:
+                title = str(node.get("title") or node.get("domain") or "").strip()
+                if _DOMAIN_TITLE.match(title) and ("https://" + title + "/") not in seen:
+                    seen.add("https://" + title + "/")
+                    found.append("https://" + title + "/")
+                node = {k: v for k, v in node.items() if k not in ("uri", "url")}
             for key, value in node.items():
                 # Значок сайта и картинки — адреса CDN, а не источники ответа:
                 # иначе хост CDN поиска попадает в «конкуренты».
