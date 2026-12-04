@@ -1164,7 +1164,10 @@ under Customize → Skills. Every GitHub release carries the same ZIPs
 `check`, `doctor`, `diff`, `cite_import`, `markets`, `integrations`,
 `analytics`, `listings`, `sitemap`, `prompts_lint`, `profiles` and `skills`; each
 returns the command's JSON report. Reports go to `out_dir` (or a temporary
-directory), and a tool touches the network only with `send: true`.
+directory), and a tool touches the network only with `send: true`. Paths in tool
+arguments and `out_dir` must lie inside the folder the server starts in, or in
+the folders listed in `INDEXGAP_MCP_ROOTS` (separated like `PATH`); the key store
+and `.env` files are never read, and key values in results show as `***`.
 
 ```bash
 claude mcp add --scope user indexgap -- uvx indexgap mcp      # Claude Code

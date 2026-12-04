@@ -14,11 +14,11 @@ HTML-отчёт: одна страница, которую открываешь 
 from __future__ import annotations
 
 import html
-import os
 from collections import Counter, defaultdict
 from datetime import datetime
 
 from .checks import LEVEL_ORDER, weight
+from .core import write_file
 from .i18n import N_, tr
 
 CSS = """
@@ -675,10 +675,8 @@ def build(analysis: dict, funnel_result: dict = None, causes: list = None,
 
     doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + _stack_html(stack) + funnel_block + _probe_html(probe) + _robots_probe_html(robots_probe), a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
 
-    directory = os.path.dirname(os.path.abspath(out_path)) or "."
-    os.makedirs(directory, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(doc)
+    # Атомарно и без записи сквозь подложенную ссылку — см. core.write_file.
+    write_file(out_path, doc, make_dirs=True)
     return out_path
 
 
@@ -821,10 +819,8 @@ def build_portfolio(results: list, patterns: list, uniques: list = None,
 
     doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>Портфель — сводный отчёт</title>\n<style>{a0}{a1}</style></head><body><div class=\"wrap\">\n<h1>Портфель</h1>\n<p class=\"sub\">{a2} проектов · {a3} страниц · {a4} критичных\n· {a5}</p>\n\n{a6}\n{a7}\n{a8}\n{a9}\n{a10}\n{a11}\n</div></body></html>", a0=CSS, a1=PORTFOLIO_CSS, a2=len(ok), a3=total_pages, a4=total_critical, a5=datetime.now().strftime('%d.%m.%Y %H:%M'), a6=_portfolio_cards(results), a7=failed_block, a8=patterns_block, a9=unique_block, a10=profiles_block, a11=notes_block)
 
-    directory = os.path.dirname(os.path.abspath(out_path)) or "."
-    os.makedirs(directory, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(doc)
+    # Атомарно и без записи сквозь подложенную ссылку — см. core.write_file.
+    write_file(out_path, doc, make_dirs=True)
     return out_path
 
 
@@ -902,8 +898,6 @@ def build_diff(result: dict, items: list, findings: dict = None,
              tr("<div class=\"empty\">Сборки не различаются ничем, что видит поисковик.</div>")),
         a15=template_block)
 
-    directory = os.path.dirname(os.path.abspath(out_path)) or "."
-    os.makedirs(directory, exist_ok=True)
-    with open(out_path, "w", encoding="utf-8") as fh:
-        fh.write(doc)
+    # Атомарно и без записи сквозь подложенную ссылку — см. core.write_file.
+    write_file(out_path, doc, make_dirs=True)
     return out_path

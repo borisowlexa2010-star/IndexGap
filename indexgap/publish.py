@@ -27,7 +27,7 @@ from datetime import date
 from urllib.parse import urlparse
 
 from . import refdata
-from .core import USER_AGENT, SourceError, no_redirect_opener, url_key
+from .core import USER_AGENT, SourceError, no_redirect_opener, url_key, write_file
 from .i18n import tr
 
 
@@ -408,8 +408,7 @@ def build_sitemap(pages: list, out_dir: str, base_url: str,
     def write_urlset(path, chunk):
         lines = list(head) + [row for _entry, row in chunk]
         lines.append("</urlset>")
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines) + "\n")
+        write_file(path, "\n".join(lines) + "\n")
         written.append(path)
 
     # Старые шарды от прошлой, более крупной сборки нужно убрать: иначе
@@ -463,8 +462,7 @@ def build_sitemap(pages: list, out_dir: str, base_url: str,
                 f"  <sitemap><loc>{escape(loc)}</loc><lastmod>{newest}</lastmod></sitemap>")
         index_lines.append("</sitemapindex>")
         path = os.path.join(out_dir, "sitemap.xml")
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(index_lines) + "\n")
+        write_file(path, "\n".join(index_lines) + "\n")
         written.append(path)
 
     removed = []
@@ -544,8 +542,9 @@ def write_key_file(out_dir: str, key: str) -> str:
     key = check_key(key)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, f"{key}.txt")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(key)
+    # Файл публичный по протоколу: права по umask, внутри только сам ключ.
+    # Запись не идёт сквозь ссылку, подложенную под именем файла ключа.
+    write_file(path, key)
     return path
 
 

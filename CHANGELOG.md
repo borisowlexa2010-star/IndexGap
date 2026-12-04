@@ -1,5 +1,52 @@
 # Changelog
 
+## 2.0.1 — unreleased
+
+### Security
+
+* **MCP server reads and writes only inside the project.** Path arguments (`root`,
+  `dataset`, `indexed`, `logs`, `import`, `prompts`, `brand` given as a file, …) and
+  `out_dir` must lie inside the folder the server starts in, or in a folder listed in the
+  new `INDEXGAP_MCP_ROOTS` variable (separated like `PATH`). Symbolic links and `..` are
+  resolved first. Before, a model fed a hostile page could ask `cite_import` or
+  `prompts_lint` to read any file and got its text back. The key store and `.env` files
+  are refused even inside the project. *Upgrading:* a client that passes exports from
+  another folder (Downloads, a shared drive) sets `INDEXGAP_MCP_ROOTS` in the server's
+  `env`.
+* **Key values stay out of files and MCP results.** JSON written by any command and every
+  MCP result pass through the key mask (`***`), and `cite --send` masks provider errors
+  before they reach `errors`: a provider that echoed the key in a 401 body put it in the
+  saved measurement. Only variables named like keys (`…_KEY`, `…_TOKEN`, `…_SECRET`,
+  `…_PASSWORD`) are masked there, so a `SITE_URL` from `.env` stays readable; the public
+  `INDEXNOW_KEY` is not masked.
+* **Reports are written atomically and never through a symbolic link.** HTML and JSON
+  reports, CSV exports, sitemap shards, the publish manifest, the IndexNow key file,
+  `indexgap.json` rewrites, `domain-check --save` and the trend page go to a temporary
+  file beside the target and are renamed over it. A link planted under a report's name
+  (`indexgap-check.html → ~/.bashrc`, or a dangling one) is replaced instead of written
+  through. A rewritten file keeps its permissions. *Upgrading:* if you deliberately kept
+  a report as a symlink into another folder, the link is now replaced by the file.
+* **CSV formula injection.** Every CSV the package writes (`crawlers --out`,
+  `ctr-gap --targets`, `timeline`, `listings`, `bing pull`, facts targets) prefixes a
+  text cell that starts with `=`, `+`, `-`, `@`, tab or CR with `'`, so a User-Agent or a
+  Search Console query like `=HYPERLINK(…)` is not run as a formula when the file is
+  opened in Excel, LibreOffice or Google Sheets. Numbers such as `-3` are unchanged.
+* The IndexNow registry cache no longer falls back to the shared temporary folder when
+  `~/.cache/indexgap` cannot be created (another user could plant the file there); the
+  registry is simply not cached. The cache folder is created 0700.
+* `ctr-gap --out` refuses to overwrite a file that is not IndexGap data, like every other
+  `--out`, and checks it before reading the exports. Its JSON now carries the `_indexgap`
+  and `schema` keys of the other reports.
+
+### Fixed
+
+* A key store that is not UTF-8 text made `integrations set` and `unset` fail with a
+  traceback; it is now a clear error and the file is left as it was.
+* A non-UTF-8 IndexNow registry cache, a broken line in `.indexgap-indexnow.jsonl` and a
+  non-UTF-8 `indexgap.json` during `init` no longer stop the command with a traceback.
+* `doctor --history`: two runs in the same second could both write the same run file;
+  the file name is now taken with exclusive creation.
+
 ## 2.0.0 — 2026-12-04
 
 2.0 is the first release that treats IndexGap as a full library rather than a set of

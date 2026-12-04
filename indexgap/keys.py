@@ -239,15 +239,32 @@ def sources_map(names) -> dict:
 
 # ── маскировка ────────────────────────────────────────────────────────────────
 
-def secret_values(names=()) -> list:
-    """Значения, которые нельзя показать: всё из файлов и известные переменные окружения."""
+_SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD)$", re.I)
+# Ключ IndexNow открыт по замыслу протокола: файл с ним лежит в корне сайта,
+# и его имя законно стоит в отчётах `notify` и `indexnow`.
+PUBLIC_NAMES = frozenset({"INDEXNOW_KEY"})
+
+
+def secret_values(names=(), strict: bool = False) -> list:
+    """
+    Значения, которые нельзя показать: всё из файлов и известные переменные
+    окружения. Со `strict` — только переменные с именем ключа (`…_KEY`,
+    `…_TOKEN`, `…_SECRET`, `…_PASSWORD`) из любого слоя: так маскируются
+    отчёты, где `SITE_URL` из `.env` проекта должен остаться адресом.
+    """
     out = []
     for where, values in layers():
         for name, value in values.items():
-            if where != "env" or name in names or re.search(
-                    r"(KEY|TOKEN|SECRET|PASSWORD)$", name, re.I):
+            if strict and name in PUBLIC_NAMES and name not in names:
+                continue
+            if name in names or _SECRET_NAME.search(name) or (where != "env" and not strict):
                 out.append((value or "").strip())
     return [v for v in out if len(v) >= MASK_MIN]
+
+
+def mask_report(text) -> str:
+    """Маскировка того, что ложится на диск и уходит клиенту MCP: только ключи."""
+    return mask(text, secret_values(strict=True))
 
 
 def mask(text, secrets=None) -> str:
@@ -336,8 +353,13 @@ _HEADER = ("# IndexGap key store: indexgap integrations set/unset/setup.\n"
 def _lines(path: str) -> list:
     if not os.path.isfile(path):
         return []
-    with open(path, encoding="utf-8-sig") as fh:
-        return fh.read().splitlines()
+    try:
+        with open(path, encoding="utf-8-sig") as fh:
+            return fh.read().splitlines()
+    except UnicodeDecodeError:
+        # Перезаписать нечитаемое хранилище — значит молча потерять ключи.
+        raise KeyStoreError(tr("{a0}: хранилище ключей не в UTF-8 — не трогаю его. Исправь "
+                               "файл или перенеси его в сторону, затем повтори", a0=path))
 
 
 def _line_name(line: str) -> str:
