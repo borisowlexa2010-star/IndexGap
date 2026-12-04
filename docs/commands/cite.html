@@ -19,7 +19,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"indexgap cite \u2014 measure whether ai search cites and recommends you","description":"Measure whether AI search cites and recommends you. Usage, flags and where cite sits in the indexgap pipeline.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/commands/cite.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-03",
+ "datePublished":"2026-08-29","dateModified":"2026-12-04",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -75,6 +75,11 @@ ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
 ul.plain li{display:flex;gap:.7rem;align-items:baseline}
 ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
 ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
 footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
 font-size:.85rem;color:var(--ink3)}
 </style>
@@ -85,6 +90,7 @@ font-size:.85rem;color:var(--ink3)}
   <a class="brand" href="../index.html">indexgap</a>
   <a href="../checks/index.html">Checks</a>
   <a href="../commands/index.html">Commands</a>
+  <a href="../guide.html">Guide</a>
   <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
 </nav>
 
@@ -92,16 +98,27 @@ font-size:.85rem;color:var(--ink3)}
 <h1>indexgap cite</h1>
 <div class="meta"><span class="tag acc">command</span></div>
 <p class="lede">Measure whether AI search cites and recommends you.</p>
-<p>Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, Mistral and Alice AI (Yandex AI Studio) a set of real user questions and counts how often your domain comes back among the sources. The only command that needs API keys, and it sends nothing without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app answers, an open-geo run artifact or a canonry results export — and scores them against prompts.csv and brand.json: brands named, own citations, and the recommended and loss lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. --facts checks prices and percentages in the answers against the site, --targets writes the third-party pages the answers cite. --baseline compares with a previous measurement of the same prompt set and calls a change notable only when an exact Fisher test separates it from noise.</p>
+<p>Asks Perplexity, the OpenAI Responses API, Gemini, Grok, Claude (Messages API web search), DeepSeek, Qwen, GLM, Doubao, Mistral, Alice AI (Yandex AI Studio) and Brave Answers (cited answers from the Brave Search index, BRAVE_ANSWERS_API_KEY) a set of real user questions and counts how often your domain comes back among the sources. The only command that needs API keys, and it sends nothing without an explicit flag. --provider brave records positions in the Brave Search top 20 (yours, the competitors' from brand.json, third-party pages, which --targets writes with source=brave); it is a search results page, not an AI answer, and is reported apart from citations. --brave-site shows how many pages Brave returns for site:. --import reads answers collected elsewhere — a folder of pasted app answers (engine folders include gigachat, quark, reddit and the AI browser assistants comet, neon, dia, leo, genspark and fellou), an open-geo run artifact or a canonry results export — and scores them against prompts.csv and brand.json: brands named, own citations, and the recommended and loss lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. --facts checks prices and percentages in the answers against the site, --targets writes the third-party pages the answers cite. The report shows where AI takes its sources in your niche — video, forums, social, review sites, media, reference, government, competitors, your own site — counted only from the collected answers. --baseline compares with a previous measurement of the same prompt set and calls a change notable only when an exact Fisher test separates it from noise. --provider all asks every provider that has a key and names the skipped ones in one line; the result is one table across providers. Every answer and row in the cite JSON carries collected_via (api, app_paste or browser): pasted answers are app_paste unless the folder is named with browser (answers-browser/) or has a meta.json with collected_via; older JSON without the field is read as api for a measurement and app_paste for an import. --common-crawl checks the domain in the latest Common Crawl index (not-in-common-crawl).</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap cite [-h] [--domain DOMAIN] [--site SITE] [--brand BRAND]
                      [--prompts PROMPTS] [--prompt PROMPT] [--dataset DATASET]
                      [--keyword KEYWORD] [--limit LIMIT]
-                     [--provider {deepseek,doubao,gemini,glm,mistral,openai,perplexity,qwen,xai,yandex}]
+                     [--provider {all,brave,brave-answers,claude,deepseek,doubao,gemini,glm,mistral,openai,perplexity,qwen,xai,yandex}]
                      [--runs RUNS] [--send] [--out OUT]
                      [--baseline old-cite.json] [--against new-cite.json]
                      [--import answers/] [--facts] [--root ROOT]
-                     [--targets targets.csv] [--fetch] [--lang {en,ru}]
+                     [--targets targets.csv] [--brave-site example.com]
+                     [--common-crawl [example.com]] [--fetch]
+
+Every day:
+
+Indexing:
+
+AI visibility:
+
+Setup:
+
+One-off:
 
 options:
   -h, --help            show this help message and exit
@@ -114,8 +131,12 @@ options:
   --dataset DATASET     take the questions from the keyword set
   --keyword KEYWORD     the keyword column in the dataset
   --limit LIMIT         how many questions to take from the keyword set
-  --provider {deepseek,doubao,gemini,glm,mistral,openai,perplexity,qwen,xai,yandex}
-                        who to ask; by default everyone whose key was found
+  --provider {all,brave,brave-answers,claude,deepseek,doubao,gemini,glm,mistral,openai,perplexity,qwen,xai,yandex}
+                        who to ask; by default everyone whose key was found.
+                        all does the same and adds one line naming the
+                        providers skipped for lack of a key. brave gives
+                        positions in Brave Search results (BRAVE_API_KEY) and
+                        is only used when named
   --runs RUNS           runs per question: the answer is not deterministic,
                         one is not enough
   --send                actually ask; without it this is a dry run
@@ -127,29 +148,41 @@ options:
                         compare --baseline with an existing measurement,
                         sending nothing
   --import answers/     score answers collected elsewhere: an
-                        answers/&lt;engine&gt;/&lt;id&gt;.md folder, an open-geo v1
-                        artifact, a canonry v1 export or indexgap cite JSON;
-                        repeatable. Needs --prompts prompts.csv and --brand
+                        answers/&lt;engine&gt;/&lt;id&gt;.md folder (engine folders:
+                        chatgpt, claude, gemini, perplexity, copilot, alice,
+                        gigachat, deepseek, qwen, quark, reddit, comet, neon,
+                        dia, leo and the others listed by `indexgap prompts
+                        pack`), an open-geo v1 artifact, a canonry v1 export
+                        or indexgap cite JSON; repeatable. Needs --prompts
+                        prompts.csv and --brand
   --facts               check prices and percentages in the answers against
                         the site: --root with the build, --dataset, or --fetch
                         with --site
   --root ROOT           the site's build folder for --facts
   --targets targets.csv
                         write the pages the answers cite, without your own and
-                        the competitors' sites
+                        the competitors' sites; with --provider brave, the
+                        third-party pages in the Brave top 20 (source=brave)
+  --brave-site example.com
+                        how many of the site's pages Brave shows for a site:
+                        query (up to 10 requests; needs BRAVE_API_KEY and
+                        --send)
+  --common-crawl [example.com]
+                        whether the domain is in the latest Common Crawl
+                        index: two or three free requests to
+                        index.commoncrawl.org, no key; the domain comes from
+                        the value, --domain or indexgap.json
   --fetch               download the cited pages: for --targets, --facts and
                         the cited-not-named finding. Without it nothing
-                        touches the network
-  --lang {en,ru}        output language: en or ru. By default from
-                        INDEXGAP_LANG or the system locale, otherwise English</code></pre>
+                        touches the network</code></pre>
 <h2>The rest of the pipeline</h2>
-<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="doctor.html">doctor</a><span>The crawl-to-index funnel</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li></ul>
-<p><a href="prompts.html">← prompts</a></p>
+<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="status.html">status</a><span>Where the project stands and what to run next</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="doctor.html">doctor</a><span>The crawl-to-index funnel</span></li><li><a href="crawlers.html">crawlers</a><span>Bot visits from Cloudflare, Ahrefs or a log, by index</span></li><li><a href="markets.html">markets</a><span>Which search engines and consoles your markets need</span></li><li><a href="engines.html">engines</a><span>Which indexes are green, amber or red, and what to do today</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li><li><a href="analytics.html">analytics</a><span>Set up analytics for visits from AI assistants</span></li><li><a href="listings.html">listings</a><span>A short checklist of directories worth a listing</span></li><li><a href="domain-check.html">domain-check</a><span>Check a domain's past before you buy it</span></li><li><a href="entity.html">entity</a><span>Profiles of the brand off the site, checked against brand.json</span></li><li><a href="maps.html">maps</a><span>Which map listings the project's markets need, and the traffic they send</span></li><li><a href="ctr-gap.html">ctr-gap</a><span>Snippets that get fewer clicks than the site's own curve</span></li><li><a href="integrations.html">integrations</a><span>Which external services are connected, and do the keys work</span></li><li><a href="timeline.html">timeline</a><span>Which content worked, against when it was published and edited</span></li><li><a href="indexnow.html">indexnow</a><span>IndexNow for one project or the whole portfolio</span></li><li><a href="bing.html">bing</a><span>Bing Webmaster API: export queries, pages and crawl errors; submit URLs</span></li><li><a href="skills.html">skills</a><span>Install the agent skills anywhere, without cloning the repository</span></li><li><a href="mcp.html">mcp</a><span>Serve the package as MCP tools over stdio</span></li></ul>
+<p><a href="maps.html">← maps</a> · <a href="ctr-gap.html">ctr-gap →</a></p>
 
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-03">2026-12-03</time>,
-  for indexgap 1.32.0.</p>
-  <p>indexgap 1.32.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-04">2026-12-04</time>,
+  for indexgap 2.0.0.</p>
+  <p>indexgap 2.0.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -1,0 +1,18 @@
+{
+  "source": "https://www.indexnow.org/faq and https://www.indexnow.org/searchengines.json",
+  "date": "2026-12-04",
+  "note": "Used when the live registry cannot be read (CI without network, --offline). The live registry wins whenever it answers.",
+  "endpoint": "https://api.indexnow.org/indexnow",
+  "registry": "https://www.indexnow.org/searchengines.json",
+  "batch_limit": 10000,
+  "participants": {
+    "bing": "https://www.bing.com/indexnow",
+    "yandex": "https://yandex.com/indexnow",
+    "seznam": "https://search.seznam.cz/indexnow",
+    "naver": "https://searchadvisor.naver.com/indexnow",
+    "yep": "https://indexnow.yep.com/indexnow",
+    "internetarchive": "https://web-static.archive.org/indexnow",
+    "amazonbot": "https://indexnow.amazonbot.amazon/indexnow"
+  },
+  "not_participating": ["google", "baidu"]
+}

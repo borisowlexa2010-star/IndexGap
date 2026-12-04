@@ -200,16 +200,19 @@ MESSAGES = {
         "  ! without --brand, discovery prompts were not checked for the brand name",
     "  ! без --category-words не проверено, нет ли слов категории в вопросах словами покупателя":
         "  ! without --category-words, buyer-words prompts were not checked for category words",
-    "разобрать готовые ответы: каталог answers/<engine>/<id>.md, артефакт open-geo v1, выгрузку canonry v1 или JSON indexgap cite; можно повторять. Нужны --prompts prompts.csv и --brand":
-        "score answers collected elsewhere: an answers/<engine>/<id>.md folder, an open-geo v1 "
-        "artifact, a canonry v1 export or indexgap cite JSON; repeatable. Needs --prompts "
-        "prompts.csv and --brand",
+    "разобрать готовые ответы: каталог answers/<engine>/<id>.md (папки движков — chatgpt, claude, gemini, perplexity, copilot, alice, gigachat, deepseek, qwen, quark, reddit, comet, neon, dia, leo и другие из `indexgap prompts pack`), артефакт open-geo v1, выгрузку canonry v1 или JSON indexgap cite; можно повторять. Нужны --prompts prompts.csv и --brand":
+        "score answers collected elsewhere: an answers/<engine>/<id>.md folder (engine folders: "
+        "chatgpt, claude, gemini, perplexity, copilot, alice, gigachat, deepseek, qwen, quark, "
+        "reddit, comet, neon, dia, leo and the others listed by `indexgap prompts pack`), an open-geo v1 artifact, a "
+        "canonry v1 export or indexgap cite JSON; repeatable. Needs --prompts prompts.csv and "
+        "--brand",
     "сверить цены и проценты из ответов с сайтом: --root со сборкой, --dataset или --fetch с --site":
         "check prices and percentages in the answers against the site: --root with the build, "
         "--dataset, or --fetch with --site",
     "каталог сборки сайта для --facts": "the site's build folder for --facts",
-    "записать страницы, которые цитируют ответы, без своего сайта и сайтов конкурентов":
-        "write the pages the answers cite, without your own and the competitors' sites",
+    "записать страницы, которые цитируют ответы, без своего сайта и сайтов конкурентов; с --provider brave — сторонние страницы из топ-20 Brave (source=brave)":
+        "write the pages the answers cite, without your own and the competitors' sites; with "
+        "--provider brave, the third-party pages in the Brave top 20 (source=brave)",
     "скачать процитированные страницы: для --targets, --facts и находки cited-not-named. Без флага сеть не трогается":
         "download the cited pages: for --targets, --facts and the cited-not-named finding. "
         "Without it nothing touches the network",
@@ -281,10 +284,12 @@ MESSAGES = {
         "Search is the deepseek_web_search server tool with thinking disabled, which is how "
         "DeepSeek Chat searches and answers. The sources come back in annotations and "
         "server_tool_calls.",
-    "Поиск включён параметром enable_search в режиме agent, но модель сама решает, искать ли. Адрес — общий домен DashScope сингапурского региона; адрес своего рабочего пространства или другого региона задаётся в indexgap.json.":
+    "Поиск включён параметром enable_search в режиме agent, но модель сама решает, искать ли. Так ищут qwen-plus, qwen-flash и Qwen3.7 и ниже; Qwen4 и Qwen3.8 этот параметр не поддерживают. Адрес — общий домен DashScope сингапурского региона; адрес своего рабочего пространства или другого региона задаётся в indexgap.json.":
         "Search is enabled with enable_search in agent mode, but the model decides whether "
-        "to search. The endpoint is the shared DashScope domain of the Singapore region; set "
-        "your workspace's endpoint or another region's in indexgap.json.",
+        "to search. qwen-plus, qwen-flash and Qwen3.7 and earlier search this way; Qwen4 and "
+        "Qwen3.8 do not support the parameter. The endpoint is the shared DashScope domain of "
+        "the Singapore region; set your workspace's endpoint or another region's in "
+        "indexgap.json.",
     "Поиск — инструмент web_search, источники приходят отдельным списком web_search. Адрес — китайская платформа bigmodel.cn; для Z.ai адрес и движок поиска задаются в indexgap.json.":
         "Search is the web_search tool, and the sources come back as a separate web_search "
         "list. The endpoint is the Chinese bigmodel.cn platform; for Z.ai, set the endpoint "
@@ -307,10 +312,54 @@ MESSAGES = {
     "китайское приложение": "Chinese app",
     "для русскоязычных рынков": "for Russian-language markets",
     "Имена папок, которые узнаёт разбор:": "Folder names the scoring recognises:",
-    "Китайские приложения (DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM) лучше всего отвечают на вопросы по-китайски — для китайского рынка пиши вопросы по-китайски. Для входа там может понадобиться китайский номер телефона.":
-        "Chinese apps (DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM) answer best when "
+    "Китайские приложения (DeepSeek, Qwen, Quark, Kimi, Doubao, Yuanbao, ERNIE, GLM) лучше всего отвечают на вопросы по-китайски — для китайского рынка пиши вопросы по-китайски. Для входа там может понадобиться китайский номер телефона.":
+        "Chinese apps (DeepSeek, Qwen, Quark, Kimi, Doubao, Yuanbao, ERNIE, GLM) answer best when "
         "asked in Chinese; for the Chinese market, write the prompts in Chinese. Signing in "
         "may require a Chinese phone number.",
     "Alice AI (Яндекс) — для русскоязычных рынков: спрашивай по-русски.":
         "Alice AI (Yandex) is for Russian-language markets: ask in Russian.",
+
+    # ── 1.33: ГигаЧат, Quark, Reddit Answers; Claude; Qwen; типы источников ──
+    "для русскоязычных рынков; только приложение: API почти не ставит источники":
+        "for Russian-speaking markets; app only: the API almost never cites sources",
+    "ссылки ведут на ветки Reddit: меряется упоминание бренда и ссылки внутри веток":
+        "links point to Reddit threads: it measures brand mentions and the links inside "
+        "the threads",
+    "ГигаЧат (Сбер) — тоже для русскоязычных рынков. Собирай ответы только в приложении: через API ГигаЧат почти не ставит ссылок на источники, и замер ссылок по нему ничего не покажет.":
+        "GigaChat (Sber) is also for Russian-speaking markets. Collect its answers in the app "
+        "only: through the API GigaChat almost never links its sources, so measuring links "
+        "there shows nothing.",
+    "Quark (Alibaba) — китайское приложение с ИИ-поиском: как и остальные китайские, спрашивай по-китайски.":
+        "Quark (Alibaba) is a Chinese app with AI search: as with the other Chinese apps, ask "
+        "in Chinese.",
+    "Reddit Answers отвечает по веткам самого Reddit, и ссылки ведут на них, а не на сайты. По нему меряется, называют ли бренд в ответе, и ссылки на ветки, где о вас говорят: открой процитированные ветки и посмотри, есть ли там вы и конкуренты.":
+        "Reddit Answers answers from Reddit's own threads, and its links point to them, not to "
+        "websites. It measures whether the answer names the brand and links to the threads "
+        "where you are discussed: open the cited threads and see whether you and the "
+        "competitors are there.",
+    "Поиск — серверный инструмент web_search Messages API, модель сама решает, искать ли. Источники — ссылки, которые ответ цитирует (citations), а не все найденные страницы. В приложении Claude поиск устроен иначе — цифры близки, но не равны. Модель задаётся в indexgap.json: `cite.claude.model`.":
+        "Search is the server-side web_search tool of the Messages API, and the model decides "
+        "whether to search. The sources are the links the answer cites (citations), not every "
+        "page found. Search works differently in the Claude app: the numbers are close but not "
+        "equal. Set the model in indexgap.json: `cite.claude.model`.",
+    "{a0}: модель {a1} не ищет через enable_search — по документации Model Studio так ищут qwen-plus, qwen-flash и Qwen3.7 и ниже. Задай одну из них в `cite.qwen.model`.":
+        "{a0}: the model {a1} does not search through enable_search; per the Model Studio "
+        "documentation, qwen-plus, qwen-flash and Qwen3.7 and earlier do. Set one of them in "
+        "`cite.qwen.model`.",
+    "видео": "video",
+    "форумы и сообщества": "forums and communities",
+    "соцсети": "social networks",
+    "обзорные площадки и каталоги": "review sites and directories",
+    "СМИ": "media",
+    "справочники и вики": "reference and wikis",
+    "госсайты": "government sites",
+    "сайты конкурентов": "competitor sites",
+    "ваш сайт": "your site",
+    "прочее": "other",
+    "Где ИИ берёт источники в вашей нише": "Where AI takes its sources in your niche",
+    "в собранных ответах источников нет": "the collected answers have no sources",
+    "{a0} ссылок в {a1} ответах с источниками; считаются только собранные ответы":
+        "{a0} links in {a1} answers with sources; only the collected answers are counted",
+    "  {a0:<30} {a1}/{a2} ({a3:.0%}), в {a4} ответах — {a5}":
+        "  {a0:<30} {a1}/{a2} ({a3:.0%}), in {a4} answers — {a5}",
 }

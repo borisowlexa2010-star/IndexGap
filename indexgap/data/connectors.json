@@ -1,0 +1,637 @@
+{
+  "source": "Checked on the date below. Cloudflare: developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/ and developers.cloudflare.com/ai-crawl-control/ (read directly). Ahrefs: the tool list and the `doc` schema of the Ahrefs remote MCP connector itself (site-explorer-organic-keywords, gsc-pages, gsc-keywords, gsc-ctr-by-position, site-explorer-top-pages, site-explorer-referring-domains, site-explorer-anchors, bot-analytics-crawled-pages-by-crawler). DataForSEO: docs.dataforseo.com/v3/serp/google/organic/live/advanced/ and /task_get/advanced/ as served by the Context7 documentation mirror (docs.dataforseo.com and mcp.dataforseo.com were not reachable from the checking machine); the MCP address is the one DataForSEO gives for the claude.ai custom connector and was not opened. Brave, Bright Data, Perplexity, Topvisor (unofficial): npm registry metadata and README of @brave/brave-search-mcp-server, @brightdata/mcp, @perplexity-ai/mcp-server, @scom82/topvisor-mcp. Bing (unofficial): PyPI metadata of mcp-server-bwt. Topvisor API: topvisor.com was not reachable; the Context7 mirror of topvisor.com/ru/api/v2-services/ shows snapshots_2 but not the positions_2/history response, so no importer. Crunchbase: listed in the claude.ai connector directory; data.crunchbase.com was not reachable. Semrush, SE Ranking, SISTRIX, Similarweb: developer.semrush.com, seranking.com/api/integrations/mcp, sistrix.com/api/connection-to-chatbot-ai and developers.similarweb.com through the Context7 mirror (the sites were not reachable directly). Serpstat: npm registry metadata and README of @serpstat/serpstat-mcp-server. SpyFu and Keys.so: vendor sites not reachable; npm search only.",
+  "date": "2026-12-04",
+  "_comment": "MCP connectors people use next to IndexGap. IndexGap never installs, starts or calls an MCP server: the agent uses the connector, saves the result to a file, and an IndexGap command reads the file offline. mcp: official-remote (a remote server run by the vendor, added as a connector), official-local (a package from the vendor that runs on the user's machine), unofficial (a third-party package — it receives the user's API key, so review its code first), none (IndexGap only needs a key), unknown (no MCP could be confirmed from official pages). env lists a variable only when the vendor or its package documents it. feeds: which IndexGap command reads what the connector produces, and in which format; step is the IndexGap step (index, ctr, serp, links, crawlers, entity, cite, keywords). verified says what was checked and how; pending lists what is not supported yet and why.",
+  "connectors": [
+    {
+      "id": "ahrefs",
+      "title": "Ahrefs",
+      "kind": "seo-suite",
+      "mcp": "official-remote",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "claude.ai → Настройки → Коннекторы → Ahrefs (каталог коннекторов), вход через аккаунт Ahrefs",
+        "en": "claude.ai → Settings → Connectors → Ahrefs (connector directory), sign in with the Ahrefs account"
+      },
+      "feeds": [
+        {
+          "step": "ctr",
+          "command": "indexgap ctr-gap",
+          "format": {
+            "ru": "JSON или CSV инструментов gsc-pages, gsc-keywords, gsc-ctr-by-position с полями как в ответе",
+            "en": "JSON or CSV from the gsc-pages, gsc-keywords and gsc-ctr-by-position tools, fields as returned"
+          }
+        },
+        {
+          "step": "serp",
+          "command": "indexgap ctr-gap --serp",
+          "format": {
+            "ru": "JSON site-explorer-organic-keywords с полями keyword и serp_features (`{\"keywords\": […]}`)",
+            "en": "site-explorer-organic-keywords JSON with keyword and serp_features (`{\"keywords\": […]}`)"
+          }
+        },
+        {
+          "step": "index",
+          "command": "indexgap doctor --indexed ahrefs=FILE",
+          "format": {
+            "ru": "JSON или CSV site-explorer-top-pages — собственный индекс Ahrefs, не индекс Google",
+            "en": "site-explorer-top-pages JSON or CSV — Ahrefs' own index, not Google's"
+          }
+        },
+        {
+          "step": "links",
+          "command": "indexgap domain-check --links",
+          "format": {
+            "ru": "JSON или CSV site-explorer-referring-domains и site-explorer-anchors",
+            "en": "site-explorer-referring-domains and site-explorer-anchors JSON or CSV"
+          }
+        },
+        {
+          "step": "crawlers",
+          "command": "indexgap crawlers --import ahrefs-bot",
+          "format": {
+            "ru": "JSON bot-analytics-crawled-pages-by-crawler (`{\"stats\": […]}`)",
+            "en": "bot-analytics-crawled-pages-by-crawler JSON (`{\"stats\": […]}`)"
+          }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из keywords-explorer-matching-terms или related-terms (Keywords Explorer)",
+            "en": "CSV with a keyword column from keywords-explorer-matching-terms or related-terms (Keywords Explorer)"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "имена инструментов и поля — по списку инструментов и схеме `doc` подключённого коннектора Ahrefs; адрес сервера не проверялся",
+        "en": "tool names and fields from the connected Ahrefs connector's tool list and `doc` schema; the server address was not checked"
+      },
+      "pending": {
+        "ru": "позиции Rank Tracker (rank-tracker-overview) не импортируются: команды позиций нет, а ctr-gap нужны показы — бери gsc-keywords",
+        "en": "Rank Tracker positions (rank-tracker-overview) are not imported: there is no positions command, and ctr-gap needs impressions — use gsc-keywords"
+      }
+    },
+    {
+      "id": "dataforseo",
+      "title": "DataForSEO",
+      "kind": "serp",
+      "mcp": "official-remote",
+      "mcp_url": "https://mcp.dataforseo.com/mcp",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "claude.ai → Настройки → Коннекторы → Добавить свой коннектор → https://mcp.dataforseo.com/mcp, вход через OAuth",
+        "en": "claude.ai → Settings → Connectors → Add custom connector → https://mcp.dataforseo.com/mcp, sign in with OAuth"
+      },
+      "feeds": [
+        {
+          "step": "serp",
+          "command": "indexgap ctr-gap --serp",
+          "format": {
+            "ru": "JSON SERP API Google Organic (live/advanced или task_get/advanced): tasks[].result[] с keyword и items[].type — organic, ai_overview",
+            "en": "Google Organic SERP API JSON (live/advanced or task_get/advanced): tasks[].result[] with keyword and items[].type — organic, ai_overview"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "формат ответа SERP — по docs.dataforseo.com (live/advanced, task_get/advanced) через зеркало Context7; сам сайт и адрес MCP с проверяющей машины недоступны, имена инструментов MCP не проверялись",
+        "en": "the SERP response format from docs.dataforseo.com (live/advanced, task_get/advanced) through the Context7 mirror; the site and the MCP address were not reachable from the checking machine, MCP tool names were not checked"
+      },
+      "pending": {
+        "ru": "объёмы запросов и обратные ссылки DataForSEO пока не читаются: формат выгрузки для domain-check --links не сверен",
+        "en": "DataForSEO search volumes and backlinks are not read yet: their format was not checked against domain-check --links"
+      }
+    },
+    {
+      "id": "brave",
+      "title": "Brave Search",
+      "kind": "search",
+      "mcp": "official-local",
+      "mcp_url": "",
+      "package": "@brave/brave-search-mcp-server",
+      "env": [
+        "BRAVE_API_KEY"
+      ],
+      "connect": {
+        "ru": "локальный сервер npm @brave/brave-search-mcp-server с BRAVE_API_KEY; IndexGap сервер не нужен — тот же ключ: indexgap integrations set BRAVE_API_KEY",
+        "en": "local npm server @brave/brave-search-mcp-server with BRAVE_API_KEY; IndexGap does not need the server — the same key: indexgap integrations set BRAVE_API_KEY"
+      },
+      "feeds": [
+        {
+          "step": "cite",
+          "command": "indexgap cite --provider brave",
+          "format": {
+            "ru": "ключ BRAVE_API_KEY, без файла",
+            "en": "the BRAVE_API_KEY key, no file"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "пакет, издатель и переменная BRAVE_API_KEY — по метаданным и README пакета в реестре npm",
+        "en": "package, publisher and the BRAVE_API_KEY variable from the npm registry metadata and README"
+      },
+      "pending": null
+    },
+    {
+      "id": "brightdata",
+      "title": "Bright Data",
+      "kind": "scraping",
+      "mcp": "official-remote",
+      "mcp_url": "https://mcp.brightdata.com/mcp",
+      "package": "@brightdata/mcp",
+      "env": [],
+      "connect": {
+        "ru": "удалённый сервер https://mcp.brightdata.com/mcp или локальный пакет npm @brightdata/mcp с токеном API Bright Data",
+        "en": "remote server https://mcp.brightdata.com/mcp or the local npm package @brightdata/mcp with a Bright Data API token"
+      },
+      "feeds": [],
+      "safety": null,
+      "verified": {
+        "ru": "адрес и пакет — по README пакета @brightdata/mcp в реестре npm; docs.brightdata.com с проверяющей машины недоступен",
+        "en": "address and package from the @brightdata/mcp README in the npm registry; docs.brightdata.com was not reachable from the checking machine"
+      },
+      "pending": {
+        "ru": "своего формата IndexGap для Bright Data нет: страницы, которые агент получил через коннектор, сохраняй файлами и передавай командам, которые читают файлы",
+        "en": "IndexGap has no Bright Data format of its own: save pages the agent fetched through the connector as files and pass them to the commands that read files"
+      }
+    },
+    {
+      "id": "crunchbase",
+      "title": "Crunchbase",
+      "kind": "entity",
+      "mcp": "official-remote",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "claude.ai → Настройки → Коннекторы → Crunchbase (каталог коннекторов)",
+        "en": "claude.ai → Settings → Connectors → Crunchbase (connector directory)"
+      },
+      "feeds": [
+        {
+          "step": "entity",
+          "command": "indexgap entity --brand brand.json",
+          "format": {
+            "ru": "адрес профиля в profiles.crunchbase и факты профиля (год основания, адрес) рядом с facts в brand.json — сверку делает человек или агент, страница Crunchbase часто закрыта входом",
+            "en": "the profile URL in profiles.crunchbase and the profile's facts (founded, address) next to facts in brand.json — a person or agent compares them, the Crunchbase page is often behind a login"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "есть в каталоге коннекторов claude.ai; адрес сервера и инструменты не проверялись (data.crunchbase.com недоступен)",
+        "en": "listed in the claude.ai connector directory; server address and tools not checked (data.crunchbase.com was not reachable)"
+      },
+      "pending": null
+    },
+    {
+      "id": "cloudflare",
+      "title": "Cloudflare",
+      "kind": "cdn",
+      "mcp": "official-remote",
+      "mcp_url": "https://mcp.cloudflare.com/mcp",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "удалённый сервер https://mcp.cloudflare.com/mcp, вход через OAuth Cloudflare (для автоматизации — токен API в заголовке Authorization)",
+        "en": "remote server https://mcp.cloudflare.com/mcp, sign in with Cloudflare OAuth (for automation, an API token in the Authorization header)"
+      },
+      "feeds": [
+        {
+          "step": "crawlers",
+          "command": "indexgap crawlers --import cloudflare",
+          "format": {
+            "ru": "файлы Logpush набора http_requests (JSON-строки) — их пишет задание Logpush в хранилище, а не коннектор",
+            "en": "Logpush http_requests files (JSON lines) — written to storage by a Logpush job, not by the connector"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "адрес и инструменты search, execute, docs, whoami — по developers.cloudflare.com (MCP servers for Cloudflare); сервер даёт доступ ко всему API Cloudflare, но отдельного отчёта AI Crawl Control в описании нет — отдаёт ли его API, не проверено",
+        "en": "address and the search, execute, docs, whoami tools from developers.cloudflare.com (MCP servers for Cloudflare); the server reaches the whole Cloudflare API, but no AI Crawl Control report is named — whether the API returns one was not checked"
+      },
+      "pending": {
+        "ru": "отчёты AI Crawl Control (какие ИИ-боты, robots.txt) не читаются: формата выгрузки нет; смотри их в панели и настраивай политики там",
+        "en": "AI Crawl Control reports (which AI bots, robots.txt) are not read: there is no export format; read them in the dashboard and set the policies there"
+      }
+    },
+    {
+      "id": "topvisor",
+      "title": "Topvisor",
+      "kind": "rank-tracker",
+      "mcp": "unofficial",
+      "mcp_url": "",
+      "package": "@scom82/topvisor-mcp",
+      "env": [
+        "TOPVISOR_API_KEY"
+      ],
+      "connect": {
+        "ru": "только неофициальный локальный пакет npm @scom82/topvisor-mcp с TOPVISOR_API_KEY; альтернатива — Topvisor API v2 напрямую",
+        "en": "only the unofficial local npm package @scom82/topvisor-mcp with TOPVISOR_API_KEY; the alternative is the Topvisor API v2 directly"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей Topvisor",
+            "en": "CSV with a keyword column from the Topvisor keyword export"
+          }
+        }
+      ],
+      "safety": {
+        "ru": "сторонний сервер получает ключ API Topvisor: прочитай его код до запуска и закрепи версию. IndexGap его не ставит и не запускает",
+        "en": "a third-party server receives the Topvisor API key: read its code before running it and pin the version. IndexGap neither installs nor runs it"
+      },
+      "verified": {
+        "ru": "пакет, автор и переменная TOPVISOR_API_KEY — по метаданным и README в реестре npm (пакет помечен автором как неофициальный)",
+        "en": "package, author and the TOPVISOR_API_KEY variable from npm registry metadata and README (the author marks it unofficial)"
+      },
+      "pending": {
+        "ru": "импорт позиций Topvisor не сделан: ответ positions_2/history и формат выгрузки не сверены с документацией (topvisor.com недоступен с проверяющей машины)",
+        "en": "Topvisor positions import is not done: the positions_2/history response and the export format were not checked against the documentation (topvisor.com was not reachable from the checking machine)"
+      }
+    },
+    {
+      "id": "bing-webmaster",
+      "title": "Bing Webmaster Tools",
+      "kind": "console",
+      "mcp": "unofficial",
+      "mcp_url": "",
+      "package": "mcp-server-bwt",
+      "env": [
+        "BING_WEBMASTER_API_KEY"
+      ],
+      "connect": {
+        "ru": "официального MCP нет, есть только сторонние (например, mcp-server-bwt на PyPI). Вместо них — indexgap bing pull с BING_WEBMASTER_API_KEY",
+        "en": "no official MCP, only third-party ones (mcp-server-bwt on PyPI, for one). Use indexgap bing pull with BING_WEBMASTER_API_KEY instead"
+      },
+      "feeds": [
+        {
+          "step": "index",
+          "command": "indexgap bing pull → indexgap doctor --indexed bing=bing-pages.csv",
+          "format": {
+            "ru": "bing-pages.csv и bing-queries.csv, которые пишет bing pull (показы, не список индекса)",
+            "en": "bing-pages.csv and bing-queries.csv written by bing pull (impressions, not an index list)"
+          }
+        }
+      ],
+      "safety": {
+        "ru": "сторонний сервер получает ключ Bing Webmaster API: прочитай его код до запуска. IndexGap его не ставит и не запускает — indexgap bing pull делает то же своим кодом",
+        "en": "a third-party server receives the Bing Webmaster API key: read its code before running it. IndexGap neither installs nor runs it — indexgap bing pull does the same with its own code"
+      },
+      "verified": {
+        "ru": "mcp-server-bwt — по метаданным PyPI (частный автор); indexgap bing pull — команда пакета",
+        "en": "mcp-server-bwt from PyPI metadata (individual author); indexgap bing pull is the package's own command"
+      },
+      "pending": null
+    },
+    {
+      "id": "openai",
+      "title": "OpenAI",
+      "kind": "ai",
+      "mcp": "none",
+      "mcp_url": "",
+      "package": "",
+      "env": [
+        "OPENAI_API_KEY"
+      ],
+      "connect": {
+        "ru": "MCP не нужен: ключ OPENAI_API_KEY — indexgap integrations set OPENAI_API_KEY",
+        "en": "no MCP needed: the OPENAI_API_KEY key — indexgap integrations set OPENAI_API_KEY"
+      },
+      "feeds": [
+        {
+          "step": "cite",
+          "command": "indexgap cite --provider openai",
+          "format": {
+            "ru": "ключ, без файла",
+            "en": "a key, no file"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "провайдер cite пакета",
+        "en": "the package's cite provider"
+      },
+      "pending": null
+    },
+    {
+      "id": "gemini",
+      "title": "Google Gemini",
+      "kind": "ai",
+      "mcp": "none",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "MCP не нужен: ключ Gemini — indexgap integrations setup --group ai",
+        "en": "no MCP needed: a Gemini key — indexgap integrations setup --group ai"
+      },
+      "feeds": [
+        {
+          "step": "cite",
+          "command": "indexgap cite --provider gemini",
+          "format": {
+            "ru": "ключ, без файла",
+            "en": "a key, no file"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "провайдер cite пакета",
+        "en": "the package's cite provider"
+      },
+      "pending": null
+    },
+    {
+      "id": "xai",
+      "title": "xAI",
+      "kind": "ai",
+      "mcp": "none",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "MCP не нужен: ключ xAI — indexgap integrations setup --group ai",
+        "en": "no MCP needed: an xAI key — indexgap integrations setup --group ai"
+      },
+      "feeds": [
+        {
+          "step": "cite",
+          "command": "indexgap cite --provider xai",
+          "format": {
+            "ru": "ключ, без файла",
+            "en": "a key, no file"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "провайдер cite пакета",
+        "en": "the package's cite provider"
+      },
+      "pending": null
+    },
+    {
+      "id": "perplexity",
+      "title": "Perplexity",
+      "kind": "ai",
+      "mcp": "official-local",
+      "mcp_url": "",
+      "package": "@perplexity-ai/mcp-server",
+      "env": [
+        "PERPLEXITY_API_KEY"
+      ],
+      "connect": {
+        "ru": "официальный MCP поиска (npm @perplexity-ai/mcp-server) — по желанию; для cite хватает ключа Sonar: indexgap integrations set PERPLEXITY_API_KEY",
+        "en": "the official search MCP (npm @perplexity-ai/mcp-server) is optional; cite needs only the Sonar key: indexgap integrations set PERPLEXITY_API_KEY"
+      },
+      "feeds": [
+        {
+          "step": "cite",
+          "command": "indexgap cite --provider perplexity",
+          "format": {
+            "ru": "ключ, без файла",
+            "en": "a key, no file"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "пакет и переменная PERPLEXITY_API_KEY — по метаданным и README в реестре npm; страница MCP Server на docs.perplexity.ai открывается",
+        "en": "package and the PERPLEXITY_API_KEY variable from npm registry metadata and README; the MCP Server page on docs.perplexity.ai opens"
+      },
+      "pending": null
+    },
+    {
+      "id": "semrush",
+      "title": "Semrush",
+      "kind": "seo-suite",
+      "mcp": "official-remote",
+      "mcp_url": "https://mcp.semrush.com/v2/mcp",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "удалённый сервер https://mcp.semrush.com/v2/mcp, вход через OAuth (без OAuth — заголовок Authorization: Apikey); тратит те же единицы API",
+        "en": "remote server https://mcp.semrush.com/v2/mcp, OAuth sign-in (without OAuth, an Authorization: Apikey header); spends the same API units"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей Semrush",
+            "en": "CSV with a keyword column from the Semrush keyword export"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "адрес и вход — по developer.semrush.com (Semrush MCP) через зеркало Context7; сам сайт с проверяющей машины недоступен",
+        "en": "address and sign-in from developer.semrush.com (Semrush MCP) through the Context7 mirror; the site was not reachable from the checking machine"
+      },
+      "pending": {
+        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
+        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+      }
+    },
+    {
+      "id": "similarweb",
+      "title": "Similarweb",
+      "kind": "traffic",
+      "mcp": "unknown",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "ключ API — в настройках аккаунта Similarweb; официальный MCP в документации разработчика не найден",
+        "en": "an API key in the Similarweb account settings; no official MCP was found in the developer documentation"
+      },
+      "feeds": [],
+      "safety": null,
+      "verified": {
+        "ru": "в developers.similarweb.com (зеркало Context7) описаны ключ API и коннекторы Salesforce и Looker Studio, MCP не найден; на npm только сторонние пакеты",
+        "en": "developers.similarweb.com (Context7 mirror) documents the API key and the Salesforce and Looker Studio connectors, no MCP; npm has only third-party packages"
+      },
+      "pending": {
+        "ru": "оценка трафика — только контекст для portfolio и domain-check, её читает человек; импорта нет",
+        "en": "traffic estimates are context for portfolio and domain-check, read by a person; no import"
+      }
+    },
+    {
+      "id": "serpstat",
+      "title": "Serpstat",
+      "kind": "seo-suite",
+      "mcp": "official-local",
+      "mcp_url": "",
+      "package": "@serpstat/serpstat-mcp-server",
+      "env": [
+        "SERPSTAT_API_TOKEN"
+      ],
+      "connect": {
+        "ru": "локальный пакет npm @serpstat/serpstat-mcp-server с SERPSTAT_API_TOKEN",
+        "en": "local npm package @serpstat/serpstat-mcp-server with SERPSTAT_API_TOKEN"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей Serpstat",
+            "en": "CSV with a keyword column from the Serpstat keyword export"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "пакет в пространстве @serpstat, сопровождающие — сотрудники Serpstat, переменная SERPSTAT_API_TOKEN — по README в реестре npm; serpstat.com недоступен",
+        "en": "package in the @serpstat scope, maintained by Serpstat staff, SERPSTAT_API_TOKEN from the README in the npm registry; serpstat.com was not reachable"
+      },
+      "pending": {
+        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
+        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+      }
+    },
+    {
+      "id": "seranking",
+      "title": "SE Ranking",
+      "kind": "rank-tracker",
+      "mcp": "official-remote",
+      "mcp_url": "https://api.seranking.com/mcp",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "удалённый сервер https://api.seranking.com/mcp, вход через OAuth или заголовок X-Api-Key",
+        "en": "remote server https://api.seranking.com/mcp, OAuth sign-in or an X-Api-Key header"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей SE Ranking",
+            "en": "CSV with a keyword column from the SE Ranking keyword export"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "адрес и вход — по seranking.com/api/integrations/mcp через зеркало Context7",
+        "en": "address and sign-in from seranking.com/api/integrations/mcp through the Context7 mirror"
+      },
+      "pending": {
+        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
+        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+      }
+    },
+    {
+      "id": "sistrix",
+      "title": "SISTRIX",
+      "kind": "seo-suite",
+      "mcp": "official-remote",
+      "mcp_url": "https://api.sistrix.com/mcp/",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "claude.ai → Настройки → Коннекторы → Добавить свой коннектор → https://api.sistrix.com/mcp/, вход через аккаунт SISTRIX",
+        "en": "claude.ai → Settings → Connectors → Add custom connector → https://api.sistrix.com/mcp/, sign in with the SISTRIX account"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей SISTRIX",
+            "en": "CSV with a keyword column from the SISTRIX keyword export"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "адрес и вход — по sistrix.com/api/connection-to-chatbot-ai через зеркало Context7",
+        "en": "address and sign-in from sistrix.com/api/connection-to-chatbot-ai through the Context7 mirror"
+      },
+      "pending": {
+        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
+        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+      }
+    },
+    {
+      "id": "spyfu",
+      "title": "SpyFu",
+      "kind": "seo-suite",
+      "mcp": "unknown",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "MCP не найден; выгружай ключи в CSV из интерфейса или API SpyFu",
+        "en": "no MCP found; export keywords to CSV from the SpyFu interface or API"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей SpyFu",
+            "en": "CSV with a keyword column from the SpyFu keyword export"
+          }
+        }
+      ],
+      "safety": null,
+      "verified": {
+        "ru": "spyfu.com недоступен с проверяющей машины, MCP-пакета в реестре npm нет — не проверено",
+        "en": "spyfu.com was not reachable from the checking machine and the npm registry has no MCP package — not checked"
+      },
+      "pending": {
+        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
+        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+      }
+    },
+    {
+      "id": "keys-so",
+      "title": "Keys.so",
+      "kind": "seo-suite",
+      "mcp": "unknown",
+      "mcp_url": "",
+      "package": "",
+      "env": [],
+      "connect": {
+        "ru": "официальный MCP не подтверждён; в реестре npm есть сторонний мост @moabpro/keys-so-mcp — не ставь без ревью кода",
+        "en": "an official MCP is not confirmed; the npm registry has a third-party bridge @moabpro/keys-so-mcp — do not install it without a code review"
+      },
+      "feeds": [
+        {
+          "step": "keywords",
+          "command": "indexgap plan keywords.csv --keyword keyword",
+          "format": {
+            "ru": "CSV с колонкой keyword из выгрузки ключей Keys.so",
+            "en": "CSV with a keyword column from the Keys.so keyword export"
+          }
+        }
+      ],
+      "safety": {
+        "ru": "сторонний мост получает доступ к аккаунту: прочитай его код до запуска. IndexGap его не ставит и не запускает",
+        "en": "a third-party bridge gets access to the account: read its code before running it. IndexGap neither installs nor runs it"
+      },
+      "verified": {
+        "ru": "keys.so недоступен с проверяющей машины; найден только сторонний пакет в реестре npm",
+        "en": "keys.so was not reachable from the checking machine; only a third-party npm package was found"
+      },
+      "pending": {
+        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
+        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+      }
+    }
+  ]
+}

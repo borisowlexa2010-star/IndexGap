@@ -1,0 +1,109 @@
+---
+name: indexgap-engines
+description: >
+  Index router: which indexes are red on which project and what to do
+  today. Optimise for the index, not the interface: ChatGPT, Copilot,
+  DuckDuckGo and Yahoo take pages from Bing's index, Gemini and AI
+  Overviews from Google's, Claude from Brave's. Use it when someone asks
+  whether search engines and AI assistants can see the site, where to start
+  this week, or why the site is missing from Bing, Naver, Seznam, Baidu or
+  Yandex. Triggers: which indexes are red, what to do today, index coverage,
+  index coverage across my sites.
+---
+
+# Indexes: what is red and what to do today
+
+No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
+or install it once with `pipx install indexgap`. From a checkout:
+`PYTHONPATH=<path> python3 -m indexgap …`.
+
+```bash
+indexgap engines                                    # the project from indexgap.json
+indexgap engines --doctor indexgap-doctor.json --cite indexgap-cite.json
+indexgap engines --portfolio portfolio.json         # one table per project
+```
+
+The command never touches the network: it reads only the files it is given.
+
+## The principle
+
+There are many interfaces and few indexes. The interface → index registry is
+`indexgap/data/engines_map.json`: every index has a console, levers
+(`webmaster`, `indexnow`, `robots`, `api`), bots and a way to measure
+answers. A page in an index is available to all of its interfaces at once, so
+"how do we get into Copilot" is a question about Bing's index.
+
+`indexgap markets` prints which interfaces sit on which index (the
+surface → index table).
+
+## Which indexes count
+
+Global ones always: Google, Bing, Brave, Perplexity, xAI, Apple, Meta.
+Regional ones when they have a share in the project's markets (`"markets"` in
+indexgap.json or `--countries`): Yandex (RU, KZ, BY, UZ, TR), Naver (KR),
+Seznam (CZ), Staan (FR, DE), Baidu (CN).
+
+## Facts and colour
+
+| Fact | Where it comes from |
+|---|---|
+| console export | `--indexed engine=file` or the markets block of a `--doctor` JSON |
+| bot allowed by robots.txt | the project's robots.txt or `--robots`; the index's main bot is checked |
+| bot in logs | `--logs`, `--doctor` (the ai_crawlers section) or `--visits` |
+| answers measured | `--cite` (an `indexgap cite` result), a Copilot export |
+
+`--visits` is a crawler visits JSON: a list of rows
+`{"date", "bot", "index", "url", "status"}` or an object with a `rows` field
+(as `indexgap crawlers --import` writes it). `index` may be left out — it is
+taken from the bot's name in the registry.
+
+* **green** — every applicable fact is there;
+* **red** — none is, or the main bot is blocked in robots.txt, or the CDN
+  refuses the bot (`bot_probe` and the `bot-blocked-cdn` finding from a doctor JSON);
+* **amber** — in between, or there is nothing to check (Staan has no published
+  bot and no console).
+
+A `?` in a row means no data. That is not "bad", it is "unknown": ask for it.
+
+## Findings
+
+* `index-uncovered` — the index is red. A warning for global indexes and for
+  regional ones with 10% of searches or more in a project market, info otherwise.
+* `no-measure` — the indexes have measurable interfaces and nothing is measured.
+* `bot-blocked-cdn` — found by doctor (`--probe-bots`); engines reads it.
+
+## What to tell the person
+
+**Start with the "→" line.** For every index that is not green it names one
+action for today: let the bot through the CDN, open robots.txt, connect the
+console, bring logs, measure answers. One index at a time, red warnings first.
+
+**The colour is about access, not rankings.** A green index promises neither
+impressions nor citations: it says the site is open to the index and the data
+confirms it.
+
+**Portfolio.** `indexgap portfolio` writes an "indexes green/total" column.
+Its facts are the project fields `indexed`, `doctor`, `cite`, `visits`, `logs`
+(a string or a list of paths) and `markets`. Coverage findings enter the
+portfolio only for projects that were given facts.
+
+**Send nothing on your own.** IndexNow (`indexgap notify --send`), Yandex
+recrawl and Baidu push run only with the owner's key and an explicit `--send`.
+
+## If you have connectors
+
+IndexGap never installs or calls MCP servers itself: you pull the data through
+the connector, save it as a file (CSV or JSON, fields as returned) and pass it
+to the command. Which connector fits which step, and what was verified:
+`indexgap integrations --connectors`. Never scrape instead of exporting: no
+export means say so. An unofficial server receives the user's key — do not
+suggest one without a review of its code.
+
+* **Cloudflare** (official MCP `https://mcp.cloudflare.com/mcp`) — read and
+  change bot settings and AI Crawl Control in Cloudflare; bot visits are Logpush
+  `http_requests` files → `indexgap crawlers --import cloudflare`. Whether the
+  connector returns AI Crawl Control reports is not verified — do not promise it.
+* **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` (JSON) →
+  `indexgap crawlers --import ahrefs-bot`; `site-explorer-referring-domains` and
+  `site-explorer-anchors` → `indexgap domain-check --links`.
+* **Bing** — `indexgap bing pull`, not an unofficial MCP.

@@ -33,8 +33,8 @@ description: >
 1. `indexgap init` в корне проекта пишет `indexgap.json`; дальше хватает `indexgap check` без флагов.
 2. Покажи человеку, что `init` угадал: каталог страниц, адрес сайта, профиль, датасет. Попроси подтвердить.
 3. Каталог страниц — тот, что на сайте отдаётся как `/`. Ошибка здесь даёт вердикт «все страницы сироты».
-4. Профиль (`catalog`, `events`, `ugc`, `product`) меняет пороги и выключает проверки — его тоже подтверждает человек.
-5. Нет команды `indexgap`: `pipx install indexgap`; из исходников — `pipx install -e <путь>` или `PYTHONPATH=<путь> python3 -m indexgap`.
+4. Профиль (`catalog`, `events`, `ugc`, `product`) меняет пороги и выключает проверки — его тоже подтверждает человек. Для сайта бизнеса с блогом и посадочными страницами выбирай профиль бизнеса (`saas`, `ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`): `check --profile saas` ещё и называет типы страниц, которые у такого бизнеса обычно есть, а здесь нет (`pagetype-missing`). `init` их не угадывает — спроси.
+5. Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv) или поставь один раз — `pipx install indexgap`; из исходников — `PYTHONPATH=<путь> python3 -m indexgap`.
 
 ## Запуск
 
@@ -83,6 +83,7 @@ sitemap, на которые не ведёт ни одна ссылка. Есл�
 | `unfilled-slot` | незаполненная подстановка: `{{city}}`, `{city}`, `%CITY%`, `undefined`, `NaN`, `[City]` (если это колонка датасета), lorem ipsum — critical; пустое место в title или заголовке — warning | найти в генераторе, откуда пришло пустое значение |
 | `llm-leftover` | вместо текста ответ модели: отказ, «As an AI language model», «Certainly! Here is» | перегенерировать страницу, поправить промпт |
 | `mojibake` | UTF-8, прочитанный как Latin-1: `CafÃ©`, `Ð¿Ñ€Ð¸` | найти шаг конвейера, где потерялась кодировка |
+| `mixed-script-word`, `markdown-leftover` | буква другого алфавита внутри слова (латинская «c» в «cтоимость»); `**жирный**`, `## Заголовок` или `[текст](адрес)`, оставшиеся в HTML | перепечатать слово в одной раскладке; превращать Markdown в HTML до публикации |
 | `check-by-eye` | числа со словами, которых нет в данных, одной строкой на страницу | просмотреть глазами: часть — обычная речь, часть — выдумка |
 | `brief-left`, `still-draft` | страница не дописана | дописать, это не косметика |
 | `noindex` | страница закрыта от индексации | убрать, если это ошибка шаблона |
@@ -185,7 +186,7 @@ indexgap check --out indexgap-baseline.json                # один раз; ф
 indexgap check --baseline indexgap-baseline.json --strict  # падает только на новых critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v1.22.0` с `root`, `site`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v2.0.0` с `root`, `site`,
 необязательными `baseline` и `args`.
 
 ## Перед деплоем

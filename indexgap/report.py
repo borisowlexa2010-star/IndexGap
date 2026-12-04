@@ -18,7 +18,7 @@ import os
 from collections import Counter, defaultdict
 from datetime import datetime
 
-from .checks import CODE_WEIGHT, LEVEL_ORDER
+from .checks import LEVEL_ORDER, weight
 from .i18n import N_, tr
 
 CSS = """
@@ -112,6 +112,8 @@ CODE_HELP = {
     "unfilled-slot": N_("На странице осталось незаполненное место шаблона — `{{city}}`, `%CITY%`, `undefined`, `NaN`, пустое место в заголовке или lorem ipsum. Читатель и поисковик видят шов генератора. Чинится в данных или в шаблоне, а не на странице."),
     "llm-leftover": N_("В тексте остался ответ модели вместо текста страницы: «As an AI language model…», «Certainly! Here is…». Такую страницу видно сразу, и её нельзя публиковать."),
     "mojibake": N_("Часть текста прочитана не в той кодировке: «CafÃ©», «â€™». Обычно это данные, сохранённые в UTF-8 и прочитанные как Latin-1 где-то в конвейере."),
+    "mixed-script-word": N_("В слове стоят буквы другого алфавита, похожие на свои: латинская «c» в «cтоимость», кириллическая «а» в «lаmp». Глазом не видно, а поиск такое слово не находит, и экранный диктор читает его по буквам."),
+    "markdown-leftover": N_("В HTML осталась разметка Markdown — «**жирный**», «## Заголовок», «[текст](адрес)»: текст вставили из ответа модели или редактора как есть, и читатель видит звёздочки и решётки."),
     "brief-left": N_("В файле остался блок брифа или TODO — он уедет в текст страницы."),
     "noindex": N_("Страница закрыта от индексации. Если это ошибка шаблона — убери мета-тег robots или заголовок X-Robots-Tag."),
     "nosnippet": N_("Запрещён сниппет. Страница может быть в индексе, но не появится ни в расширенной выдаче, ни в ответах ИИ-поиска."),
@@ -198,10 +200,38 @@ CODE_HELP = {
     "robots-blocks-page": N_("robots.txt не пускает поисковик на эту страницу: она есть в сборке и, скорее всего, в sitemap, но текст её прочитан не будет."),
     "robots-blocks-all": N_("robots.txt закрывает сайт целиком."),
     "ai-crawler-blocked": N_("В robots.txt закрыт краулер ИИ-поисковика."),
+    "yandex-additional-blocked": N_("В robots.txt закрыт YandexAdditional: материалы сайта не попадут в ответы Алисы AI."),
+    "indexnow-missing": N_("У проекта не настроен IndexNow: нет ключа в indexgap.json или файла ключа в сборке."),
+    "market-engine-missing": N_("У рынка проекта есть поисковик с долей от 10%, а данных по нему в прогоне нет."),
+    "index-uncovered": N_("Индекс проекта красный: нет ни одного подтверждённого факта доступа к нему, или его бот закрыт."),
+    "no-measure": N_("Ответы ИИ-интерфейсов этих индексов не замерены: цитируют ли сайт, не видно."),
+    "google-ai-language-unconfirmed": N_("На языке части страниц сайта пакет не может подтвердить ИИ-ответы Google (AI Overviews, AI Mode)."),
     "price-not-text": N_("Страница цен, а цен в исходном HTML нет: таблицу тарифов рисует скрипт или она картинкой. ИИ-поиск возьмёт цены с чужих сайтов."),
     "lastmod-fake": N_("Почти у всех адресов sitemap один и тот же lastmod — дата сборки, а не правки. Поисковик перестаёт верить этим датам."),
+    "no-source-field": N_("Форма заявки без поля «Откуда вы о нас узнали?»: переходы из ИИ-ассистентов без referrer в аналитике выглядят прямыми заходами."),
     "robots-no-sitemap": N_("В robots.txt нет строки Sitemap."),
+    # Китай и Baidu (`doctor --market CN`).
+    "cn-blocked-asset": N_("Китайская страница тянет ресурсы с хостов, которые из материкового Китая не загружаются."),
+    "cn-host-risk": N_("Сайт на хостинге, который не гарантирует доступность из материкового Китая."),
+    # Боты: `doctor --probe-bots` и `indexgap crawlers --import`.
+    "bot-blocked-cdn": N_("Браузер получает главную, а бот поисковика или ИИ — отказ или страницу проверки: его не пускает CDN или защита от ботов."),
+    "ai-never-crawled": N_("Страницу сайта ни бот ИИ-поиска, ни ассистент по запросу человека в выгрузке ни разу не получили."),
+    "baidu-not-verified": N_("Сайт не подтверждён в Baidu Search Resource Platform."),
+    "zh-hreflang-missing": N_("Китайская версия многоязычного сайта не связана hreflang с другими языками."),
+    "baiduspider-blocked": N_("robots.txt не пускает Baiduspider на страницы для Китая."),
+    "content-signal-blocks-search": N_("Строка Content-Signal в robots.txt просит не строить по сайту поисковый индекс (search=no)."),
+    "content-signal-blocks-ai-answers": N_("Строка Content-Signal в robots.txt просит не брать материалы сайта в ответы ИИ (ai-input=no)."),
     "no-robots": N_("robots.txt не проверялся."),
+    # Домен перед покупкой (`indexgap domain-check`).
+    "domain-doorway": N_("В истории домена страницы-дорвеи: заголовки из повторов и перечней ключей."),
+    "domain-spam-terms": N_("В истории домена казино, фарма, взрослый контент или микрозаймы — вне ниши проекта."),
+    "domain-pbn": N_("В истории домена главная со множеством ссылок на посторонние сайты — след PBN."),
+    "domain-lang-change": N_("Язык сайта на домене менялся."),
+    "domain-parked": N_("Домен стоял на парковке или продавался."),
+    "domain-topic-low": N_("Тема прошлого сайта почти не совпадает с темой проекта."),
+    "domain-archive-gap": N_("В архиве долгий провал: домен мог простаивать или сменить владельца."),
+    "spam-anchors": N_("Анкоры входящих ссылок — казино, фарма, взрослый контент вне ниши проекта."),
+    "link-spike": N_("Всплеск новых ссылок за месяц, в разы выше обычного."),
     # Замер ИИ-ответов.
     "prompt-branded-in-discovery": N_("Вопрос без бренда называет бренд: он меряет только то, знает ли ИИ имя."),
     "prompt-category-leak": N_("В вопросе словами покупателя стоит слово категории."),
@@ -213,6 +243,24 @@ CODE_HELP = {
     "cited-not-named": N_("Ответ ссылается на ваш сайт, но бренд не называет."),
     "own-page-dependence": N_("Доля рекомендаций, в которых процитирована ваша же страница."),
     "ai-fact-wrong": N_("ИИ называет о бренде цену или процент, которых нет на сайте."),
+    # CTR по выгрузке показов.
+    "ctr-below-curve": N_("CTR ниже медианы самого сайта для этой позиции: сниппет собирает меньше кликов, чем соседи."),
+    "aio-present": N_("В выдаче по запросу есть AI Overview: низкий CTR не обязательно вина сниппета."),
+    # Сущность бренда вне сайта (`indexgap entity`, `cite --common-crawl`).
+    "entity-fact-mismatch": N_("Профиль бренда на сторонней площадке говорит о нём не то, что brand.json."),
+    "not-in-common-crawl": N_("Домена нет в последнем индексе Common Crawl."),
+    # Карты (`indexgap maps`).
+    "maps-listing-missing": N_("На ключевой карте рынка проекта у бренда нет карточки."),
+    "maps-link-untagged": N_("Ссылка на сайт из карточки на карте без меток UTM."),
+    # Типы страниц для профиля бизнеса (`check --profile saas` и др.).
+    "pagetype-missing": N_("Нет страницы типа, который сайты этого бизнеса обычно держат (цены, документация, доставка…)."),
+    "pricing-opaque": N_("Цены на странице тарифов только текстом: нет Offer с price в разметке."),
+    "comparison-unnamed": N_("Страница сравнения не называет конкурента из своего адреса ни в title, ни в H1."),
+    "product-markup-missing": N_("Карточка товара без Product/Offer или без цены, валюты, наличия в разметке."),
+    "discover-image-preview": N_("Статья без max-image-preview:large: крупную картинку в Discover это правило и разрешает."),
+    "localbusiness-missing": N_("У местного бизнеса нет разметки LocalBusiness с названием и адресом."),
+    "app-store-link-missing": N_("Сайт приложения не ссылается ни на App Store, ни на Google Play."),
+    "app-banner-missing": N_("Есть ссылка на App Store, но нет Smart App Banner (apple-itunes-app)."),
 }
 
 
@@ -468,8 +516,7 @@ def _first_things(issues: list, graph: dict, dupes: list) -> str:
     # сайта — одна правка с самым большим радиусом, а по числу всегда единица.
     # robots.txt, закрывший весь сайт, уступал двум дублям и сюда не попадал.
     from .repair import SITE_LEVEL
-    site = sorted((c for c in counts if c in SITE_LEVEL),
-                  key=lambda c: CODE_WEIGHT.get(c, 99))
+    site = sorted((c for c in counts if c in SITE_LEVEL), key=weight)
     rest = [c for c, _ in counts.most_common() if c not in SITE_LEVEL]
     lines = []
     for code in (site + rest)[:3]:
@@ -494,7 +541,7 @@ def _groups_html(issues: list, per_group: int = 25, helper=None) -> str:
 
     order = sorted(grouped,
                    key=lambda k: (LEVEL_ORDER.get(k[0], 3),
-                                  CODE_WEIGHT.get(k[1], 50), k[1]))
+                                  weight(k[1]), k[1]))
     blocks = []
     for level, code in order:
         rows = sorted(grouped[(level, code)])
@@ -541,18 +588,40 @@ def _templates_html(templates: list) -> str:
                  "шаблоны меньше десяти страниц.</p>"))
 
 
+def _robots_probe_html(probe: dict) -> str:
+    """robots.txt на сайте против сборки (`doctor --probe-robots`)."""
+    if not probe:
+        return ""
+    diff = "\n".join([f"+ {row}" for row in probe.get("added") or ()]
+                     + [f"- {row}" for row in probe.get("removed") or ()])
+    issues = "".join(f'<p class="note">[{_esc(i[2])}] {_esc(i[3])}</p>'
+                     for i in probe.get("issues") or ())
+    notes = "".join(f'<p class="note">{_esc(n)}</p>'
+                    for n in list(probe.get("notes") or ())
+                    + ([probe["warning"]] if probe.get("warning") else []))
+    return (tr("<h2>robots.txt на сайте</h2>")
+            + f'<p class="sub mono">{_esc(probe.get("url", ""))}</p>'
+            + "".join(f"<p>{_esc(line)}</p>" for line in probe.get("summary") or ())
+            + (f'<div class="scroll"><pre>{_esc(diff)}</pre></div>' if diff else "")
+            + issues + notes)
+
+
 def build(analysis: dict, funnel_result: dict = None, causes: list = None,
           out_path: str = "indexgap-report.html", site: str = "",
-          cross: list = None, notes: list = None, title: str = tr("Отчёт конвейера"),
+          cross: list = None, notes: list = None, title: str = None,
           templates: list = None, segments: dict = None,
           crawl: dict = None, ai_segments: dict = None,
           trend: dict = None, baseline: str = "", probe: dict = None,
-          stack: dict = None) -> str:
+          stack: dict = None, robots_probe: dict = None) -> str:
     """
     `trend` — сравнение с прошлым прогоном (`doctor.compare_runs`), `baseline` — его
     файл, `probe` — главная глазами браузера и ботов ИИ (`crawlers.probe_bots`),
-    `stack` — на чём собран сайт (`stacks.detect`).
+    `stack` — на чём собран сайт (`stacks.detect`), `robots_probe` — robots.txt
+    хоста против сборки (`crawlers.probe_robots`). `title` по умолчанию —
+    «Отчёт конвейера» на языке вывода в момент сборки отчёта, а не импорта.
     """
+    if title is None:
+        title = tr("Отчёт конвейера")
     pages = analysis.get("pages") or []
     issues = analysis.get("issues") or []
     graph = analysis.get("graph") or {}
@@ -604,7 +673,7 @@ def build(analysis: dict, funnel_result: dict = None, causes: list = None,
                         + _segments_html(segments)
                         + _crawlers_html(crawl, ai_segments))
 
-    doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + _stack_html(stack) + funnel_block + _probe_html(probe), a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
+    doc = tr("<!doctype html><!-- indexgap-report --><html lang=\"ru\"><head><meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">\n<title>{a0}{a1}</title>\n<style>{a2}</style></head><body><div class=\"wrap\">\n<h1>{a3}</h1>\n<p class=\"sub\">{a4} · {a5} страниц · {a6}</p>\n\n{a7}\n\n<div class=\"cards\">\n  <div class=\"card\"><div class=\"n\">{a8}</div><div class=\"l\">страниц разобрано</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a9}</div><div class=\"l\">критично</div></div>\n  <div class=\"card\"><div class=\"n warn\">{a10}</div><div class=\"l\">внимание</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a11}</div><div class=\"l\">сирот без входящих ссылок</div></div>\n  <div class=\"card\"><div class=\"n bad\">{a12}</div><div class=\"l\">пар похожих страниц</div></div>\n</div>\n\n{a13}\n\n{a14}\n{a15}\n{a16}\n\n<h2>Все находки по причинам</h2>\n{a17}\n\n<h2>Похожие страницы</h2>\n<div class=\"scroll\"><table><thead><tr><th>страница</th><th>похожа на</th>\n<th class=\"n\">совпадение</th></tr></thead><tbody>{a18}</tbody></table></div>\n{a19}\n<p class=\"note\">Совпадение выше порога означает, что поисковик, скорее всего, оставит\nв индексе одну страницу из пары. На конвейере это происходит, когда шаблон\nдаёт больше текста, чем подставляемые данные.</p>\n</div></body></html>", a0=_esc(title), a1=' — ' + _esc(site) if site else '', a2=CSS, a3=_esc(title), a4=_esc(site), a5=len(pages), a6=datetime.now().strftime('%d.%m.%Y %H:%M'), a7=warn_html, a8=len(pages), a9=counts.get('critical', 0), a10=counts.get('warning', 0), a11=sum(1 for i in issues if len(i) >= 3 and i[2] == "orphan"), a12=len(dupes), a13=_first_things(issues, graph, dupes) + accepted_html + _templates_html(templates), a14=_trend_html(trend, baseline) + _stack_html(stack) + funnel_block + _probe_html(probe) + _robots_probe_html(robots_probe), a15=cross_block, a16=causes_block, a17=_groups_html(issues), a18=dupe_rows, a19=dupe_more)
 
     directory = os.path.dirname(os.path.abspath(out_path)) or "."
     os.makedirs(directory, exist_ok=True)
@@ -649,6 +718,10 @@ def _portfolio_cards(results: list) -> str:
             (tr("сирот"), r.get("orphans", 0)),
             (tr("похожих пар"), r.get("duplicates", 0)),
         ]
+        if r.get("indexes"):
+            # «Индексы зелёные/всего» — `indexgap engines` по фактам проекта.
+            rows.append((tr("индексы зелёные/всего"),
+                         f'{r["indexes"]["green"]}/{r["indexes"]["total"]}'))
         body = "".join(f'<div class="row"><span>{k}</span><b>{v}</b></div>'
                        for k, v in rows)
         cards.append(
@@ -768,6 +841,10 @@ DIFF_HELP = {
     "page-opened": N_("Страница была закрыта от индекса и открылась."),
     "pages-added": N_("Новые страницы по шаблонам адресов."),
 }
+# Коды `diff` — такие же находки, как у `check`: их описание доступно и через
+# `CODE_HELP` (реестр `indexgap.findings`, `ignore`, документация).
+for _code, _text in DIFF_HELP.items():
+    CODE_HELP.setdefault(_code, _text)
 
 
 def _diff_help(code, default=""):

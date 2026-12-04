@@ -22,6 +22,7 @@ import json
 import os
 import re
 
+from .core import is_html_file
 from .i18n import N_, tr
 
 # Выборка для следов в HTML: стек один на сайт, двухсот страниц хватает.
@@ -279,8 +280,7 @@ def _project_root(root: str) -> list:
     return out
 
 
-def _is_html(page) -> bool:
-    return (getattr(page, "path", "") or "").lower().endswith((".html", ".htm"))
+_is_html = is_html_file
 
 
 def _sample(items: list, limit: int = SAMPLE) -> list:

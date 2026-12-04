@@ -362,7 +362,8 @@ NON_UNITS |= {
     "janvier", "février", "mars", "avril", "juin", "juillet", "août", "septembre",
     "octobre", "novembre", "décembre",
     # es / pt / it
-    "y", "e", "o", "el", "lo", "los", "las", "del", "en", "por", "para", "con", "da",
+    # «15 de marzo de 2026»: «de» после числа — предлог даты, а не единица.
+    "y", "e", "o", "de", "el", "lo", "los", "las", "del", "en", "por", "para", "con", "da",
     "do", "os", "as", "em", "no", "na", "com", "il", "gli", "di", "per",
     "paso", "pasos", "passo", "passos", "passi", "consejos", "dicas", "consigli",
     "razones", "razões", "motivi", "veces", "vezes", "volte", "estrellas", "estrelas",
@@ -1675,7 +1676,7 @@ def _kind(text: str) -> str:
     return words[-1][:4] if words else ""
 
 
-_PRICE_PER_PERIOD = re.compile(r"(?<![\w.,])(?:" + NUMBER + ")" + _PER_PERIOD.pattern, re.I | re.U)
+_PRICE_PER_PERIOD = re.compile(r"(?<![\w.,])(?:" + NUMBER + ")(?:" + _PER_PERIOD.pattern + ")", re.I | re.U)
 
 
 def has_price(text: str) -> bool:
@@ -1846,8 +1847,40 @@ _ISO_MONTH = re.compile(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})(?![\w\-/]|[.,:]\d)")
 _CJK_DAY = re.compile(r"(?<![\d.,])(\d{4})" + _SP + r"?[年년]" + _SP + r"?(\d{1,2})" + _SP
                       + r"?[月월]" + _SP + r"?(\d{1,2})" + _SP + r"?[日일]")
 _MONTH_YEAR = re.compile(r"(?<![\w.,])(" + _MONTH_NAME + r")\.?,?" + _SP + r"+(\d{4})(?![\w.,]?\d)", re.I)
+# Дата в местной записи: «15.03.2026» (день, месяц, год через точку — так
+# пишут в Европе, в России и в Турции; через косую черту порядок неоднозначен
+# и не читается) и «15 марта 2026», «15. März 2026», «15 de marzo de 2026».
+# Раньше такая дата не читалась вовсе, и неверный день на странице проходил.
+_DOTTED_DAY = re.compile(r"(?<![\w.,\-/])(\d{1,2})\.(\d{1,2})\.(\d{4})(?![\w\-/]|[.,:]\d)")
+_LOCAL_MONTHS = {
+    name: str(number) for names in (
+        # ru, uk (родительный падеж — так пишут дату)
+        ("января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября",
+         "октября", "ноября", "декабря"),
+        ("січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня",
+         "вересня", "жовтня", "листопада", "грудня"),
+        # de, fr, es, pt, it, tr, pl
+        ("januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september",
+         "oktober", "november", "dezember"),
+        ("janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre",
+         "octobre", "novembre", "décembre"),
+        ("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+         "octubre", "noviembre", "diciembre"),
+        ("janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
+         "setembro", "outubro", "novembro", "dezembro"),
+        ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto",
+         "settembre", "ottobre", "novembre", "dicembre"),
+        ("ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül",
+         "ekim", "kasım", "aralık"),
+        ("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia",
+         "września", "października", "listopada", "grudnia"))
+    for number, name in enumerate(names, 1)}
+_LOCAL_DAY = re.compile(
+    r"(?<![\w.,])(\d{1,2})\.?" + _SP + r"+(?:de" + _SP + r"+)?("
+    + "|".join(sorted(_LOCAL_MONTHS, key=len, reverse=True)) + r")" + _SP
+    + r"+(?:de" + _SP + r"+)?(\d{4})(?![\w.,]?\d)", re.I)
 # Двоеточие фразу не обрывает: «Deadline: 2027-02-28» — подпись и её дата.
-_CLAUSE_END = re.compile(r"[.!?;\n。！？；|](?!\d)")
+_CLAUSE_END = re.compile(r"[.!?;\n。！？；|\u061f\u06d4\u0964\u0965\u104b\u1362\u17d4](?!\d)")
 _CONTEXT_WORD = re.compile(r"[^\W\d_]+")
 _COPYRIGHT = re.compile(r"©|\(c\)|copyright|все права", re.I)
 
@@ -1874,6 +1907,13 @@ def _date_spans(text: str) -> list:
         add(m.start(), m.end(), m.groups())
     for m in _CJK_DAY.finditer(text):
         add(m.start(), m.end(), m.groups())
+    for m in _DOTTED_DAY.finditer(text):
+        add(m.start(), m.end(), (m.group(3), m.group(2), m.group(1)))
+    for m in _LOCAL_DAY.finditer(text):
+        # «MAYIS» совпадает с «mayıs» без учёта регистра, а `lower()` даёт «mayis».
+        month = _LOCAL_MONTHS.get(m.group(2).lower())
+        if month:
+            add(m.start(), m.end(), (m.group(3), month, m.group(1)))
     for m in _NAMED_DATE_IN_CELL.finditer(text):
         month = _MONTH_NUMBER.get((m.group("nm") or m.group("mm"))[:3].lower(), "")
         if month:
@@ -2539,8 +2579,9 @@ _FIELD_LEFTOVER = re.compile(r"\b(?:undefined|NaN)\b|(?<=\S)\s+\b(?:null|None)\b
 _SLOT_BEFORE = re.compile(
     r"(?:^|[,|·•—–:;(\-]|\b(?:in|for|near|at|from|of|to|в|во|для|на|из|по|у))\s*$", re.I)
 # `{{ft^2}}` — нотация единиц, а не переменная: внутри шва стоит имя поля.
-_SLOT_NAME = re.compile(r"^\s*[A-Za-z_][\w.]*\s*(?:\|[^{}]*)?$")
-_IDENT = re.compile(r"[A-Za-z_]\w*")
+# Имя поля бывает и не латинским: `{{ город }}` — тот же шов, что `{{ city }}`.
+_SLOT_NAME = re.compile(r"^\s*(?!\d)\w[\w.]*\s*(?:\|[^{}]*)?$")
+_IDENT = re.compile(r"(?!\d)\w+")
 
 
 def _docs_page(page) -> bool:
@@ -2621,6 +2662,8 @@ def check_slots(pages: list, fields=(), cfg: dict = None) -> list:
         docs = _docs_page(page)
         llm = [s for k, s in slots if k == "llm"]
         mojibake = [s for k, s in slots if k == "mojibake"]
+        homoglyphs = [s for k, s in slots if k == "homoglyph"]
+        markup = [s for k, s in slots if k == "markdown"]
         for kind, sample in slots:
             if kind == "template":
                 verdict = _template_verdict(sample, columns, docs)
@@ -2652,9 +2695,13 @@ def check_slots(pages: list, fields=(), cfg: dict = None) -> list:
             if not docs and _EMPTY_SLOT.search(value):
                 # `opt_*()`, `if ()`, «| — побитовое ИЛИ» — заголовки справочника.
                 empty.append(value.strip())
-            if not mojibake:
+            if not mojibake or not homoglyphs:
                 # title и description видны в выдаче, а visible_text их не видит.
-                mojibake += [s for k, s in find_slots(value, markdown=True) if k == "mojibake"]
+                found = find_slots(value, markdown=True)
+                if not mojibake:
+                    mojibake += [s for k, s in found if k == "mojibake"]
+                if not homoglyphs:
+                    homoglyphs += [s for k, s in found if k == "homoglyph"]
         for block in page.jsonld or []:
             try:
                 data = json.loads(block)
@@ -2679,6 +2726,15 @@ def check_slots(pages: list, fields=(), cfg: dict = None) -> list:
             issues.append(("warning", page.url, "mojibake",
                            tr("текст в неверной кодировке: «{a0}» — файл сохранён в одной "
                               "кодировке, а прочитан в другой", a0=mojibake[0])))
+        if homoglyphs:
+            issues.append(("warning", page.url, "mixed-script-word",
+                           tr("в словах буквы другого алфавита, похожие на свои: {a0} — поиск "
+                              "такое слово не найдёт", a0=", ".join(
+                                  f"«{w}»" for w in list(dict.fromkeys(homoglyphs))[:3]))))
+        if markup and not markdown and not docs:
+            issues.append(("warning", page.url, "markdown-leftover",
+                           tr("в тексте осталась разметка Markdown: «{a0}» — читатель видит "
+                              "звёздочки и решётки вместо оформления", a0=markup[0])))
     return issues
 
 

@@ -56,14 +56,21 @@ class TestProbe(unittest.TestCase):
         })
         result = crawlers.probe_bots(SITE, fetch=fetch)
         verdict = {b["name"]: b["verdict"] for b in result["bots"]}
-        self.assertEqual(verdict, {"OAI-SearchBot": "blocked", "ClaudeBot": "blocked",
-                                   "PerplexityBot": "blocked", "ChatGPT-User": "differs",
-                                   "Claude-User": "no-answer", "bingbot": "same"})
+        # 1.33: проверяются все боты с документированным User-Agent из bots.json;
+        # кому таблица ничего не подставила, тот отвечает как браузер.
+        self.assertEqual({k: verdict[k] for k in ("OAI-SearchBot", "ClaudeBot", "PerplexityBot",
+                                                  "ChatGPT-User", "Claude-User", "bingbot")},
+                         {"OAI-SearchBot": "blocked", "ClaudeBot": "blocked",
+                          "PerplexityBot": "blocked", "ChatGPT-User": "differs",
+                          "Claude-User": "no-answer", "bingbot": "same"})
+        self.assertEqual({v for k, v in verdict.items()
+                          if k not in ("OAI-SearchBot", "ClaudeBot", "PerplexityBot",
+                                       "ChatGPT-User", "Claude-User")}, {"same"})
         rows = {b["name"]: b for b in result["bots"]}
         self.assertTrue(rows["OAI-SearchBot"]["challenge"])
         self.assertTrue(rows["ClaudeBot"]["challenge"])
         self.assertFalse(rows["PerplexityBot"]["challenge"])
-        self.assertEqual(result["blocked"], ["OAI-SearchBot", "PerplexityBot", "ClaudeBot"])
+        self.assertEqual(result["blocked"], ["OAI-SearchBot", "ClaudeBot", "PerplexityBot"])
         self.assertEqual(result["url"], SITE + "/")
         self.assertIn("по IP", result["caveat"])
         self.assertIn("--logs", result["caveat"])
@@ -72,8 +79,9 @@ class TestProbe(unittest.TestCase):
         fetch = fake({})
         crawlers.probe_bots(SITE, fetch=fetch)
         probed = {name for _, name in fetch.calls}
-        self.assertEqual(probed, {"browser", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot",
-                                  "ClaudeBot", "Claude-User", "bingbot"})
+        self.assertTrue({"browser", "OAI-SearchBot", "ChatGPT-User", "PerplexityBot",
+                         "ClaudeBot", "Claude-User", "bingbot"} <= probed)
+        self.assertEqual(probed, {"browser"} | {name for name, _ in crawlers.PROBE_AGENTS})
         self.assertFalse(probed & set(crawlers.ROBOTS_ONLY))
 
     def test_browser_refused_too_is_inconclusive(self):

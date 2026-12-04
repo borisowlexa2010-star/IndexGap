@@ -1,0 +1,31 @@
+{
+  "source": "GreatFire.org Analyzer (https://en.greatfire.org/analyzer) and Google's reCAPTCHA FAQ on mainland China (https://developers.google.com/recaptcha/docs/faq); a snapshot of long-standing blocks, not a live test",
+  "date": "2026-12-04",
+  "note": "A host on this list does not load from mainland China: the page waits for it or renders without it. Re-check a borderline host in the Analyzer before acting; the list changes without announcements.",
+  "hosts": [
+    {"host": "fonts.googleapis.com", "what": "Google Fonts", "kind": "fonts"},
+    {"host": "fonts.gstatic.com", "what": "Google Fonts", "kind": "fonts"},
+    {"host": "googletagmanager.com", "what": "Google Tag Manager", "kind": "analytics"},
+    {"host": "google-analytics.com", "what": "Google Analytics", "kind": "analytics"},
+    {"host": "analytics.google.com", "what": "Google Analytics", "kind": "analytics"},
+    {"host": "www.google.com", "path": "/recaptcha", "what": "reCAPTCHA", "kind": "captcha"},
+    {"host": "www.gstatic.com", "path": "/recaptcha", "what": "reCAPTCHA", "kind": "captcha"},
+    {"host": "youtube.com", "what": "YouTube", "kind": "video"},
+    {"host": "youtube-nocookie.com", "what": "YouTube", "kind": "video"},
+    {"host": "ytimg.com", "what": "YouTube", "kind": "video"},
+    {"host": "vimeo.com", "what": "Vimeo", "kind": "video"},
+    {"host": "ajax.googleapis.com", "what": "Google Hosted Libraries", "kind": "scripts"},
+    {"host": "maps.googleapis.com", "what": "Google Maps", "kind": "maps"},
+    {"host": "maps.google.com", "what": "Google Maps", "kind": "maps"},
+    {"host": "apis.google.com", "what": "Google APIs", "kind": "scripts"},
+    {"host": "accounts.google.com", "what": "Google Sign-In", "kind": "scripts"},
+    {"host": "googlesyndication.com", "what": "Google AdSense", "kind": "ads"},
+    {"host": "doubleclick.net", "what": "Google Ads", "kind": "ads"},
+    {"host": "connect.facebook.net", "what": "Facebook SDK / Pixel", "kind": "analytics"},
+    {"host": "facebook.com", "what": "Facebook", "kind": "social"},
+    {"host": "platform.twitter.com", "what": "X (Twitter) widgets", "kind": "social"},
+    {"host": "x.com", "what": "X (Twitter)", "kind": "social"},
+    {"host": "instagram.com", "what": "Instagram", "kind": "social"},
+    {"host": "disqus.com", "what": "Disqus", "kind": "comments"}
+  ]
+}

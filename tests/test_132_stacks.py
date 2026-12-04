@@ -25,6 +25,7 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write_in as write
 from indexgap import cli, core, i18n, stacks
 
 SITE = "https://lumenly.example"
@@ -41,13 +42,6 @@ def page(title, body="", head="", text=WORDS):
 def shell(mount='<div id="root"></div>', script='<script type="module" src="/assets/i.js"></script>'):
     return ('<!doctype html><html><head><meta charset="utf-8"><title>Lumenly</title></head>'
             '<body>%s%s</body></html>' % (mount, script))
-
-
-def write(folder, rel, text):
-    path = os.path.join(folder, rel)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 class Base(unittest.TestCase):

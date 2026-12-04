@@ -1,0 +1,324 @@
+{
+  "source": "editorial: URL and heading vocabulary of common site sections in en, ru, de, fr, es, pt, it, tr, ja, zh, ko; schema.org type names from https://schema.org/docs/full.html",
+  "date": "2026-12-04",
+  "note": "url: whole path segments or hyphenated word runs inside a segment (CJK terms match as substrings). schema: lower-case schema.org @type names that mark the type. title: a regular expression over the title and H1 (only where the URL alone is unreliable).",
+  "types": {
+    "pricing": {
+      "title": {"ru": "цены и тарифы", "en": "pricing"},
+      "url": ["pricing", "prices", "price", "plans", "plans-and-pricing", "plans-pricing",
+              "цены", "цена", "тарифы", "стоимость", "preise", "preis", "tarife", "kosten",
+              "tarifs", "prix", "precios", "precio", "planes", "preços", "precos", "planos",
+              "prezzi", "tariffe", "piani", "fiyatlar", "fiyatlandirma", "fiyatlandırma",
+              "料金", "価格", "料金プラン", "价格", "定价", "가격", "요금제", "요금"],
+      "schema": []
+    },
+    "comparison": {
+      "title": {"ru": "сравнения и альтернативы", "en": "comparisons and alternatives"},
+      "url": ["vs", "versus", "compare", "comparison", "comparisons", "alternative", "alternatives",
+              "сравнение", "сравнить", "альтернатива", "альтернативы", "аналоги", "vergleich",
+              "alternativen", "comparatif", "comparaison", "comparacion", "comparación",
+              "alternativas", "comparar", "comparação", "comparacao", "confronto",
+              "karsilastirma", "karşılaştırma", "alternatifler", "比較", "対比", "对比", "比较",
+              "替代", "비교", "대안"],
+      "title_re": "(?<![\\w])(?:vs\\.?|versus)(?![\\w])|alternativ|альтернатив|аналог(?:и|ов)(?![\\w])|сравнени|vergleich|comparatif|comparaison|comparaci[oó]n|compara[cç][aã]o|confronto|kar[sş][ıi]la[sş]t[ıi]rma|alternatif|比較|对比|比较|替代|비교|대안",
+      "schema": []
+    },
+    "integrations": {
+      "title": {"ru": "интеграции", "en": "integrations"},
+      "url": ["integrations", "integration", "connectors", "интеграции", "интеграция",
+              "integrationen", "intégrations", "integraciones", "integrações", "integracoes",
+              "integrazioni", "entegrasyonlar", "連携", "集成", "연동", "통합"],
+      "schema": []
+    },
+    "usecase": {
+      "title": {"ru": "сценарии и отрасли", "en": "use cases and industries"},
+      "url": ["use-cases", "use-case", "usecases", "solutions", "industries", "industry",
+              "сценарии", "решения", "отрасли", "anwendungsfalle", "anwendungsfälle", "lösungen",
+              "losungen", "branchen", "cas-d-usage", "secteurs", "casos-de-uso", "soluciones",
+              "industrias", "soluções", "solucoes", "setores", "casi-d-uso", "soluzioni",
+              "settori", "kullanim-alanlari", "kullanım-alanları", "çözümler", "cozumler",
+              "sektorler", "ユースケース", "ソリューション", "解决方案", "用例", "行业", "솔루션", "산업"],
+      "schema": []
+    },
+    "docs": {
+      "title": {"ru": "документация и справка", "en": "docs and help centre"},
+      "url": ["docs", "documentation", "doc", "help", "help-center", "helpcenter", "help-centre",
+              "support", "kb", "knowledge-base", "knowledgebase", "guides", "manual",
+              "quickstart", "getting-started", "get-started", "tutorials",
+              "документация", "справка", "помощь", "поддержка", "база-знаний", "начало-работы",
+              "dokumentation", "hilfe", "hilfecenter", "erste-schritte", "aide", "centre-d-aide",
+              "documentacion", "documentación", "ayuda", "centro-de-ayuda", "primeros-pasos",
+              "documentação", "documentacao", "ajuda", "central-de-ajuda", "documentazione",
+              "aiuto", "assistenza", "dokumantasyon", "dokümantasyon", "yardim", "yardım",
+              "destek", "ドキュメント", "ヘルプ", "サポート", "はじめに", "文档", "帮助", "帮助中心",
+              "快速开始", "문서", "도움말", "고객센터", "시작하기"],
+      "schema": ["techarticle"],
+      "hosts": ["docs", "help", "support", "kb", "developer", "developers", "learn"]
+    },
+    "api": {
+      "title": {"ru": "справочник API", "en": "API reference"},
+      "url": ["api", "api-reference", "api-docs", "reference", "sdk", "sdks", "endpoints",
+              "graphql", "rest-api", "openapi"],
+      "schema": ["apireference"],
+      "hosts": ["api", "developer", "developers"]
+    },
+    "changelog": {
+      "title": {"ru": "история изменений", "en": "changelog"},
+      "url": ["changelog", "change-log", "release-notes", "releases", "whats-new", "what-s-new",
+              "история-изменений", "что-нового", "versionshinweise", "neuigkeiten",
+              "nouveautes", "nouveautés", "notes-de-version", "novedades", "notas-de-la-version",
+              "novidades", "notas-de-versao", "novita", "novità", "note-di-rilascio",
+              "surum-notlari", "sürüm-notları", "yenilikler", "更新履歴", "リリースノート",
+              "更新日志", "发布说明", "릴리스-노트", "변경-로그"],
+      "schema": [],
+      "hosts": ["changelog", "releases"]
+    },
+    "article": {
+      "title": {"ru": "блог и статьи", "en": "blog and articles"},
+      "url": ["blog", "news", "articles", "article", "posts", "post", "journal", "magazine",
+              "insights", "stories", "блог", "новости", "статьи", "статья", "журнал",
+              "nachrichten", "artikel", "magazin", "actualites", "actualités", "noticias",
+              "articulos", "artículos", "revista", "notícias", "artigos", "notizie", "articoli",
+              "rivista", "haberler", "makaleler", "ブログ", "ニュース", "記事", "博客", "新闻",
+              "文章", "블로그", "뉴스", "기사"],
+      "schema": ["article", "blogposting", "newsarticle", "reportage", "analysisnewsarticle",
+                 "opinionnewsarticle", "reviewnewsarticle", "backgroundnewsarticle"],
+      "hosts": ["blog", "news"]
+    },
+    "feature": {
+      "title": {"ru": "продукт и возможности", "en": "product and features"},
+      "url": ["features", "feature", "product", "platform", "how-it-works", "tour",
+              "возможности", "функции", "продукт", "как-это-работает", "funktionen", "produkt",
+              "so-funktionierts", "fonctionnalites", "fonctionnalités", "produit",
+              "comment-ca-marche", "funcionalidades", "caracteristicas", "características",
+              "producto", "como-funciona", "recursos", "produto", "funzionalita",
+              "funzionalità", "caratteristiche", "prodotto", "come-funziona", "ozellikler",
+              "özellikler", "nasil-calisir", "機能", "特長", "製品", "功能", "产品", "特性", "기능",
+              "제품"],
+      "schema": ["softwareapplication", "webapplication"]
+    },
+    "product": {
+      "title": {"ru": "карточки товаров", "en": "product pages"},
+      "url": ["products", "product", "p", "item", "items", "sku", "dp", "товар", "товары",
+              "tovar", "produkte", "produits", "productos", "produtos", "prodotti", "urunler",
+              "ürünler", "urun", "ürün", "商品", "产品详情", "상품"],
+      "section": true,
+      "schema": ["product", "productgroup", "individualproduct", "productmodel"]
+    },
+    "category": {
+      "title": {"ru": "категории и каталог", "en": "categories and catalogue"},
+      "url": ["category", "categories", "collections", "collection", "catalog", "catalogue",
+              "shop", "каталог", "категории", "категория", "kategorie", "kategorien",
+              "sortiment", "categorie", "catégorie", "boutique", "categoria", "categorias",
+              "categorías", "coleccion", "colección", "tienda", "coleção", "loja", "negozio",
+              "collezione", "kategori", "katalog", "magaza", "mağaza", "カテゴリ", "カテゴリー",
+              "商品一覧", "分类", "类别", "카테고리", "컬렉션"],
+      "schema": ["collectionpage", "offercatalog"]
+    },
+    "casestudy": {
+      "title": {"ru": "кейсы и клиенты", "en": "case studies and customers"},
+      "url": ["case-studies", "case-study", "customers", "customer-stories", "success-stories",
+              "кейсы", "кейс", "клиенты", "истории-успеха", "fallstudien", "kunden",
+              "erfolgsgeschichten", "etudes-de-cas", "études-de-cas", "clients",
+              "casos-de-exito", "casos-de-éxito", "clientes", "estudos-de-caso",
+              "casos-de-sucesso", "casi-di-studio", "casi-di-successo", "clienti",
+              "basari-hikayeleri", "başarı-hikayeleri", "musteriler", "müşteriler",
+              "導入事例", "事例", "客户案例", "案例", "고객-사례", "사례"],
+      "schema": []
+    },
+    "trust": {
+      "title": {"ru": "безопасность и соответствие", "en": "security, trust and compliance"},
+      "url": ["security", "trust", "trust-center", "trust-centre", "compliance", "gdpr", "soc2",
+              "soc-2", "безопасность", "sicherheit", "securite", "sécurité", "conformite",
+              "conformité", "seguridad", "cumplimiento", "segurança", "seguranca",
+              "conformidade", "sicurezza", "conformita", "conformità", "guvenlik", "güvenlik",
+              "uyumluluk", "セキュリティ", "コンプライアンス", "安全", "合规", "信任中心", "보안",
+              "컴플라이언스"],
+      "schema": [],
+      "hosts": ["trust", "security"]
+    },
+    "about": {
+      "title": {"ru": "о компании", "en": "about"},
+      "url": ["about", "about-us", "company", "our-story", "mission", "о-нас", "о-компании",
+              "компания", "ueber-uns", "uber-uns", "über-uns", "unternehmen", "a-propos",
+              "qui-sommes-nous", "entreprise", "sobre-nosotros", "quienes-somos", "empresa",
+              "sobre", "sobre-nos", "quem-somos", "chi-siamo", "azienda", "hakkimizda",
+              "hakkımızda", "sirket", "şirket", "会社概要", "会社案内", "私たちについて", "关于我们",
+              "公司简介", "회사소개", "소개"],
+      "schema": ["aboutpage"]
+    },
+    "contact": {
+      "title": {"ru": "контакты", "en": "contact"},
+      "url": ["contact", "contacts", "contact-us", "contact-sales", "get-in-touch", "контакты",
+              "связаться", "kontakt", "nous-contacter", "contacto", "contactanos", "contato",
+              "fale-conosco", "contatti", "iletisim", "iletişim", "お問い合わせ", "問い合わせ",
+              "联系我们", "联系", "문의", "연락처"],
+      "schema": ["contactpage"]
+    },
+    "careers": {
+      "title": {"ru": "вакансии", "en": "careers"},
+      "url": ["careers", "jobs", "career", "join-us", "work-with-us", "вакансии", "карьера",
+              "karriere", "stellenangebote", "carrieres", "carrières", "emplois", "recrutement",
+              "empleo", "empleos", "trabaja-con-nosotros", "carreras", "carreiras", "vagas",
+              "trabalhe-conosco", "lavora-con-noi", "carriere", "kariyer", "is-ilanlari",
+              "iş-ilanları", "採用", "採用情報", "求人", "招聘", "加入我们", "채용", "인재채용"],
+      "schema": ["jobposting"],
+      "hosts": ["careers", "jobs"]
+    },
+    "legal": {
+      "title": {"ru": "правовые страницы", "en": "legal pages"},
+      "url": ["terms", "tos", "terms-of-service", "terms-of-use", "terms-and-conditions",
+              "privacy", "privacy-policy", "legal", "imprint", "impressum", "cookies",
+              "cookie-policy", "политика-конфиденциальности", "конфиденциальность", "условия",
+              "оферта", "пользовательское-соглашение", "соглашение", "datenschutz", "agb",
+              "nutzungsbedingungen", "mentions-legales", "mentions-légales", "confidentialite",
+              "confidentialité", "cgu", "cgv", "aviso-legal", "privacidad", "terminos",
+              "términos", "privacidade", "termos", "politica-de-privacidade", "note-legali",
+              "termini", "condizioni", "gizlilik", "kosullar", "koşullar", "kvkk",
+              "kullanim-sartlari", "利用規約", "プライバシーポリシー", "特定商取引法", "隐私政策",
+              "隐私", "服务条款", "条款", "이용약관", "개인정보처리방침", "개인정보"],
+      "schema": []
+    },
+    "policy": {
+      "title": {"ru": "доставка и возврат", "en": "shipping and returns"},
+      "url": ["shipping", "delivery", "returns", "return-policy", "refund", "refunds",
+              "refund-policy", "exchanges", "warranty", "доставка", "оплата-и-доставка",
+              "возврат", "гарантия", "versand", "lieferung", "rueckgabe", "rückgabe", "widerruf",
+              "garantie", "livraison", "retours", "remboursement", "envios", "envíos", "envio",
+              "devoluciones", "reembolso", "garantia", "entrega", "frete", "devolucoes",
+              "devoluções", "trocas", "spedizione", "spedizioni", "resi", "rimborso",
+              "garanzia", "kargo", "teslimat", "iade", "garanti", "配送", "送料", "返品", "返金",
+              "退货", "退款", "배송", "반품", "환불"],
+      "schema": ["merchantreturnpolicy", "offershippingdetails"]
+    },
+    "service": {
+      "title": {"ru": "услуги", "en": "services"},
+      "url": ["services", "service", "our-services", "услуги", "услуга", "leistungen",
+              "dienstleistungen", "prestations", "servicios", "serviços", "servicos",
+              "servizi", "hizmetler", "hizmet", "サービス", "服务", "서비스"],
+      "schema": ["service"]
+    },
+    "location": {
+      "title": {"ru": "адреса и зона обслуживания", "en": "locations and service area"},
+      "url": ["locations", "location", "branches", "stores", "store-locator", "find-us",
+              "directions", "service-area", "service-areas", "areas-we-serve", "филиалы",
+              "адреса", "как-добраться", "где-мы", "standorte", "filialen", "anfahrt",
+              "agences", "nos-agences", "magasins", "ubicaciones", "sucursales", "como-llegar",
+              "localizacao", "localização", "unidades", "lojas", "sedi", "dove-siamo", "negozi",
+              "subeler", "şubeler", "アクセス", "店舗", "店舗一覧", "门店", "地址", "매장",
+              "오시는-길", "지점"],
+      "schema": []
+    },
+    "author": {
+      "title": {"ru": "авторы и эксперты", "en": "authors and experts"},
+      "url": ["author", "authors", "contributors", "writers", "experts", "editors", "reviewers",
+              "автор", "авторы", "эксперты", "редакция", "autor", "autoren", "redaktion",
+              "auteur", "auteurs", "redaction", "rédaction", "autores", "redaccion",
+              "redacción", "expertos", "especialistas", "autore", "autori", "redazione",
+              "esperti", "yazar", "yazarlar", "著者", "執筆者", "作者", "编辑", "저자", "필자", "기자"],
+      "schema": ["profilepage"]
+    },
+    "editorial": {
+      "title": {"ru": "редакционная политика", "en": "editorial policy"},
+      "url": ["editorial-policy", "editorial-guidelines", "editorial-standards", "ethics",
+              "corrections", "fact-checking", "medical-review", "review-process",
+              "how-we-review", "methodology", "редакционная-политика", "политика-редакции",
+              "методология", "redaktionelle-richtlinien", "redaktionsrichtlinien", "methodik",
+              "politique-editoriale", "politique-éditoriale", "charte-editoriale",
+              "methodologie", "politica-editorial", "metodologia", "politica-editoriale",
+              "yayin-ilkeleri", "yayın-ilkeleri", "editoryal-politika", "metodoloji",
+              "編集方針", "编辑方针", "编辑政策", "편집-원칙", "편집-정책"],
+      "schema": []
+    },
+    "reviews": {
+      "title": {"ru": "отзывы", "en": "reviews and testimonials"},
+      "url": ["reviews", "testimonials", "отзывы", "bewertungen", "erfahrungen", "avis",
+              "temoignages", "témoignages", "opiniones", "reseñas", "resenas", "testimonios",
+              "avaliacoes", "avaliações", "depoimentos", "recensioni", "testimonianze",
+              "yorumlar", "degerlendirmeler", "お客様の声", "レビュー", "口コミ", "评价",
+              "用户评价", "리뷰", "후기"],
+      "schema": []
+    },
+    "faq": {
+      "title": {"ru": "вопросы и ответы", "en": "FAQ"},
+      "url": ["faq", "faqs", "questions", "вопросы", "вопрос-ответ", "чаво", "häufige-fragen",
+              "haeufige-fragen", "questions-frequentes", "preguntas-frecuentes",
+              "perguntas-frequentes", "domande-frequenti", "sss", "sikca-sorulan-sorular",
+              "sıkça-sorulan-sorular", "よくある質問", "常见问题", "자주-묻는-질문"],
+      "schema": ["faqpage"]
+    },
+    "download": {
+      "title": {"ru": "страница приложения", "en": "app download page"},
+      "url": ["download", "downloads", "app", "apps", "get-the-app", "mobile", "ios", "android",
+              "скачать", "приложение", "herunterladen", "telecharger", "télécharger",
+              "descargar", "aplicacion", "aplicación", "baixar", "aplicativo", "scarica",
+              "indir", "uygulama", "ダウンロード", "アプリ", "下载", "应用", "다운로드", "앱"],
+      "schema": ["mobileapplication"]
+    },
+    "templates": {
+      "title": {"ru": "шаблоны и примеры", "en": "templates and examples"},
+      "url": ["templates", "template", "examples", "gallery", "шаблоны", "шаблон", "vorlagen",
+              "modeles", "modèles", "plantillas", "modelos", "modelli", "sablonlar", "şablonlar",
+              "テンプレート", "模板", "템플릿"],
+      "schema": []
+    }
+  },
+  "intents": {
+    "_note": "Query intent classes, tried in this order; the first that matches wins. served_by: the page types that answer the intent; an empty list means the class is counted but never reported as demand without a page.",
+    "navigational": {
+      "title": {"ru": "навигационные (вход, кабинет)", "en": "navigational (log in, account)"},
+      "re": "(?<![\\w])(?:log ?in|sign ?in|sign ?up|my account|вход|войти|личный кабинет|регистрация|anmelden|einloggen|connexion|se connecter|iniciar sesi[oó]n|fazer login|accedi|giri[sş] yap|oturum a[cç])(?![\\w])|ログイン|登录|로그인",
+      "served_by": []
+    },
+    "alternatives": {
+      "title": {"ru": "альтернативы", "en": "alternatives"},
+      "re": "(?<![\\w])(?:alternatives?|similar to|аналог\\w*|альтернатив\\w*|alternativen|alternativas?|alternativ[ae]|alternatif\\w*)(?![\\w])|代替|替代|대안",
+      "served_by": ["comparison"]
+    },
+    "comparison": {
+      "title": {"ru": "сравнения (X vs Y)", "en": "comparisons (X vs Y)"},
+      "re": "(?<![\\w])(?:vs\\.?|versus|compare|comparison|сравнени\\w*|сравнить|vergleich\\w*|comparatif|comparaison|comparer|comparaci[oó]n|comparar|compara[cç][aã]o|confronto|kar[sş][ıi]la[sş]t[ıi]rma)(?![\\w])|比較|对比|比较|비교",
+      "served_by": ["comparison"]
+    },
+    "pricing": {
+      "title": {"ru": "цена и тарифы", "en": "pricing"},
+      "re": "(?<![\\w])(?:price|prices|pricing|cost|costs|how much|free plan|цен[аыу]|стоимост\\w*|сколько стоит|тариф\\w*|preis\\w*|kosten|was kostet|prix|tarif\\w*|combien|precio\\w*|cu[aá]nto cuesta|pre[cç]o\\w*|quanto custa|prezz[oi]|quanto costa|fiyat\\w*|ne kadar)(?![\\w])|料金|価格|値段|价格|多少钱|费用|가격|요금|비용",
+      "served_by": ["pricing"]
+    },
+    "integrations": {
+      "title": {"ru": "интеграции", "en": "integrations"},
+      "re": "(?<![\\w])(?:integrat\\w*|integrations?|plugin|add-?on|интеграци\\w*|int[eé]gration\\w*|integraci[oó]n\\w*|integra[cç][aã]o|integra[cç][oõ]es|integrazion\\w*|entegrasyon\\w*)(?![\\w])|連携|集成|对接|연동",
+      "served_by": ["integrations"]
+    },
+    "templates": {
+      "title": {"ru": "шаблоны и примеры", "en": "templates and examples"},
+      "re": "(?<![\\w])(?:templates?|examples?|samples?|шаблон\\w*|образ[ец]\\w*|пример\\w*|vorlage\\w*|beispiel\\w*|mod[eè]les?|exemples?|plantillas?|ejemplos?|exemplos?|modell[oi]|esempi\\w*|[sş]ablon\\w*|[oö]rnek\\w*)(?![\\w])|テンプレート|例文|模板|范例|템플릿|양식|예시",
+      "served_by": ["templates"]
+    },
+    "best": {
+      "title": {"ru": "подборки (лучшие X для Y)", "en": "best-of (best X for Y)"},
+      "re": "(?<![\\w])(?:best|top[ -]?\\d+|top-rated|лучш\\w*|топ[ -]?\\d+|beste[nrs]?|meilleur\\w*|mejor(?:es)?|melhor(?:es)?|miglior[ei]|en iyi)(?![\\w])|おすすめ|ランキング|最好|最佳|推荐|排行|추천|순위",
+      "served_by": ["comparison", "article"]
+    },
+    "transactional": {
+      "title": {"ru": "покупка и заказ", "en": "transactional (buy, order)"},
+      "re": "(?<![\\w])(?:buy|order|purchase|coupon|discount|free trial|download|купить|заказать|скачать|оформить|kaufen|bestellen|herunterladen|acheter|commander|t[eé]l[eé]charger|comprar|pedir|descargar|baixar|acquistare|comprare|ordinare|scaricare|sat[ıi]n al|sipari[sş]|indir)(?![\\w])|購入|注文|ダウンロード|购买|下单|下载|구매|주문|다운로드",
+      "served_by": ["pricing", "product", "category", "service", "download"]
+    },
+    "howto": {
+      "title": {"ru": "как сделать, поддержка", "en": "how-to and support"},
+      "re": "(?<![\\w])(?:how to|how do|how can|tutorial|step by step|set ?up|troubleshoot\\w*|not working|как|инструкция|настро\\w*|не работает|ошибк\\w*|wie|anleitung|einrichten|comment|tutoriel|configurer|c[oó]mo|configurar|come fare|come si|guida|nas[ıi]l|kurulum)(?![\\w])|方法|やり方|設定|如何|怎么|教程|设置|방법|설정",
+      "served_by": ["docs", "article", "faq"]
+    },
+    "informational": {
+      "title": {"ru": "информационные (что такое, зачем)", "en": "informational (what is, why)"},
+      "re": "(?<![\\w])(?:what is|what are|what does|why|meaning|definition|что такое|что значит|зачем|почему|was ist|warum|bedeutung|qu['’ ]est[- ]ce|pourquoi|d[eé]finition|qu[eé] es|por qu[eé]|significado|o que [eé]|cos['’ ]?[eè]|perch[eé]|significato|nedir|neden)(?![\\w])|とは|なぜ|什么是|为什么|是什么|이란|무엇|왜",
+      "served_by": ["article", "docs", "faq"]
+    },
+    "usecase": {
+      "title": {"ru": "сценарий (X для Y)", "en": "use case (X for Y)"},
+      "re": "\\w+ (?:for|для|für|pour|para|per|için) \\w+|向け|适合|위한",
+      "served_by": ["usecase"]
+    }
+  }
+}

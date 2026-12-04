@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-Замер цитируемости в ИИ-поиске: ChatGPT, Gemini, Perplexity, Grok.
+Замер цитируемости в ИИ-поиске: ChatGPT, Gemini, Perplexity, Grok, Claude и другие.
 
 Это единственная часть пакета, которой нужны ключи и деньги, и единственная,
 которая ходит в чужие API. Поэтому она стоит отдельным модулем, выключена
@@ -34,9 +34,8 @@ import json
 import os
 import re
 import time
-import urllib.error
-import urllib.request
 
+from . import keys
 from .core import SourceError
 from .i18n import N_, tr
 
@@ -96,10 +95,16 @@ PROVIDERS = {
         "url": "https://dashscope-intl.aliyuncs.com/api/v1/services/aigc/"
                "text-generation/generation",
         "model": "qwen-plus",
+        # Сверено с документацией Model Studio (Web search, 12.2026): родной
+        # DashScope с enable_search и стратегией agent поддерживают qwen-plus,
+        # qwen-flash и Qwen3.7 и ниже; Qwen4 и Qwen3.8 ищут только инструментом
+        # web_search в Responses API — для них замер здесь отказывается.
+        "no_enable_search": ("qwen4", "qwen3.8"),
         "note": N_("Поиск включён параметром enable_search в режиме agent, но модель сама "
-                   "решает, искать ли. Адрес — общий домен DashScope сингапурского региона; "
-                   "адрес своего рабочего пространства или другого региона задаётся "
-                   "в indexgap.json."),
+                   "решает, искать ли. Так ищут qwen-plus, qwen-flash и Qwen3.7 и ниже; "
+                   "Qwen4 и Qwen3.8 этот параметр не поддерживают. Адрес — общий домен "
+                   "DashScope сингапурского региона; адрес своего рабочего пространства или "
+                   "другого региона задаётся в indexgap.json."),
     },
     "glm": {
         "title": "GLM (Zhipu)",
@@ -127,6 +132,42 @@ PROVIDERS = {
         "note": N_("Поиск работает только в Conversations API, не в chat/completions. "
                    "Le Chat ищет иначе — цифры близки, но не равны."),
     },
+    # ── добавлен в 1.33: Messages API Anthropic с серверным инструментом
+    # web_search (docs: platform.claude.com, tool-use/web-search-tool, 12.2026).
+    # Базовая версия инструмента работает на всех моделях, включая недорогую
+    # Haiku; источники — `citations[].url` в текстовых блоках ответа.
+    "claude": {
+        "title": "Claude (API)",
+        "env": ("ANTHROPIC_API_KEY",),
+        "url": "https://api.anthropic.com/v1/messages",
+        "model": "claude-haiku-5-5",
+        "tool": "web_search_20250305",
+        "api_version": "2026-10-21",
+        "max_tokens": 4096,
+        "max_uses": 5,
+        "note": N_("Поиск — серверный инструмент web_search Messages API, модель сама решает, "
+                   "искать ли. Источники — ссылки, которые ответ цитирует (citations), а не "
+                   "все найденные страницы. В приложении Claude поиск устроен иначе — цифры "
+                   "близки, но не равны. Модель задаётся в indexgap.json: `cite.claude.model`."),
+    },
+    # ── добавлен в 1.33: Brave Answers — ответы с цитатами из индекса Brave
+    # Search (тот же индекс, что у Leo в браузере Brave, но это не сам Leo).
+    # OpenAI-совместимый chat/completions; цитаты (`enable_citations`) приходят
+    # только в потоке SSE, кадрами `<citation>{…"url"…}</citation>` внутри
+    # текста. По документации Brave Search API и brave/brave-search-skills, 12.2026.
+    # Свой ключ, а не BRAVE_API_KEY: Answers — отдельный тариф, и замер
+    # «всеми, у кого есть ключ» не должен тратить его сам.
+    "brave-answers": {
+        "title": "Brave Answers (API)",
+        "env": ("BRAVE_ANSWERS_API_KEY",),
+        "url": "https://api.search.brave.com/res/v1/chat/completions",
+        "model": "brave",
+        "stream": True,
+        "note": N_("Ответ Brave Search с цитатами — тот же индекс, из которого отвечает Leo в "
+                   "браузере Brave, но это не сам Leo. Цена по документации Brave: 4 $ за 1000 "
+                   "поисков и 5 $ за миллион токенов (вход и выход), тариф Answers. Страна и язык "
+                   "поиска — `cite.brave-answers.country` и `.language` в indexgap.json."),
+    },
     "yandex": {
         "title": "Alice AI (AI Studio)",
         "env": ("YANDEX_API_KEY",),
@@ -143,7 +184,7 @@ PROVIDERS = {
 
 def available(env: dict = None) -> list:
     """Кого можно спросить: у кого нашёлся ключ."""
-    env = os.environ if env is None else env
+    env = keys.environ() if env is None else env
     out = []
     for name, meta in PROVIDERS.items():
         if any((env.get(key) or "").strip() for key in meta["env"]):
@@ -162,7 +203,7 @@ def missing_keys(names=None) -> list:
 
 
 def _key(name: str, env: dict = None) -> str:
-    env = os.environ if env is None else env
+    env = keys.environ() if env is None else env
     for variable in PROVIDERS[name]["env"]:
         value = (env.get(variable) or "").strip()
         if value:
@@ -171,15 +212,62 @@ def _key(name: str, env: dict = None) -> str:
 
 
 def _post(url: str, payload: dict, headers: dict) -> dict:
-    body = json.dumps(payload).encode("utf-8")
-    from .core import USER_AGENT
-    request = urllib.request.Request(url, data=body, method="POST")
-    request.add_header("User-Agent", USER_AGENT)
-    request.add_header("Content-Type", "application/json")
-    for key, value in headers.items():
-        request.add_header(key, value)
-    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-        return json.loads(response.read().decode("utf-8", "replace"))
+    from .core import api_text
+    return json.loads(api_text(url, payload, headers, "POST", TIMEOUT))
+
+
+def _post_stream(url: str, payload: dict, headers: dict) -> dict:
+    """
+    Запрос с ответом в потоке SSE (`data: {…}` построчно, конец — `data: [DONE]`):
+    склеенный текст `choices[0].delta.content` всех кадров.
+    """
+    from .core import api_text
+    text = api_text(url, payload, {"Accept": "text/event-stream", **headers}, "POST", TIMEOUT)
+    return {"content": sse_content(text)}
+
+
+def sse_content(stream: str) -> str:
+    """Текст ответа из потока SSE OpenAI-совместимого API; битые кадры пропускаются."""
+    parts = []
+    for line in (stream or "").splitlines():
+        line = line.strip()
+        if not line.startswith("data:"):
+            continue
+        chunk = line[5:].strip()
+        if chunk == "[DONE]":
+            break
+        try:
+            frame = json.loads(chunk)
+            piece = frame["choices"][0]["delta"].get("content")
+        except (ValueError, KeyError, IndexError, TypeError, AttributeError):
+            continue
+        if isinstance(piece, str):
+            parts.append(piece)
+    return "".join(parts)
+
+
+_BRAVE_TAG = re.compile(r"<(citation|usage)>(.*?)</\1>", re.S)
+
+
+def _brave_answer(data) -> dict:
+    """
+    Ответ Brave Answers: источники — `url` из кадров `<citation>` по порядку
+    (кадр повторяется на каждое упоминание — дубли убираются), текст — без
+    кадров `<citation>` и `<usage>`.
+    """
+    content = str((data or {}).get("content") or "")
+    urls = []
+    for tag, inner in _BRAVE_TAG.findall(content):
+        if tag != "citation":
+            continue
+        try:
+            frame = json.loads(inner)
+        except ValueError:
+            continue
+        url = frame.get("url") if isinstance(frame, dict) else None
+        if isinstance(url, str) and url.startswith(("http://", "https://")) and url not in urls:
+            urls.append(url)
+    return {"urls": urls, "text": _BRAVE_TAG.sub("", content).strip()}
 
 
 # Gemini отдаёт источник адресом-переадресацией Vertex AI Search, а настоящий
@@ -260,6 +348,7 @@ def _options(name: str, cfg: dict = None) -> dict:
 
 def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
     """Один вопрос одному провайдеру. Возвращает ссылки и текст ответа."""
+    import urllib.error
     meta = PROVIDERS[name]
     opts = _options(name, cfg)
     model, url = opts["model"], opts["url"]
@@ -292,7 +381,17 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
         headers = {"x-goog-api-key": key}
         payload = {"model": model, "input": prompt,
                    "tools": [{"type": "google_search"}]}
+    elif name == "claude":
+        headers = {"x-api-key": key, "anthropic-version": meta["api_version"]}
+        payload = {"model": model, "max_tokens": meta["max_tokens"], "messages": messages,
+                   "tools": [{"type": meta["tool"], "name": "web_search",
+                              "max_uses": meta["max_uses"]}]}
     elif name == "qwen":
+        if model.lower().startswith(meta["no_enable_search"]):
+            raise SourceError(tr("{a0}: модель {a1} не ищет через enable_search — по "
+                                 "документации Model Studio так ищут qwen-plus, qwen-flash и "
+                                 "Qwen3.7 и ниже. Задай одну из них в `cite.qwen.model`.",
+                                 a0=meta["title"], a1=model))
         # Родной API DashScope: в OpenAI-совместимом режиме источники поиска
         # не возвращаются, а без них замер цитируемости бессмыслен.
         headers = bearer
@@ -316,8 +415,16 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
         headers = bearer
         payload = {"model": model, "inputs": prompt, "stream": False, "store": False,
                    "tools": [{"type": "web_search"}]}
+    elif name == "brave-answers":
+        own = (cfg or {}).get(name) if isinstance((cfg or {}).get(name), dict) else {}
+        headers = {"X-Subscription-Token": key}
+        payload = {"model": model, "messages": messages, "stream": True,
+                   "enable_citations": True}
+        for option in ("country", "language"):
+            if own.get(option):
+                payload[option] = str(own[option])
     elif name == "yandex":
-        env_map = os.environ if env is None else env
+        env_map = keys.environ() if env is None else env
         folder = opts["folder"] or next((env_map.get(v, "").strip() for v in meta["folder_env"]
                                          if env_map.get(v, "").strip()), "")
         if not folder:
@@ -333,7 +440,7 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
         raise SourceError(tr("неизвестный провайдер: {a0}", a0=name))
 
     try:
-        data = _post(url, payload, headers)
+        data = (_post_stream if meta.get("stream") else _post)(url, payload, headers)
     except urllib.error.HTTPError as exc:
         detail = ""
         try:
@@ -349,11 +456,41 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
     except json.JSONDecodeError:
         raise SourceError(tr("{a0} вернул не JSON", a0=meta["title"]))
 
+    if name == "claude":
+        return _claude_answer(data)
+    if name == "brave-answers":
+        return _brave_answer(data)
     text = _message_text(name, data)
     if meta.get("search") is False:
         # Без поиска ссылок-источников нет: адрес в тексте — из памяти модели.
         return {"urls": [], "text": text, "searched": False}
     return {"urls": _urls_anywhere(data), "text": text}
+
+
+def _claude_answer(data) -> dict:
+    """
+    Ответ Messages API: текст — только блоки `text` (без размышлений и
+    результатов поиска), источники — `citations[].url` этих блоков по порядку.
+
+    Все найденные страницы (`web_search_tool_result`) источниками не считаются:
+    модель могла прочитать их и не опереться ни на одну. `searched` — был ли
+    поиск с результатами; ошибка поиска приходит объектом, а не списком.
+    """
+    parts, urls, searched = [], [], False
+    for block in (data or {}).get("content") or ():
+        if not isinstance(block, dict):
+            continue
+        kind = block.get("type")
+        if kind == "text":
+            parts.append(str(block.get("text") or ""))
+            for cite in block.get("citations") or ():
+                url = cite.get("url") if isinstance(cite, dict) else None
+                if isinstance(url, str) and url.startswith(("http://", "https://")) \
+                        and url not in urls:
+                    urls.append(url)
+        elif kind == "web_search_tool_result" and isinstance(block.get("content"), list):
+            searched = True
+    return {"urls": urls, "text": "".join(parts), "searched": searched}
 
 
 def _message_text(name: str, data) -> str:
@@ -381,8 +518,8 @@ def _bare(host: str) -> str:
     любые `w` и точки, и `wise.com` становился `ise.com` — чужой сайт
     засчитывался своим, а `wikipedia.org` выходил в отчёт как `ikipedia.org`.
     """
-    host = host.lower().split("@")[-1].split(":")[0].rstrip(".")
-    return host[4:] if host.startswith("www.") else host
+    from .core import bare_host
+    return bare_host(host)
 
 
 def _host(url: str) -> str:
@@ -451,6 +588,7 @@ def measure(prompts: list, domain: str, brand: str = "", providers: list = None,
             results.append({
                 "prompt": prompt,
                 "provider": name,
+                "collected_via": "api",
                 "runs": done,
                 "failed": failed,
                 "cited": hits,
@@ -462,10 +600,49 @@ def measure(prompts: list, domain: str, brand: str = "", providers: list = None,
                 "top_competitors": sorted(competitors.items(),
                                           key=lambda kv: -kv[1])[:8],
             })
-    return {"results": results, "errors": errors, "domain": domain,
-            "brand": brand, "providers": providers, "runs": runs,
-            "collected_via": "api", "answers": answers,
-            "notes": notes_for(providers)}
+    out = {"results": results, "errors": errors, "domain": domain,
+           "brand": brand, "providers": providers, "runs": runs,
+           "collected_via": "api", "answers": answers,
+           "notes": notes_for(providers)}
+    out["summary_table"] = summary_table(out)
+    return out
+
+
+def summary_table(result: dict) -> list:
+    """
+    Одна таблица по всем провайдерам: строка на пару «провайдер × способ сбора».
+
+    Способ сбора — отдельная колонка, а не сумма: API и приложение отвечают
+    по-разному. Замер старше 2.0 без поля `collected_via` — это API: других
+    способов `cite --send` не знал.
+    """
+    default = result.get("collected_via") if isinstance(result.get("collected_via"), str) else "api"
+    rows = {}
+    for row in result.get("results") or ():
+        key = (row.get("provider") or "", row.get("collected_via") or default)
+        cell = rows.setdefault(key, {"provider": key[0], "collected_via": key[1], "prompts": 0,
+                                     "runs": 0, "cited": 0, "brand_mentions": 0, "failed": 0})
+        cell["prompts"] += 1
+        for field in ("runs", "cited", "brand_mentions", "failed"):
+            cell[field] += int(row.get(field) or 0)
+    out = []
+    for key in sorted(rows):
+        cell = rows[key]
+        cell["cited_share"] = cell["cited"] / cell["runs"] if cell["runs"] else 0.0
+        cell["mention_share"] = cell["brand_mentions"] / cell["runs"] if cell["runs"] else 0.0
+        out.append(cell)
+    return out
+
+
+def skipped_note(chosen: list, env: dict = None) -> str:
+    """`--provider all`: одна строка о тех, у кого нет ключа, — без отказа от замера."""
+    ready = set(available(env))
+    missing = [n for n in sorted(chosen) if n not in ready and n in PROVIDERS]
+    if not missing:
+        return ""
+    return tr("Пропущены без ключа ({a0}): {a1}", a0=len(missing),
+              a1=", ".join(f"{PROVIDERS[n]['title']} — {PROVIDERS[n]['env'][0]}"
+                           for n in missing))
 
 
 def notes_for(providers: list) -> list:

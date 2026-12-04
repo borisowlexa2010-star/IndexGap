@@ -1,0 +1,39 @@
+{
+  "source": "Hand-curated list of well-known hosts by type (indexgap maintainers). Reports count only the sources in the answers you collected; no third-party statistics are added.",
+  "date": "2026-12",
+  "order": ["video", "forum", "social", "review", "media", "reference", "gov", "competitor", "own", "other"],
+  "types": {
+    "video": ["youtube.com", "youtu.be", "vimeo.com", "rutube.ru", "vkvideo.ru", "dailymotion.com",
+              "twitch.tv", "bilibili.com", "ixigua.com", "youku.com"],
+    "forum": ["reddit.com", "quora.com", "stackoverflow.com", "stackexchange.com", "superuser.com",
+              "news.ycombinator.com", "pikabu.ru", "habr.com", "vc.ru", "otvet.mail.ru",
+              "zhihu.com", "tieba.baidu.com", "v2ex.com", "medium.com", "substack.com", "dev.to",
+              "hashnode.dev", "dzen.ru", "teletype.in", "github.com", "flyertalk.com"],
+    "social": ["facebook.com", "instagram.com", "x.com", "twitter.com", "linkedin.com",
+               "tiktok.com", "douyin.com", "vk.com", "ok.ru", "t.me", "pinterest.com",
+               "threads.net", "threads.com", "weibo.com", "xiaohongshu.com", "bsky.app"],
+    "review": ["g2.com", "capterra.com", "getapp.com", "softwareadvice.com", "trustradius.com",
+               "trustpilot.com", "producthunt.com", "alternativeto.net", "saashub.com",
+               "peerpush.net", "clutch.co", "sitejabber.com", "glassdoor.com", "tripadvisor.com",
+               "yelp.com", "booking.com", "otzovik.com", "irecommend.ru", "2gis.ru",
+               "apps.apple.com", "play.google.com", "chromewebstore.google.com", "glama.ai",
+               "mcpmarket.com", "dianping.com"],
+    "media": ["nytimes.com", "wsj.com", "ft.com", "bloomberg.com", "reuters.com", "apnews.com",
+              "bbc.com", "bbc.co.uk", "theguardian.com", "cnn.com", "cnbc.com", "forbes.com",
+              "businessinsider.com", "techcrunch.com", "theverge.com", "wired.com", "zdnet.com",
+              "pcmag.com", "techradar.com", "engadget.com", "rbc.ru", "kommersant.ru",
+              "vedomosti.ru", "ria.ru", "tass.ru", "lenta.ru", "interfax.ru", "36kr.com",
+              "sohu.com", "sina.com.cn", "163.com", "scmp.com"],
+    "reference": ["wikipedia.org", "wikimedia.org", "wiktionary.org", "wikivoyage.org",
+                  "wikihow.com", "britannica.com", "investopedia.com", "ruwiki.ru",
+                  "baike.baidu.com", "baike.com", "developer.mozilla.org"]
+  },
+  "host_prefixes": {
+    "forum": ["forum.", "forums.", "community.", "communities."]
+  },
+  "gov": {
+    "labels": ["gov", "gob", "gouv", "govt", "mil"],
+    "cc_labels": ["go"],
+    "domains": ["europa.eu", "gc.ca", "gosuslugi.ru", "kremlin.ru", "government.ru", "egov.kz"]
+  }
+}

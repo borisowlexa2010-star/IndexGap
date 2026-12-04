@@ -1,0 +1,27 @@
+{
+  "source": "Microsoft Learn: learn.microsoft.com/bingwebmaster/getting-access and /api-protocols (API key, JSON endpoint pattern with ?apikey=), learn.microsoft.com/dotnet/api/microsoft.bing.webmaster.api.interfaces.iwebmasterapi (GetUserSites, GetQueryStats, GetPageStats, GetCrawlIssues, SubmitUrlBatch, GetUrlSubmissionQuota), .../querystats (QueryStats fields); Bing Webmaster help 'URL submission' (SubmitUrlbatch JSON body and the {\"d\": null} answer); blogs.bing.com/webmaster/november-2019 'Accessing Bing Webmaster Tools API using cURL' (DailyQuota, MonthlyQuota)",
+  "date": "2026-12-04",
+  "verification": "Read through search-engine excerpts of the pages above on the date given; the pages themselves could not be opened from the build machine. Everything marked verified=false is kept out of the code paths that depend on it.",
+  "key_env": "BING_WEBMASTER_API_KEY",
+  "api": "https://ssl.bing.com/webmaster/api.svc/json",
+  "auth": "apikey query parameter (one key per user, not per site; generated in Bing Webmaster Tools, Settings → API access)",
+  "response_wrapper": "d",
+  "methods": {
+    "GetUserSites": {"http": "GET", "params": [], "returns": "list of sites (Url, IsVerified)", "verified": true, "free": true},
+    "GetQueryStats": {"http": "GET", "params": ["siteUrl"], "returns": "List<QueryStats>", "fields": ["Query", "Date", "Impressions", "Clicks", "AvgClickPosition", "AvgImpressionPosition"], "verified": true, "free": true},
+    "GetPageStats": {"http": "GET", "params": ["siteUrl"], "returns": "List<QueryStats>; the page URL is in Query", "fields": ["Query", "Date", "Impressions", "Clicks", "AvgClickPosition", "AvgImpressionPosition"], "verified": true, "free": true},
+    "GetCrawlIssues": {"http": "GET", "params": ["siteUrl"], "returns": "List<UrlWithCrawlIssues>", "fields": null, "verified": true, "fields_verified": false, "free": true},
+    "GetUrlSubmissionQuota": {"http": "GET", "params": ["siteUrl"], "returns": "DailyQuota, MonthlyQuota", "verified": true, "free": true},
+    "SubmitUrlBatch": {"http": "POST", "path": "SubmitUrlbatch", "body": ["siteUrl", "urlList"], "returns": "{\"d\": null} with HTTP 200", "verified": true, "free": true}
+  },
+  "batch_limit": 500,
+  "dates": "WCF JSON dates (\"/Date(1700000000000)/\" or with an offset) are converted to YYYY-MM-DD; any other form is kept as it came",
+  "pending": {
+    "copilot_ai_performance": "No public API method for the Copilot / AI Performance report and no export sample in hand: not supported. Use the export in the Bing Webmaster interface with doctor --indexed copilot=file when the format is known."
+  },
+  "not_verified": [
+    "UrlWithCrawlIssues field names: crawl issues are written with whatever columns the API returns, not a fixed list",
+    "the shape of error bodies: only the HTTP status is interpreted",
+    "the current size of the daily and monthly submission quota: it is read from GetUrlSubmissionQuota on every --send, never assumed"
+  ]
+}

@@ -24,7 +24,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401  — закрепляет русский язык вывода
 
-from indexgap import aeo, checks, cli, content, core, doctor, engines, generate, publish
+from indexgap import aeo, checks, cli, content, core, doctor, generate, publish
 from indexgap.core import SourceError
 
 SITE = "https://example.com"
@@ -458,9 +458,6 @@ class TestFunnel(Fixture):
         path = self.write("s.xml", "<urlset><url><loc>https://example.com/a/</loc></url></urlset>")
         self.assertEqual(doctor.read_sitemap(path)["urls"], ["https://example.com/a/"])
 
-    def test_ambiguous_engine_is_not_used_for_verdicts(self):
-        engine, confident = engines.guess_engine("table.csv", ["URL", "Последнее сканирование"])
-        self.assertFalse(confident)
 
 
 # ── манифест ──────────────────────────────────────────────────────────────────

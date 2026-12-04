@@ -20,12 +20,10 @@
 
 from __future__ import annotations
 
-import csv
 import re
-import urllib.error
-import urllib.request
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from .core import write_dicts
 from .i18n import tr
 from . import aeo_score as S
 from . import prompts as P
@@ -48,6 +46,8 @@ MIN_CARDS = 8
 
 def fetch_page(url: str, timeout: int = TIMEOUT) -> dict:
     """GET со следованием редиректам: {"status", "html", "error"}. Только с --fetch."""
+    import urllib.request
+    import urllib.error
     from .core import request
     out = {"status": None, "html": "", "error": ""}
     try:
@@ -254,7 +254,10 @@ def _read(html: str, m: S.Matcher) -> dict:
 
 
 def build_targets(result: dict, brand: dict, fetch=None) -> list:
-    """Строки targets.csv: url, host, weight, we_listed, competitors_listed, group."""
+    """
+    Строки targets.csv: url, host, weight, we_listed, competitors_listed, group,
+    source. source — откуда страница: answers (ответы ИИ) или brave (выдача Brave).
+    """
     m = S.Matcher(brand)
     weight, hosts = {}, {}
     for r in result.get("answers") or ():
@@ -273,7 +276,7 @@ def build_targets(result: dict, brand: dict, fetch=None) -> list:
     ordered = sorted(weight, key=lambda u: (-weight[u], u))
     for n, url in enumerate(ordered):
         row = {"url": url, "host": hosts[url], "weight": weight[url], "we_listed": "",
-               "competitors_listed": "", "group": "unchecked"}
+               "competitors_listed": "", "group": "unchecked", "source": "answers"}
         if fetch is not None and n < MAX_FETCH:
             got = fetch(url)
             seen = _read(got.get("html") or "", m) if got.get("status") == 200 else None
@@ -299,8 +302,5 @@ def build_targets(result: dict, brand: dict, fetch=None) -> list:
 
 
 def write_targets(rows: list, path: str) -> None:
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=["url", "host", "weight", "we_listed",
-                                                "competitors_listed", "group"])
-        writer.writeheader()
-        writer.writerows(rows)
+    write_dicts(path, ["url", "host", "weight", "we_listed", "competitors_listed", "group",
+                       "source"], rows)

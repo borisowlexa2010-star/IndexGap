@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write_index as write
 from indexgap import cli, hreflang
 
 SITE = "https://demo.example"
@@ -33,13 +34,6 @@ def run_check(folder, *extra, site=SITE):
         cli.main(["check", folder, "--site", site, "--out", out, *extra])
     with open(out, encoding="utf-8") as fh:
         return json.load(fh)
-
-
-def write(folder, rel, html):
-    path = os.path.join(folder, rel, "index.html")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(html)
 
 
 def doc(lang, head="", body="", words="text"):

@@ -1,0 +1,43 @@
+{
+  "source": "Link attributes checked by hand on live listings; G2 among Perplexity's top cited domains per public citation studies; Smithery and Claude Connectors Directory per vendor announcements; link spam per Google Search spam policies",
+  "date": "2026-12-04",
+  "enough": [10, 20],
+  "listings": [
+    {"name": "SaaSHub", "group": "saas", "url": "https://www.saashub.com",
+     "link": "dofollow", "checked": "2026-09"},
+    {"name": "PeerPush", "group": "saas", "url": "https://peerpush.net",
+     "link": "dofollow", "checked": "2026-09"},
+    {"name": "AlternativeTo", "group": "saas", "url": "https://alternativeto.net",
+     "link": "nofollow", "checked": "2026-09", "note": "mention"},
+    {"name": "Product Hunt", "group": "saas", "url": "https://www.producthunt.com",
+     "link": "ugc", "checked": "2026-09", "note": "mention"},
+
+    {"name": "G2", "group": "reviews", "url": "https://www.g2.com",
+     "link": "unverified", "note": "perplexity"},
+    {"name": "Capterra", "group": "reviews", "url": "https://www.capterra.com",
+     "link": "unverified"},
+
+    {"name": "MCP Registry", "group": "mcp", "url": "https://registry.modelcontextprotocol.io",
+     "link": "unverified", "note": "official-registry"},
+    {"name": "Glama", "group": "mcp", "url": "https://glama.ai/mcp/servers",
+     "link": "unverified"},
+    {"name": "MCP Market", "group": "mcp", "url": "https://mcpmarket.com",
+     "link": "unverified"},
+    {"name": "Claude Connectors Directory", "group": "mcp", "url": "",
+     "link": "unverified", "note": "remote-oauth"},
+
+    {"name": "Dev.to", "group": "platforms", "url": "https://dev.to",
+     "link": "dofollow", "checked": "2026-09", "note": "article-links"},
+    {"name": "Substack", "group": "platforms", "url": "https://substack.com",
+     "link": "dofollow", "checked": "2026-09", "note": "article-links"},
+    {"name": "Hashnode", "group": "platforms", "url": "https://hashnode.com",
+     "link": "nofollow", "checked": "2026-09"},
+    {"name": "Medium", "group": "platforms", "url": "https://medium.com",
+     "link": "nofollow", "checked": "2026-09"},
+    {"name": "GitHub", "group": "platforms", "url": "https://github.com",
+     "link": "nofollow", "checked": "2026-09"},
+
+    {"name": "Smithery", "group": "mcp", "url": "https://smithery.ai",
+     "link": "unverified", "suggest": false, "note": "smithery-closed"}
+  ]
+}

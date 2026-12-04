@@ -19,7 +19,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"indexgap doctor \u2014 the crawl-to-index funnel","description":"The crawl-to-index funnel. Usage, flags and where doctor sits in the indexgap pipeline.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-03",
+ "datePublished":"2026-08-29","dateModified":"2026-12-04",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -75,6 +75,11 @@ ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
 ul.plain li{display:flex;gap:.7rem;align-items:baseline}
 ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
 ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
 footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
 font-size:.85rem;color:var(--ink3)}
 </style>
@@ -85,6 +90,7 @@ font-size:.85rem;color:var(--ink3)}
   <a class="brand" href="../index.html">indexgap</a>
   <a href="../checks/index.html">Checks</a>
   <a href="../commands/index.html">Commands</a>
+  <a href="../guide.html">Guide</a>
   <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
 </nav>
 
@@ -92,23 +98,108 @@ font-size:.85rem;color:var(--ink3)}
 <h1>indexgap doctor</h1>
 <div class="meta"><span class="tag acc">command</span></div>
 <p class="lede">The crawl-to-index funnel.</p>
-<p>Follows the pages from what was generated, through the sitemap, to what each search engine has actually indexed — and reports where they were lost, section by section: the URL section that loses noticeably more than the rest of the site is highlighted, because the cause there is usually one template, one set of links or one sitemap. Given a Bing Webmaster Tools AI Performance export, it adds the step after the index: which pages Microsoft Copilot actually cites, which of them you have closed from search, and which you left out of the sitemap. --logs reads the server's access log and shows which pages AI search bots and assistants acting on a person's request actually fetched — separately from training crawlers — and which sections they skip; --verify-bots drops spoofed bots by their published address ranges; --probe-bots opens the home page as a browser and as AI bots and compares the responses, to catch a CDN refusing them — a hint only, since CDNs recognise real bots by IP and the logs stay the evidence; --cite adds a cite measurement; --baseline says what dropped out and which sections became gaps since the last run; --history keeps every run and draws the funnel over time. When the detected stack draws text with JavaScript, it prints which crawlers render JavaScript and which see only the source HTML.</p>
+<p>Follows the pages from what was generated, through the sitemap, to what each search engine has actually indexed — and reports where they were lost, section by section: the URL section that loses noticeably more than the rest of the site is highlighted, because the cause there is usually one template, one set of links or one sitemap. Given a Bing Webmaster Tools AI Performance export, it adds the step after the index: which pages Microsoft Copilot actually cites, which of them you have closed from search, and which you left out of the sitemap. --logs reads the server's access log and shows which pages AI search bots and assistants acting on a person's request actually fetched — separately from training crawlers — and which sections they skip; --verify-bots drops spoofed bots by their published address ranges; --probe-bots opens the home page as a browser and as every bot with a documented User-Agent and compares the responses, to catch a CDN refusing them (bot-blocked-cdn) — a hint only, since CDNs recognise real bots by IP and the logs stay the evidence; --probe-robots reads the live robots.txt, says whether the site is behind Cloudflare (server: cloudflare, cf-ray), shows what differs from the build's robots.txt — the block Cloudflare's managed robots.txt puts in front of the file, Content-Signal lines — and checks those signals; when training is opted out behind Cloudflare it warns that Cloudflare's Training action also applies to mixed-purpose crawlers (search plus training) and says where to check. For Cloudflare, --logs reads Logpush JSON lines of the http_requests dataset: export ClientIP, ClientRequestHost, ClientRequestMethod, ClientRequestURI, ClientRequestUserAgent, ClientRequestReferer, EdgeResponseStatus and EdgeStartTimestamp (any timestamp format: unixnano, unix, rfc3339, rfc3339ms, rfc3339ns). Creating the job needs an API token scoped to the zone with Logs: Write — a user token (cfut_...) or an account token (cfat_...), not the Global API Key; Service Keys stopped working on 30 September 2026. IndexGap itself never calls the Cloudflare API and needs no token: it reads the files the job delivers; --cite adds a cite measurement; --baseline says what dropped out and which sections became gaps since the last run; --history keeps every run and draws the funnel over time. When the detected stack draws text with JavaScript, it prints which crawlers render JavaScript and which see only the source HTML. With "markets" in indexgap.json ("RU", "KZ", ...) it adds a non-Google layer: which consoles those markets need and whether the run has their exports, with market-engine-missing for each missing one. It also lists the site's page languages and, for each, whether Google's AI Overviews and AI Mode are confirmed in that language (indexgap/data/google_ai.json, dated; the lists there are partial), with google-ai-language-unconfirmed as info where neither is. Logs recognise Baiduspider (verified by reverse DNS, *.baidu.com or *.baidu.jp) next to Googlebot, bingbot and YandexBot. On Vercel, a firewall rule for AI bots belongs in log mode, not deny: deny also turns away OAI-SearchBot, ChatGPT-User and Claude-SearchBot, which fetch the pages AI answers cite; and Vercel's bot protection does not work behind Cloudflare, where Cloudflare's own bot settings decide (it blocks AI bots by default). A bot that gets 403 in the logs is usually such a rule, not robots.txt. --market CN adds readiness checks for mainland China and Baidu, and --send with it pushes the Chinese pages to Baidu's link push API.</p>
+<h2>Mainland China and Baidu: --market CN</h2>
+<p><code>indexgap doctor ./public --site https://example.com --market CN</code> runs
+readiness checks for a Chinese version of the site. They tell you what keeps Baidu and a
+reader in mainland China from reaching a page; they do not promise a position in Baidu, and
+nothing in them predicts traffic.</p>
+<ul>
+<li><a href="../checks/cn-blocked-asset.html">cn-blocked-asset</a> — a zh-* page loads Google
+Fonts, Tag Manager, Analytics, reCAPTCHA, a YouTube embed or another host from
+<code>indexgap/data/cn_blocked_hosts.json</code> (with its source and date).</li>
+<li><a href="../checks/cn-host-risk.html">cn-host-risk</a> — the response headers say Vercel.
+Read only from the request <code>--probe-bots</code> makes; without that flag nothing goes
+over the network.</li>
+<li><a href="../checks/baidu-not-verified.html">baidu-not-verified</a>,
+<a href="../checks/zh-hreflang-missing.html">zh-hreflang-missing</a>,
+<a href="../checks/baiduspider-blocked.html">baiduspider-blocked</a> — verification in Baidu
+Search Resource Platform, hreflang on Chinese pages, Baiduspider in robots.txt.</li>
+<li><a href="../checks/js-shell.html">js-shell</a> on zh-CN pages is already critical; with
+--market CN its message adds that Baiduspider renders JavaScript worse than Googlebot.</li>
+</ul>
+<p>The market can also come from indexgap.json: <code>"markets": ["CN"]</code>. A site with
+no zh-* pages gets the site-level checks and a plain note that there are no Chinese pages to
+check.</p>
+<h2>Sending pages to Baidu</h2>
+<p>Baidu does not take part in IndexNow, so <code>indexgap notify</code> never reaches it.
+<code>doctor --market CN</code> prints how many Chinese pages would go to Baidu's link push
+API; <code>--send</code> sends them (plain text, one URL per line, up to 2,000 per request)
+with the key from <code>BAIDU_PUSH_TOKEN</code>. The push is free; Baidu returns the site's
+remaining daily quota, and the run stops when it reaches zero. Pages closed to Baiduspider in
+robots.txt are not sent.</p>
+<h2>Check the demand first</h2>
+<p>--market CN starts with a question the package cannot answer for you: do people in China
+actually look for what the site sells? Travel makes the point well. Citizens of the PRC
+enter Singapore visa-free for 30 days (since 9 February 2024) and Thailand visa-free, and
+the UAE gives them a free visa on arrival — a page selling visa help for those trips has
+little paid demand to win. Paid demand from China does exist for visas to Australia
+(subclass 600) and Vietnam. Look at your own query data and your Baidu index report before
+translating anything.</p>
+
+<h2>AI browsers: what can and can't be measured</h2>
+<p>Agentic browsers that run on the person's own computer — Comet, Opera Neon, Dia, Edge with
+Copilot, Chrome with Gemini, Brave with Leo, Genspark, Fellou, Sigma — send that browser's
+ordinary User-Agent and do not sign their requests. In a log their visits look like a
+person's, and <code>doctor --logs</code> says so rather than guessing. It reports a separate
+<em>AI browser agents</em> group, apart from crawlers and from people, for what does identify
+itself: the <code>Google-Agent</code> and <code>Claude-Agent</code> tokens of cloud browsers and
+Web Bot Auth requests by their <code>Signature-Agent</code> header (an unknown signer is listed
+under its host). That header is in the log only when request headers are logged — Caddy
+<code>request.headers</code>, Cloudflare Logpush custom fields (<code>RequestHeaders</code>), an
+nginx JSON format with <code>$http_signature_agent</code>. The signature is not verified; the
+CDN does that. A crawler that signs (OAI-SearchBot with a signature) stays a crawler.</p>
+<p>None of these browsers offers a public answer API. The index behind each one does: Sonar
+for Perplexity, the Gemini API for Google, and the Brave Answers API
+(<code>cite --provider brave-answers</code>, key <code>BRAVE_ANSWERS_API_KEY</code>) for Brave.
+Those measure the index, not the browser assistant. The assistants' own answers are collected
+by hand into the <code>comet</code>, <code>neon</code>, <code>dia</code>, <code>leo</code>,
+<code>genspark</code> and <code>fellou</code> folders. ChatGPT Atlas closed on 2026-08-09 and is
+not supported. Data as of 2026-12-04, from <code>indexgap/data/ai_browsers.json</code>
+(sources per entry; entries without a vendor document are marked unconfirmed there).</p>
+<div class="scroll"><table><thead><tr><th>Browser</th><th>Vendor</th><th>Index</th>
+<th>API</th><th>Detectable in logs</th></tr></thead><tbody>
+<tr><td>ChatGPT agent (cloud browser)</td><td>OpenAI</td><td>bing</td><td>no</td><td>Signature-Agent chatgpt.com</td></tr>
+<tr><td>Google-Agent (Google-hosted agents)</td><td>Google</td><td>google</td><td>no</td><td>User-Agent token google-agent; Signature-Agent agent.bot.goog</td></tr>
+<tr><td>Claude-Agent (Anthropic-hosted browsers)</td><td>Anthropic</td><td>brave</td><td>no</td><td>User-Agent token claude-agent</td></tr>
+<tr><td>Perplexity Comet</td><td>Perplexity</td><td>perplexity</td><td>cite --provider perplexity</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Chrome with Gemini (auto browse)</td><td>Google</td><td>google</td><td>cite --provider gemini</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Microsoft Edge with Copilot</td><td>Microsoft</td><td>bing</td><td>no</td><td>referrer edgeservices.bing.com</td></tr>
+<tr><td>Brave with Leo</td><td>Brave</td><td>brave</td><td>cite --provider brave-answers</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Opera Neon</td><td>Opera</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Dia</td><td>The Browser Company (Atlassian)</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Genspark AI Browser</td><td>Genspark</td><td>not stated</td><td>no</td><td>referrer genspark.ai</td></tr>
+<tr><td>Fellou</td><td>Fellou</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Sigma AI Browser</td><td>Sigma</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Claude in Chrome (extension)</td><td>Anthropic</td><td>brave</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Arc (sunsetting)</td><td>The Browser Company (Atlassian)</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>ChatGPT Atlas (closed)</td><td>OpenAI</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+</tbody></table></div>
+
 <h2>Usage</h2>
 <pre><code>usage: indexgap doctor [-h] [--site SITE] [--home HOME] [--config CONFIG]
                        [--profile PROFILE] [--sitemap SITEMAP] [--live]
-                       [--indexed [engine=]file.csv] [--gsc GSC]
-                       [--logs access.log] [--baseline old-doctor.json]
-                       [--history reports/] [--probe-bots] [--verify-bots]
-                       [--cite indexgap-cite.json] [--out OUT]
-                       [--lang {en,ru}]
+                       [--indexed [engine=]file.csv] [--logs access.log]
+                       [--baseline old-doctor.json] [--history reports/]
+                       [--probe-bots] [--probe-robots] [--verify-bots]
+                       [--cite indexgap-cite.json] [--market CN] [--send]
+                       [--out OUT]
                        [root]
 
-positional arguments:
-  root                  directory of pages; taken from indexgap.json by
-                        default
+Every day:
+
+Indexing:
+
+AI visibility:
+
+Setup:
+
+One-off:
 
 options:
   -h, --help            show this help message and exit
+  root                  directory of pages; taken from indexgap.json by
+                        default
   --site SITE           the full site address; taken from indexgap.json by
                         default
   --home HOME           URL of the home page; defaults to --site itself
@@ -116,16 +207,17 @@ options:
                         default
   --profile PROFILE     content type: catalog, events, ugc, product. Changes
                         thresholds and which checks run — see `indexgap
-                        profiles`
-  --sitemap SITEMAP     path or URL of sitemap.xml
+                        profiles`; business: saas, ecommerce, local, media,
+                        marketplace, app, devtools, ymyl — with a page-type
+                        check
+  --sitemap SITEMAP     path or URL of sitemap.xml; by default sitemap.xml in
+                        the pages directory, if it is there
   --live                check live the addresses the engine knows but the site
                         does not contain: is there a redirect, is the host
                         closed. Uses the network
   --indexed [engine=]file.csv
                         an indexation export or Copilot citations from Bing AI
                         Performance; repeat it for different sources
-  --gsc GSC             the same as --indexed google=... (kept for
-                        compatibility)
   --logs access.log     the server's access log (combined or JSON lines, .gz
                         is fine): which pages AI search bots fetched; repeat
                         for several files
@@ -135,29 +227,41 @@ options:
   --history reports/    a history folder: the run is saved there, compared
                         with the previous one in it, and trend.html is drawn
                         beside it
-  --probe-bots          open the home page as a browser and as AI bots (OAI-
-                        SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot,
-                        Claude-User, bingbot) and compare the responses: is
-                        the CDN refusing the bots? Uses the network
+  --probe-bots          open the home page as a browser and as every bot with
+                        a documented User-Agent (indexgap/data/bots.json:
+                        OpenAI, Anthropic, Perplexity, Mistral, Meta,
+                        Googlebot, bingbot, Baiduspider) and compare the
+                        responses: a refusal to the bot alone is the bot-
+                        blocked-cdn finding. Uses the network
+  --probe-robots        read the site's robots.txt over the network and
+                        compare it with the build's robots.txt: what the CDN
+                        added (Cloudflare managed robots.txt, Content-Signal
+                        lines). Uses the network
   --verify-bots         check the bot addresses from --logs against published
                         ranges and DNS and drop spoofed ones. Uses the network
   --cite indexgap-cite.json
                         the output of `indexgap cite --send`: cited pages join
                         the funnel and the gaps by section
+  --market CN           market: CN — readiness checks for China and Baidu
+                        (resources unreachable from China, hreflang,
+                        Baiduspider in robots.txt, verification in Baidu,
+                        hosting from the --probe-bots headers). Can come from
+                        "markets" in indexgap.json
+  --send                with --market CN: send the Chinese pages to Baidu link
+                        push (key in BAIDU_PUSH_TOKEN); without the flag — a
+                        dry run
   --out OUT             where to write the HTML report; the machine-readable
                         data goes next to it with a .json extension. A name
                         ending in .json names the data, and the report goes
-                        next to it as .html
-  --lang {en,ru}        output language: en or ru. By default from
-                        INDEXGAP_LANG or the system locale, otherwise English</code></pre>
+                        next to it as .html</code></pre>
 <h2>The rest of the pipeline</h2>
-<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li><li><a href="cite.html">cite</a><span>Measure whether AI search cites and recommends you</span></li></ul>
-<p><a href="profiles.html">← profiles</a> · <a href="fetch.html">fetch →</a></p>
+<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="status.html">status</a><span>Where the project stands and what to run next</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="crawlers.html">crawlers</a><span>Bot visits from Cloudflare, Ahrefs or a log, by index</span></li><li><a href="markets.html">markets</a><span>Which search engines and consoles your markets need</span></li><li><a href="engines.html">engines</a><span>Which indexes are green, amber or red, and what to do today</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li><li><a href="analytics.html">analytics</a><span>Set up analytics for visits from AI assistants</span></li><li><a href="listings.html">listings</a><span>A short checklist of directories worth a listing</span></li><li><a href="domain-check.html">domain-check</a><span>Check a domain's past before you buy it</span></li><li><a href="entity.html">entity</a><span>Profiles of the brand off the site, checked against brand.json</span></li><li><a href="maps.html">maps</a><span>Which map listings the project's markets need, and the traffic they send</span></li><li><a href="cite.html">cite</a><span>Measure whether AI search cites and recommends you</span></li><li><a href="ctr-gap.html">ctr-gap</a><span>Snippets that get fewer clicks than the site's own curve</span></li><li><a href="integrations.html">integrations</a><span>Which external services are connected, and do the keys work</span></li><li><a href="timeline.html">timeline</a><span>Which content worked, against when it was published and edited</span></li><li><a href="indexnow.html">indexnow</a><span>IndexNow for one project or the whole portfolio</span></li><li><a href="bing.html">bing</a><span>Bing Webmaster API: export queries, pages and crawl errors; submit URLs</span></li><li><a href="skills.html">skills</a><span>Install the agent skills anywhere, without cloning the repository</span></li><li><a href="mcp.html">mcp</a><span>Serve the package as MCP tools over stdio</span></li></ul>
+<p><a href="profiles.html">← profiles</a> · <a href="crawlers.html">crawlers →</a></p>
 
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-03">2026-12-03</time>,
-  for indexgap 1.32.0.</p>
-  <p>indexgap 1.32.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-04">2026-12-04</time>,
+  for indexgap 2.0.0.</p>
+  <p>indexgap 2.0.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

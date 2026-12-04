@@ -22,7 +22,7 @@ import os
 import re
 import unicodedata
 from collections import Counter
-from .core import SourceError
+from .core import SourceError, lazy_re, read_json_object
 from .i18n import tr
 
 CONFIG_NAMES = ("indexgap.json", ".indexgap.json")
@@ -51,17 +51,18 @@ PROJECT_DEFAULTS = {
 }
 
 # Языки без пробелов между словами: объём считается в символах, а не в словах.
-SCRIPTLESS = {"zh", "ja", "th", "km", "lo", "my"}
+SCRIPTLESS = {"zh", "ja", "th", "km", "lo", "my", "bo", "dz"}
 
 # Письменности, где знак несёт примерно столько же, сколько слово, и пробелов
 # между словами нет: китайская, японская (кана и кандзи), корейская, тайская,
-# кхмерская, лаосская, бирманская.
-DENSE_SCRIPT = re.compile(
+# кхмерская, лаосская, бирманская, тибетская (слоги делит знак «་», а не
+# пробел: тибетская страница с английским меню считалась тонкой).
+DENSE_SCRIPT = lazy_re(
     "[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
-    "\uac00-\ud7af\u0e00-\u0e7f\u1780-\u17ff\u0e80-\u0eff\u1000-\u109f]")
+    "\uac00-\ud7af\u0e00-\u0e7f\u1780-\u17ff\u0e80-\u0eff\u1000-\u109f\u0f00-\u0fff]")
 
 # Письменности, где знак вдвое шире латинского: иероглифы, кана, хангыль.
-_WIDE_SCRIPT = re.compile(
+_WIDE_SCRIPT = lazy_re(
     "[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\uac00-\ud7af]")
 
 # Сколько символов такого языка примерно соответствует одному «слову»
@@ -77,12 +78,8 @@ _CONFIG_DEPTH = 6
 
 def _pages_of(path: str) -> str:
     """Каталог страниц, записанный в конфиге (`pages`), — абсолютным путём."""
-    try:
-        with open(path, "r", encoding="utf-8-sig") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return ""
-    if not isinstance(data, dict):
+    data = read_json_object(path)
+    if data is None:
         return ""
     pages = data.get("pages")
     if not isinstance(pages, str):
@@ -127,15 +124,9 @@ def load_config(root: str = ".", explicit: str = "") -> dict:
     config = dict(PROJECT_DEFAULTS)
     if not path:
         return config
-    try:
-        with open(path, "r", encoding="utf-8-sig") as fh:
-            user = json.load(fh)
-    except (OSError, json.JSONDecodeError) as exc:
-        # SourceError, а не SystemExit: её ловит и команда, и портфель. Битый
-        # конфиг одного проекта обрывал прогон всех остальных.
-        raise SourceError(tr("Не удалось прочитать {a0}: {a1}", a0=path, a1=exc))
-    if not isinstance(user, dict):
-        raise SourceError(tr("{a0}: ожидался объект верхнего уровня.", a0=path))
+    # SourceError, а не SystemExit: её ловит и команда, и портфель. Битый
+    # конфиг одного проекта обрывал прогон всех остальных.
+    user = read_json_object(path, strict=True)
     # Строка вместо списка (`"fact_units": "minutes"`) разбиралась по буквам:
     # единицами становились «m», «i», «n»…, и сверка фактов молча выключалась.
     for key in ("fact_units", "extra_fact_units", "vague_anchors"):
@@ -333,7 +324,7 @@ def resolve(root: str, pages: list = None, rows: list = None,
 # оставались по умолчанию, и в отчёте об этом не было ни слова.
 KNOWN_KEYS = ("profile", "site", "pages", "dataset", "home", "checks", "content", "aeo",
               "freshness", "ignore", "cite", "fact_units", "extra_fact_units",
-              "vague_anchors", "language")
+              "vague_anchors", "language", "markets", "env_file", "indexnow", "brand")
 
 # Пороги-доли в разделах; остальные пороги — счёт (не меньше 1). У каждой
 # пары: можно ли ноль.

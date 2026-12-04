@@ -21,7 +21,7 @@ description: >
 2. Покажи человеку, что `init` угадал: каталог страниц, адрес сайта, профиль, датасет. Попроси подтвердить.
 3. Каталог страниц — тот, что на сайте отдаётся как `/`; от него считаются адреса в sitemap и IndexNow.
 4. Ключ IndexNow свой у каждого домена: `indexgap init --key` выдаёт новый, чужой даёт 403.
-5. Нет команды `indexgap`: `pipx install indexgap`; из исходников — `pipx install -e <путь>` или `PYTHONPATH=<путь> python3 -m indexgap`.
+5. Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv) или поставь один раз — `pipx install indexgap`; из исходников — `PYTHONPATH=<путь> python3 -m indexgap`.
 
 ## Порядок
 
@@ -184,3 +184,23 @@ indexgap doctor ./out --site https://example.com \
 просто мало времени с публикации. И покажи, где смотреть самому — Search
 Console и Вебмастер. Если отчёт говорит одно, а Search Console другое, прав
 Search Console.
+
+## Если есть коннекторы
+
+IndexGap сам не ставит и не вызывает MCP-серверы: ты берёшь данные через
+коннектор, сохраняешь файлом (CSV или JSON — поля как в ответе) и передаёшь
+команде. Какой коннектор для какого шага и что сверено: `indexgap integrations
+--connectors`. Ничего не скрейпь вместо выгрузки: нет выгрузки — так и скажи.
+Неофициальный сервер получает ключ человека — без ревью его кода не предлагай.
+
+* **Ahrefs** — `gsc-pages`, `gsc-keywords` (JSON или CSV) → `indexgap ctr-gap`;
+  `site-explorer-top-pages` → `doctor --indexed ahrefs=top-pages.json` (это индекс
+  Ahrefs, не Google).
+* **Ahrefs или DataForSEO** — выдача с AI Overview: `site-explorer-organic-keywords`
+  (поле `serp_features`) или ответ SERP API Google Organic DataForSEO →
+  `indexgap ctr-gap … --serp serp.json`.
+* **Bing** — `indexgap bing pull` (свой код пакета, ключ `BING_WEBMASTER_API_KEY`),
+  а не неофициальный MCP; `bing-pages.csv` → `doctor --indexed bing=bing-pages.csv`.
+* **Трекер позиций** (Topvisor, Semrush, SE Ranking, SISTRIX, Serpstat…) — позиции
+  без показов в `ctr-gap` не идут: ему нужны показы из Search Console или Ahrefs
+  `gsc-*`.

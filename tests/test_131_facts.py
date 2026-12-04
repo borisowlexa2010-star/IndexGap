@@ -1,20 +1,19 @@
 # -*- coding: utf-8 -*-
 """1.31: --facts — цены и проценты из ответов против сайта."""
 
-import io
 import json
 import os
 import shutil
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
+from helpers import run_both as run
 
-from indexgap import aeo_facts, aeo_score, cli, prompts
+from indexgap import aeo_facts, aeo_score, prompts
 
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixture", "131")
 BRAND = prompts.load_brand(os.path.join(FIX, "brand.json"))
@@ -26,13 +25,6 @@ def scored(pid, text):
     raw = [{"engine": "chatgpt", "id": pid, "prompt": "", "sample": 1, "collected_via": "app_paste",
             "text": text, "urls": [], "domains": [], "source": "", "note": ""}]
     return aeo_score.score(raw, PROMPTS, BRAND)
-
-
-def run(argv):
-    out = io.StringIO()
-    with mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", out):
-        code = cli.main(argv)
-    return code, out.getvalue()
 
 
 class TestFacts(unittest.TestCase):

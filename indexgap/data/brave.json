@@ -1,0 +1,11 @@
+{
+  "source": "Brave Search API: web search endpoint, X-Subscription-Token header, count up to 20, offset up to 9; pricing $5 per 1,000 requests with $5 of free credits a month (api-dashboard.search.brave.com, checked for indexgap 1.33)",
+  "date": "2026-12",
+  "endpoint": "https://api.search.brave.com/res/v1/web/search",
+  "auth_header": "X-Subscription-Token",
+  "price_usd_per_1000": 5,
+  "monthly_credit_usd": 5,
+  "max_count": 20,
+  "max_offset": 9,
+  "note": "Claude uses Brave as a search subprocessor, but since 05.2026 Anthropic lists a second search subprocessor and Claude does not search in every answer: a Brave position is a search position, not a Claude citation."
+}

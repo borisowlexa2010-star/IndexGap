@@ -25,18 +25,13 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write
 from indexgap import checks, cli, install, profiles, settings
 from indexgap.core import SourceError
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEMO = os.path.join(ROOT, "examples", "demo-site")
 SITE = "https://demo.example"
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 def write_json(path, data):

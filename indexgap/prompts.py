@@ -41,7 +41,7 @@ import json
 import os
 import re
 
-from .core import SourceError
+from .core import SourceError, bare_host
 from .i18n import N_, tr
 
 TYPES = ("best", "alternatives", "vs", "price", "how", "problem")
@@ -79,6 +79,24 @@ ENGINES = {
     "ernie": ("ERNIE / Wenxiaoyan (Baidu)", N_("китайское приложение")),
     "glm": ("ChatGLM / Zhipu Qingyan", N_("китайское приложение")),
     "alice": ("Alice AI (Yandex)", N_("для русскоязычных рынков")),
+    # ГигаЧат через API почти не ставит ссылок на источники: замер ссылок
+    # возможен только по ответам из приложения.
+    "gigachat": ("GigaChat (Sber)", N_("для русскоязычных рынков; только приложение: "
+                                       "API почти не ставит источники")),
+    "quark": ("Quark (Alibaba)", N_("китайское приложение")),
+    # Ссылки Reddit Answers ведут на ветки самого Reddit: свой сайт в них
+    # почти не встречается, меряются упоминание бренда и ссылки в ветках.
+    "reddit": ("Reddit Answers", N_("ссылки ведут на ветки Reddit: меряется упоминание "
+                                    "бренда и ссылки внутри веток")),
+    # Ассистенты ИИ-браузеров (data/ai_browsers.json): публичного API с
+    # источниками у них нет, ответы собираются руками.
+    "comet": ("Perplexity Comet", N_("ассистент ИИ-браузера; API Sonar — тот же индекс, "
+                                     "но не сам Comet")),
+    "neon": ("Opera Neon", N_("ассистент ИИ-браузера")),
+    "dia": ("Dia (The Browser Company)", N_("ассистент ИИ-браузера")),
+    "leo": ("Brave Leo", N_("ассистент ИИ-браузера; индекс Brave Search")),
+    "genspark": ("Genspark", N_("ассистент ИИ-браузера")),
+    "fellou": ("Fellou", N_("ассистент ИИ-браузера")),
 }
 ENGINE_ALIASES = {
     "tongyi": "qwen", "tongyiqianwen": "qwen", "qianwen": "qwen",
@@ -87,6 +105,13 @@ ENGINE_ALIASES = {
     "yandex": "alice", "alisa": "alice", "aliceai": "alice", "googleaimode": "aimode",
     "aio": "aioverview", "aioverviews": "aioverview", "googleaioverview": "aioverview",
     "bing": "copilot", "microsoftcopilot": "copilot",
+    "giga": "gigachat", "gigachatsber": "gigachat", "sber": "gigachat", "sbergigachat": "gigachat",
+    "kuake": "quark", "quarkai": "quark", "alibabaquark": "quark",
+    "redditanswers": "reddit", "redditanswer": "reddit",
+    "perplexitycomet": "comet", "operaneon": "neon", "diabrowser": "dia", "braveleo": "leo",
+    "gensparkbrowser": "genspark", "gensparkai": "genspark",
+    "edgecopilot": "copilot", "copilotmode": "copilot", "browsewithcopilot": "copilot",
+    "geminiinchrome": "gemini", "chromegemini": "gemini",
 }
 
 
@@ -101,13 +126,8 @@ def engine_key(folder: str) -> str:
 
 # ── бренд ────────────────────────────────────────────────────────────────────
 
-def host(value: str) -> str:
-    """Голый хост: `https://www.x.io/` и `X.io` — это `x.io`."""
-    value = (value or "").strip().lower()
-    value = re.sub(r"^[a-z][a-z0-9+.-]*://", "", value)
-    value = value.lstrip("/").split("/")[0].split("?")[0].split("#")[0]
-    value = value.split("@")[-1].split(":")[0].rstrip(".")
-    return value[4:] if value.startswith("www.") else value
+# Голый хост: `https://www.x.io/` и `X.io` — это `x.io` (см. core.bare_host).
+host = bare_host
 
 
 def owned(hostname: str, domain: str) -> bool:
@@ -407,10 +427,21 @@ def pack(prompts: dict, engines=DEFAULT_ENGINES) -> str:
         lines.append(f"- `{key}` — {title}" + (f" ({tr(note)})" if note else ""))
     lines += [
         "",
-        tr("Китайские приложения (DeepSeek, Qwen, Kimi, Doubao, Yuanbao, ERNIE, GLM) лучше "
+        tr("Китайские приложения (DeepSeek, Qwen, Quark, Kimi, Doubao, Yuanbao, ERNIE, GLM) лучше "
            "всего отвечают на вопросы по-китайски — для китайского рынка пиши вопросы "
            "по-китайски. Для входа там может понадобиться китайский номер телефона."),
         tr("Alice AI (Яндекс) — для русскоязычных рынков: спрашивай по-русски."),
+        tr("ГигаЧат (Сбер) — тоже для русскоязычных рынков. Собирай ответы только в приложении: "
+           "через API ГигаЧат почти не ставит ссылок на источники, и замер ссылок по нему "
+           "ничего не покажет."),
+        tr("Quark (Alibaba) — китайское приложение с ИИ-поиском: как и остальные китайские, "
+           "спрашивай по-китайски."),
+        tr("Reddit Answers отвечает по веткам самого Reddit, и ссылки ведут на них, а не на "
+           "сайты. По нему меряется, называют ли бренд в ответе, и ссылки на ветки, где о вас "
+           "говорят: открой процитированные ветки и посмотри, есть ли там вы и конкуренты."),
+        tr("Ассистенты ИИ-браузеров (Comet, Neon, Dia, Leo, Genspark, Fellou) спрашивай в новой "
+           "пустой вкладке: с открытой страницей ассистент отвечает по ней, а не ищет. Copilot "
+           "в Edge клади в `copilot`, Gemini в Chrome — в `gemini`."),
         "",
     ]
     if repeat:

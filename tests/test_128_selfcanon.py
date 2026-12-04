@@ -21,6 +21,7 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write_in as write
 from indexgap import cli, core
 
 SITE = "https://demo.example"
@@ -37,13 +38,6 @@ def doc(title, links=(), canonical=None, head=""):
             'для проверки, достаточно длинное, чтобы не быть коротким.">%s</head>'
             '<body><nav>%s</nav><main><h1>%s</h1><p>%s</p></main></body></html>'
             % (title, title, head, nav, title, WORDS))
-
-
-def write(folder, rel, text):
-    path = os.path.join(folder, rel)
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 class Base(unittest.TestCase):

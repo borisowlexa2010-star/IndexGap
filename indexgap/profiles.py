@@ -143,6 +143,215 @@ PROFILES = {
             N_("Здесь окупается AEO-часть: прямой ответ в первом абзаце, вопросные подзаголовки, валидная разметка, открытые ИИ-краулеры."),
         ],
     },
+    # ── типы бизнеса ─────────────────────────────────────────────────────────
+    # Профили ниже — не только пороги, но и `page_types`: какие страницы
+    # сайт такого бизнеса обычно держит (`warning` — без неё не ответить на
+    # главный запрос бизнеса, `info` — обычно есть). `check --profile saas`
+    # раскладывает страницы по типам и называет недостающие (`pagetype-missing`).
+    # Пороги взяты от `product` (десятки страниц, не тысячи) и от `catalog`
+    # (магазин, площадка, издание — сотни и тысячи страниц).
+    "saas": {
+        "title": N_("B2B SaaS"),
+        "about": N_("Продукт по подписке: возможности, цены, интеграции, сценарии и отрасли, сравнения с конкурентами, документация, история изменений, блог. Богаче профиля product: кроме порогов, проверяет, есть ли страницы, на которые приходит спрос."),
+        "checks": {
+            "thin_words": 300,
+            "near_duplicate": 0.85,
+            "similar": 0.70,
+            "max_click_depth": 3,
+            "boilerplate_min_pages": 12,
+        },
+        "content": {
+            "template_share": 0.90,
+            "min_pages_for_seams": 10,
+        },
+        "aeo": {
+            "answer_min": 60,
+            "answer_max": 280,
+            "question_share": 0.35,
+        },
+        "expects_dataset": False,
+        "page_types": {
+            "pricing": "warning", "docs": "warning", "feature": "info",
+            "integrations": "info", "usecase": "info", "comparison": "info",
+            "casestudy": "info", "trust": "info", "changelog": "info",
+            "article": "info", "about": "info", "contact": "info", "legal": "info",
+        },
+        "notes": [
+            N_("Спрос SaaS приходит на цены, сравнения («X vs Y», «альтернативы X»), интеграции и сценарии «X для Y» — у каждого запроса должна быть своя страница."),
+            N_("Отзывы на G2, Capterra и Trustpilot — вне сайта: `indexgap listings` и `indexgap entity`."),
+        ],
+    },
+    "ecommerce": {
+        "title": N_("Интернет-магазин"),
+        "about": N_("Карточки товаров, категории, условия доставки и возврата. Главное — машиночитаемая цена и наличие на карточке: их читают сниппет и бесплатные карточки товаров Google."),
+        "checks": {
+            "thin_words": 120,
+            "near_duplicate": 0.88,
+            "similar": 0.70,
+            "max_click_depth": 4,
+        },
+        "content": {
+            "template_share": 0.90,
+        },
+        "aeo": {},
+        "expects_dataset": False,
+        "page_types": {
+            "product": "warning", "category": "warning", "policy": "warning",
+            "contact": "warning", "legal": "info", "about": "info", "faq": "info",
+            "reviews": "info", "article": "info",
+        },
+        "notes": [
+            N_("Карточка товара без Product и Offer (цена, валюта, наличие) — находка `product-markup-missing`; фид Merchant Center её заменяет для Shopping, но не для сниппета."),
+            N_("Карточки одной модели в разных цветах законно похожи: порог дублей выше, чем у каталога."),
+        ],
+    },
+    "local": {
+        "title": N_("Местные услуги"),
+        "about": N_("Мастерская, клиника, салон, юрист в своём городе. Спрос приходит с карт и по запросам «услуга + город»: нужны страницы услуг, адрес, телефон и разметка LocalBusiness."),
+        "checks": {
+            "thin_words": 200,
+            "near_duplicate": 0.85,
+            "similar": 0.70,
+            "max_click_depth": 3,
+            "boilerplate_min_pages": 12,
+        },
+        "content": {
+            "template_share": 0.90,
+            "min_pages_for_seams": 10,
+        },
+        "aeo": {},
+        "expects_dataset": False,
+        "page_types": {
+            "service": "warning", "contact": "warning", "location": "info",
+            "about": "info", "reviews": "info", "pricing": "info", "faq": "info",
+            "legal": "info",
+        },
+        "notes": [
+            N_("Карточки на картах проверяет `indexgap maps`; здесь — сам сайт: LocalBusiness с названием и адресом (`localbusiness-missing`) и страницы услуг."),
+            N_("Страницы «услуга в районе X», различающиеся только названием района, — те же городские клоны: их ловят проверки дублей."),
+        ],
+    },
+    "media": {
+        "title": N_("Издание или блог"),
+        "about": N_("Статьи и новости. Трафик приходит из поиска, Google Discover и новостных блоков: нужны даты, авторы, страница о редакции и разрешение на крупные картинки."),
+        "checks": {
+            "thin_words": 250,
+            "near_duplicate": 0.85,
+            "similar": 0.65,
+            "max_click_depth": 4,
+        },
+        "content": {
+            "template_share": 0.90,
+        },
+        "aeo": {},
+        "expects_dataset": False,
+        "page_types": {
+            "article": "warning", "about": "warning", "contact": "info",
+            "author": "info", "editorial": "info", "legal": "info",
+        },
+        "notes": [
+            N_("Даты и авторы статей проверяют `no-date` и `no-author`; для Discover — `discover-image-preview` (max-image-preview:large)."),
+            N_("Политика Google News просит у изданий понятные даты, подписи и сведения об авторах и издателе: страницы о редакции и авторов — не формальность."),
+        ],
+    },
+    "marketplace": {
+        "title": N_("Маркетплейс или доска объявлений"),
+        "about": N_("Объявления и карточки продавцов, категории, правила площадки. Страниц много и они похожи по природе; спрос приходит на категории и на сами объявления."),
+        "checks": {
+            "thin_words": 100,
+            "near_duplicate": 0.90,
+            "similar": 0.75,
+            "max_click_depth": 4,
+            "unique_share_min": 0.12,
+        },
+        "content": {
+            "template_share": 0.95,
+        },
+        "aeo": {},
+        "expects_dataset": False,
+        "page_types": {
+            "category": "warning", "product": "warning", "legal": "warning",
+            "docs": "info", "pricing": "info", "trust": "info", "about": "info",
+            "contact": "info", "faq": "info",
+        },
+        "notes": [
+            N_("Объявление-товар проверяется как карточка магазина: Product и Offer с ценой и валютой."),
+            N_("Закрытое или проданное объявление, оставшееся в индексе, — та же беда, что прошедшее событие: проверь его noindex или 410."),
+        ],
+    },
+    "app": {
+        "title": N_("Сайт мобильного приложения"),
+        "about": N_("Сайт, который ведёт в App Store и Google Play. Главное — ссылки на магазины, Smart App Banner для Safari, поддержка и политика конфиденциальности, которую требуют магазины."),
+        "checks": {
+            "thin_words": 150,
+            "near_duplicate": 0.85,
+            "similar": 0.70,
+            "max_click_depth": 3,
+            "boilerplate_min_pages": 12,
+        },
+        "content": {
+            "template_share": 0.90,
+            "min_pages_for_seams": 10,
+        },
+        "aeo": {},
+        "expects_dataset": False,
+        "page_types": {
+            "download": "warning", "legal": "warning", "docs": "info", "feature": "info",
+            "pricing": "info", "contact": "info", "changelog": "info", "article": "info",
+        },
+        "notes": [
+            N_("Поиск внутри App Store и Google Play (ASO) пакет не проверяет: это кабинеты магазинов. Здесь — то, что связывает сайт с приложением."),
+        ],
+    },
+    "devtools": {
+        "title": N_("Инструменты разработчика и API"),
+        "about": N_("API, SDK, библиотека или CLI. Спрос приходит в документацию и справочник API: «how to …», сообщения об ошибках, сравнения с аналогами."),
+        "checks": {
+            "thin_words": 150,
+            "near_duplicate": 0.88,
+            "similar": 0.72,
+            "max_click_depth": 4,
+        },
+        "content": {
+            "template_share": 0.90,
+        },
+        "aeo": {
+            "answer_min": 40,
+        },
+        "expects_dataset": False,
+        "page_types": {
+            "docs": "warning", "api": "warning", "pricing": "info", "changelog": "info",
+            "integrations": "info", "comparison": "info", "article": "info",
+            "trust": "info", "legal": "info",
+        },
+        "notes": [
+            N_("Документация на поддомене (docs.…, developers.…) засчитывается по ссылке на неё: проверь тот поддомен отдельным прогоном."),
+            N_("Справочные страницы API короче статей и похожи друг на друга по природе: пороги ниже и мягче."),
+        ],
+    },
+    "ymyl": {
+        "title": N_("Финансы, здоровье, право (YMYL)"),
+        "about": N_("Темы, где ошибка стоит денег или здоровья. Нужны авторы с квалификацией, страница о редакции и о проверке материалов, контакты; даты и авторы — на каждой статье."),
+        "checks": {
+            "thin_words": 300,
+            "near_duplicate": 0.80,
+            "similar": 0.60,
+            "max_click_depth": 3,
+        },
+        "content": {
+            "template_share": 0.85,
+        },
+        "aeo": {},
+        "expects_dataset": False,
+        "page_types": {
+            "about": "warning", "author": "warning", "contact": "warning",
+            "editorial": "info", "legal": "info", "article": "info",
+        },
+        "notes": [
+            N_("Если страницы порождаются датасетом (ставки, тарифы, дозировки), передай --dataset: сверка чисел здесь важнее, чем где-либо."),
+            N_("Даты и авторы проверяют `no-date` и `no-author`; здесь их отсутствие весит больше, чем в любом другом профиле."),
+        ],
+    },
 }
 
 DEFAULT_PROFILE = "catalog"
@@ -157,7 +366,8 @@ def get(name: str) -> dict:
         raise SourceError(
             tr("Профиль «{a0}» неизвестен. Доступны: ", a0=name)
             + ", ".join(sorted(PROFILES))
-            + tr("\n    Что они значат — в README, раздел «Профили»."))
+            + tr("\n    Что они значат — `indexgap profiles` и раздел «Профили типов контента» в "
+               "руководстве (docs/guide.html)."))
     return PROFILES[key]
 
 
@@ -207,6 +417,7 @@ def apply(config: dict, name: str) -> dict:
     out["_expects_dataset"] = profile.get("expects_dataset", True)
     out["_skip_facts"] = profile.get("skip_facts", False)
     out["_checks_freshness"] = profile.get("checks_freshness", False)
+    out["_page_types"] = dict(profile.get("page_types") or {})
     return out
 
 

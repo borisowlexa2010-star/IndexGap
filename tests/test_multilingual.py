@@ -163,8 +163,11 @@ class TestHreflang(Fixture):
         self.assertTrue(hreflang.check_tag("zzz"))
 
     def test_valid_codes_pass(self):
-        for code in ("en", "pt-BR", "zh-Hant-TW", "x-default", "es-419"):
+        for code in ("en", "pt-BR", "zh-Hant-TW", "x-default"):
             self.assertEqual(hreflang.check_tag(code), "", code)
+        # С 1.33: Google пишет, что `es-419` и другие коды вне стандартов не
+        # поддерживаются (документация о локализованных версиях).
+        self.assertTrue(hreflang.check_tag("es-419"))
 
     def test_canonical_to_another_language_kills_the_cluster(self):
         files = {}

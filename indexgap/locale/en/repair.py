@@ -50,6 +50,10 @@ MESSAGES = {
         "Find where the empty value comes from: a dataset row missing the field, a typo in a template variable, or a field the generator does not fill. Fix the data or the template and rebuild — editing the built page is useless, the next build brings the seam back.",
     "Перегенерируй или перепиши этот текст. В конвейере отбрасывай ответы модели с отказом или вступлением до того, как они попадут в шаблон.":
         "Regenerate or rewrite this text. In the pipeline, drop model replies that refuse or open with a preamble before they reach the template.",
+    "Перепечатай слово в одной раскладке. Если такие слова приходят из данных, проверяй колонки на смесь алфавитов до генерации.":
+        "Retype the word in one keyboard layout. If such words come from the data, check the columns for mixed alphabets before generating.",
+    "Преобразуй Markdown в HTML до публикации или убери разметку из текста. В конвейере прогоняй ответы модели через рендер Markdown, а не вставляй их в шаблон как есть.":
+        "Convert the Markdown to HTML before publishing, or remove the markup from the text. In the pipeline, render a model's reply as Markdown instead of pasting it into the template as is.",
     "Найди шаг конвейера, где UTF-8 читается как Latin-1 или cp1252 (обычно импорт CSV или ответ API), и укажи кодировку явно. Пересобери страницы.":
         "Find the pipeline step where UTF-8 is read as Latin-1 or cp1252 (usually a CSV import or an API response) and set the encoding explicitly. Rebuild the pages.",
     "Найди правило Disallow, которое закрывает этот раздел, и реши: если раздел должен быть в поиске — убери правило; если нет — убери страницы из sitemap и поставь на них noindex (его поисковик увидит, только если обход разрешён).":
@@ -348,4 +352,46 @@ MESSAGES = {
         "Serve prices as text in the server HTML: amount, currency and billing period for every plan. The monthly/yearly toggle and the calculator can stay in a script, but at least one price per plan has to be in the markup, not in an image and not in JSON for a script.",
     "Бери lastmod из даты правки страницы — коммита файла, поля `updated` во фронтматтере или хэша текста (`indexgap sitemap` делает так), а не из времени сборки. Не знаешь дату честно — лучше не ставь lastmod вовсе.":
         "Take lastmod from the date the page was edited (the file's commit, an `updated` front-matter field, or a text hash, which is what `indexgap sitemap` does), not from the build time. If you cannot know the date honestly, leave lastmod out.",
+    'Поставь в строке Content-Signal `search=yes`. Если запрет задуман для ИИ, оставь `ai-train=no` (обучение) или `ai-input=no` (ответы ИИ). Если строку дописывает Cloudflare, это настройка Security → Settings → AI Crawler and Agent access policies, а не файл проекта.':
+        'Set `search=yes` in the Content-Signal line. If the opt-out is meant for AI, keep `ai-train=no` (training) or `ai-input=no` (AI answers). If Cloudflare adds the line, it is the Security → Settings → AI Crawler and Agent access policies setting, not a project file.',
+    'Реши сознательно, нужны ли ответы ИИ: если нужны — убери `ai-input=no` из строки Content-Signal (для запрета обучения достаточно `ai-train=no`). Если строку дописывает Cloudflare, это настройка Security → Settings → AI Crawler and Agent access policies.':
+        'Decide deliberately whether you want AI answers: if you do, remove `ai-input=no` from the Content-Signal line (`ai-train=no` is enough to opt out of training). If Cloudflare adds the line, it is the Security → Settings → AI Crawler and Agent access policies setting.',
+    "Открой справку Google об AI Overviews и AI Mode и проверь, есть ли там этот язык. Нет — ИИ-ответов Google на нём не будет, и силы лучше вложить в обычную выдачу и в поисковики, где этот язык обслуживается. Есть — добавь находку в `ignore`.":
+        "Open Google's help pages on AI Overviews and AI Mode and check whether the language "
+        "is listed. If it is not, there are no Google AI answers in it, and the effort is "
+        "better spent on regular results and on search engines that serve the language. If "
+        "it is, add the finding to `ignore`.",
+    # ── что делать: сравнение двух сборок (`indexgap diff`) ────────────────────
+    "Верни страницу в сборку или поставь 301 с её адреса на ближайшую по смыслу страницу. Редирект на главную не годится: поисковик считает его тем же 404.":
+        "Put the page back into the build, or add a 301 from its address to the closest "
+        "page by meaning. A redirect to the home page will not do: search engines treat it "
+        "as the same 404.",
+    "Открой цель редиректа и убедись, что она есть в новой сборке и отвечает на тот же запрос, что и старая страница.":
+        "Open the redirect target and make sure it exists in the new build and answers the "
+        "same query as the old page.",
+    "Найди, что закрыло страницу: noindex, canonical на другую страницу, черновик или правило перезаписи. Если закрывать не собирались — верни как было до выкладки; если это шаблон — поправь шаблон.":
+        "Find what closed the page: noindex, a canonical to another page, a draft flag or a "
+        "rewrite rule. If closing it was not intended, revert it before the release; if the "
+        "template did it, fix the template.",
+    "Убери nosnippet (или data-nosnippet с основного текста), если запрет не нужен по закону или договору: без сниппета страницу не процитирует ни выдача, ни ИИ-ответ.":
+        "Remove nosnippet (or data-nosnippet from the main text) unless the ban is required "
+        "by law or contract: without a snippet neither the results page nor an AI answer can "
+        "quote the page.",
+    "Сравни старую и новую страницу. Если текст пропал из-за пустой строки датасета или сломанного шаблона — почини генерацию и пересобери; если сократили намеренно — проверь, что ответ на запрос остался.":
+        "Compare the old and the new page. If the text is gone because of an empty dataset "
+        "row or a broken template, fix the generation and rebuild; if it was cut on purpose, "
+        "check that the answer to the query is still there.",
+    "Проверь на двух-трёх страницах шаблона, что новые title, H1, description или форма адреса — намеренные. Если адреса поменялись, поставь 301 со старых адресов на новые.":
+        "Check on two or three pages of the template that the new title, H1, description or "
+        "URL form is intended. If the addresses changed, add 301s from the old addresses to "
+        "the new ones.",
+    "Почини находку так же, как в `indexgap check`: открой её код в наряде `indexgap repair` — новая сборка не должна приносить новых проблем.":
+        "Fix the finding as you would in `indexgap check`: look its code up in the "
+        "`indexgap repair` brief — a new build should not bring new problems.",
+    "Убедись, что страницу открыли намеренно и она готова к индексу: не черновик, не дубль, есть в sitemap.":
+        "Make sure the page was opened on purpose and is ready for the index: not a draft, "
+        "not a duplicate, listed in the sitemap.",
+    "Проверь новые шаблоны адресов: страницы есть в sitemap, на них ведут ссылки с хабов, и они не дублируют уже опубликованные.":
+        "Check the new URL templates: the pages are in the sitemap, hubs link to them, and "
+        "they do not duplicate pages already published.",
 }

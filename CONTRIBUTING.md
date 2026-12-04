@@ -64,6 +64,27 @@ docs, issues and release notes: write "a live multilingual catalogue", use
 `tests/test_no_private_names.py` fails if a known project name slips in; it
 stores only SHA-256 hashes, so it does not publish the names itself.
 
+## Maintenance: vendor watch
+
+Crawler lists, endpoints, prices and robots.txt rules in this package are
+copied from vendors' pages, and those pages change without notice. The weekly
+maintenance run checks them:
+
+```bash
+python3 tools/vendor_watch.py --fetch            # what changed since the snapshot
+python3 tools/data_freshness.py                  # indexgap/data older than 90 days
+python3 tools/vendor_watch.py --fetch --update   # after the changes are handled
+```
+
+The watched pages and the files each one `affects` are in
+`tools/vendor_watch.json`; the snapshot is `tools/vendor_watch_state.json`.
+A changed hash is a reason to read the official page, not a fact: change a
+crawler, a number or a `date` in `indexgap/data/` only after reading it, and
+add the test the change needs. Pages listed as unreachable (403, timeout,
+anti-bot page) were not checked — run again from a network that reaches them
+instead of updating anything. Commit the refreshed snapshot together with the
+library change it led to.
+
 ## Style
 
 Russian docstrings and comments, matching the existing files — they explain

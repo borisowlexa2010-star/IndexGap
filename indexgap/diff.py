@@ -21,7 +21,7 @@ from collections import Counter, defaultdict, namedtuple
 from urllib.parse import unquote, urljoin, urlsplit
 
 from .checks import _url_pattern, redirect_chain, redirect_target
-from .core import read_text, unserved_form, url_key
+from .core import read_text, strip_www, unserved_form, url_key
 from .i18n import tr
 from .publish import indexable, is_draft
 
@@ -171,8 +171,7 @@ def _host_match(value: str, host: str):
         return None
     if a == b:
         return True
-    strip = lambda h: h[4:] if h.startswith("www.") else h    # noqa: E731
-    return None if strip(a) == strip(b) else False
+    return None if strip_www(a) == strip_www(b) else False
 
 
 def _source_host(source: str, host: str):

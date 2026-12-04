@@ -11,6 +11,10 @@ description: >
 
 # Что чинить, чтобы ИИ рекомендовал бренд
 
+Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv)
+или поставь один раз — `pipx install indexgap`. Из исходников —
+`PYTHONPATH=<путь> python3 -m indexgap …`.
+
 Вход — результат `indexgap cite` с заполненными `recommended` и `loss`
 (скилл `indexgap-cite`, шаг 5) и, если есть, `targets.csv` и находки
 `ai-fact-wrong`. Без заполненных меток не начинай: план без причин проигрыша —

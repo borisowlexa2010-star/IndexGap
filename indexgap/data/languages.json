@@ -1,0 +1,1138 @@
+{
+ "source": "Stopword lists written for IndexGap from the most frequent function words of each language (no copyrighted corpus); script ranges per the Unicode Standard; codes per ISO 639-1 where one exists, ISO 639-3 otherwise.",
+ "date": "2026-12-04",
+ "note": "A language with stopwords is named by them; a language whose script no other listed language uses is named by its script. Languages in 'ambiguous_scripts' share a script the package cannot split and are never named, only accepted when declared.",
+ "aliases": {
+  "no": "nb",
+  "fil": "tl",
+  "iw": "he",
+  "in": "id",
+  "ji": "yi",
+  "jw": "jv",
+  "mo": "ro",
+  "sh": "sr",
+  "tw": "ak",
+  "kmr": "ku",
+  "prs": "fa",
+  "zsm": "ms",
+  "cmn": "zh",
+  "nob": "nb",
+  "nno": "nn"
+ },
+ "same_written": [
+  [
+   "hr",
+   "bs",
+   "sr"
+  ],
+  [
+   "zh",
+   "yue"
+  ],
+  [
+   "nb",
+   "nn"
+  ],
+  [
+   "fa",
+   "tg"
+  ],
+  [
+   "st",
+   "nso",
+   "tn"
+  ],
+  [
+   "zu",
+   "xh"
+  ],
+  [
+   "tt",
+   "ba"
+  ]
+ ],
+ "close": [
+  [
+   "id",
+   "ms"
+  ],
+  [
+   "ru",
+   "uk"
+  ],
+  [
+   "ru",
+   "be"
+  ],
+  [
+   "uk",
+   "be"
+  ],
+  [
+   "da",
+   "sv"
+  ],
+  [
+   "da",
+   "nb"
+  ],
+  [
+   "nb",
+   "sv"
+  ],
+  [
+   "es",
+   "pt"
+  ],
+  [
+   "cs",
+   "pl"
+  ],
+  [
+   "cs",
+   "sk"
+  ],
+  [
+   "bg",
+   "mk"
+  ],
+  [
+   "tr",
+   "az"
+  ],
+  [
+   "uz",
+   "tk"
+  ],
+  [
+   "kk",
+   "ky"
+  ],
+  [
+   "es",
+   "gl"
+  ],
+  [
+   "pt",
+   "gl"
+  ],
+  [
+   "es",
+   "ast"
+  ],
+  [
+   "ca",
+   "oc"
+  ],
+  [
+   "fi",
+   "et"
+  ],
+  [
+   "is",
+   "fo"
+  ],
+  [
+   "ga",
+   "gd"
+  ],
+  [
+   "nl",
+   "af"
+  ],
+  [
+   "nl",
+   "fy"
+  ],
+  [
+   "tl",
+   "ceb"
+  ],
+  [
+   "jv",
+   "su"
+  ],
+  [
+   "hi",
+   "mr"
+  ],
+  [
+   "hi",
+   "ne"
+  ],
+  [
+   "bn",
+   "as"
+  ],
+  [
+   "he",
+   "yi"
+  ],
+  [
+   "am",
+   "ti"
+  ],
+  [
+   "ar",
+   "fa"
+  ],
+  [
+   "fa",
+   "ur"
+  ],
+  [
+   "ur",
+   "sd"
+  ],
+  [
+   "ps",
+   "fa"
+  ]
+ ],
+ "distinct": {
+  "id": "paspor tim periksa kantor bisa karena saja agar silakan setelah selama hari uang mobil anda harus kartu formulir rincian dukungan pembayaran sekarang tetapi bagaimana",
+  "ms": "pasport pasukan semak pejabat boleh kerana sahaja supaya sila selepas semasa wang kereta perlu kad borang butiran sokongan bayaran sekarang tetapi bagaimana ialah",
+  "da": "af hvad meget noget efter bliver blev nu mig dig sig jer hjælp venligst spørgsmål dage uger",
+  "nb": "av hva mye noe etter blir ble nå meg deg seg dere hjelp vennligst spørsmål dager uker"
+ },
+ "distinct_pairs": [
+  [
+   "id",
+   "ms"
+  ],
+  [
+   "da",
+   "nb"
+  ]
+ ],
+ "ambiguous_scripts": {
+  "tibetan": [
+   "bo",
+   "dz"
+  ],
+  "syllabics": [
+   "iu",
+   "cr"
+  ],
+  "tifinagh": [
+   "zgh"
+  ]
+ },
+ "zh_simplified": "们这为说时会对发经还进过国学关问实开头动现个来长东车门见电话让认应该没从书买卖读写语给觉亲场华业产务网页规条际质级线费价",
+ "zh_traditional": "們這為說時會對發經還進過國學關問實開頭動現個來長東車門見電話讓認應該沒從書買賣讀寫語給覺親場華業產務網頁規條際質級線費價",
+ "yue_marks": "嘅咗唔冇嘢佢喺哋啲嚟乜咁噉㗎嗰睇",
+ "languages": {
+  "en": {
+   "name": "English",
+   "script": "latin",
+   "also": [],
+   "stopwords": "the of and to in is that for it with as was on are be this by not or have from at an but they which you your will can all their has more if about would there what when been its also who into than"
+  },
+  "de": {
+   "name": "German",
+   "script": "latin",
+   "also": [],
+   "stopwords": "der die und in den von zu das mit sich des auf für ist im dem nicht ein eine als auch es an werden aus er hat dass sie nach wird bei einer um am sind noch wie einem über so zum kann oder"
+  },
+  "fr": {
+   "name": "French",
+   "script": "latin",
+   "also": [],
+   "stopwords": "le la les de des et en du un une est pour que qui dans ne pas sur au par plus avec ce il se sont vous ou elle aux nous mais leur cette être été sa son"
+  },
+  "es": {
+   "name": "Spanish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "el la de que y en los las del se por un una para con no es al lo como más pero sus su le ya o este fue ha sí porque esta son entre cuando muy sin sobre"
+  },
+  "it": {
+   "name": "Italian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "il di che la e per un in è non una sono del con le si da al lo della gli dei anche più ma come nel alla questo delle ha nella essere sul"
+  },
+  "pt": {
+   "name": "Portuguese",
+   "script": "latin",
+   "also": [],
+   "stopwords": "de que o a e do da em um para é com não uma os no se na por mais as dos como mas foi ao ele das tem à seu sua ou ser quando muito há nos já está"
+  },
+  "nl": {
+   "name": "Dutch",
+   "script": "latin",
+   "also": [],
+   "stopwords": "de het een en van in is dat op te zijn met voor niet aan er ook als bij door maar om dan zou of wordt worden deze naar heeft hun"
+  },
+  "sv": {
+   "name": "Swedish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "och i att det som en på är av för med till den har de inte om ett men var jag sig så under från vid också eller"
+  },
+  "da": {
+   "name": "Danish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "og i at det er en til på af med for den som de ikke har et kan vi var men fra jeg også skal eller når"
+  },
+  "nb": {
+   "name": "Norwegian Bokmål",
+   "script": "latin",
+   "also": [],
+   "stopwords": "og i det er en til på av med for den som de ikke har et kan vi var men fra jeg også skal eller når hva hvordan mye noe etter blir bare nå"
+  },
+  "nn": {
+   "name": "Norwegian Nynorsk",
+   "script": "latin",
+   "also": [],
+   "stopwords": "og i det er ein eit til på av med for den som dei ikkje har kan vi var men frå eg òg skal eller når kva korleis mykje noko etter blir berre no ho"
+  },
+  "fi": {
+   "name": "Finnish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ja on ei se että hän oli ovat mutta kuin myös tai jos joka mitä tämä nyt kun sen niin vain olla voi kaikki ole jo sekä tai joten"
+  },
+  "et": {
+   "name": "Estonian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ja on ei et see oli kui ka aga või mis kes ta nad mida seda kõik olla ning siis nii veel ainult ehk kuid peab tuleb"
+  },
+  "hu": {
+   "name": "Hungarian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "a az és hogy nem is egy van meg de el ez azt mint csak már volt vagy még ki ha mert pedig kell lesz amely nagyon vannak"
+  },
+  "pl": {
+   "name": "Polish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "i w na z że do się nie to jest o jak po co ale od za czy przez dla jego są być tak już może jej oraz"
+  },
+  "cs": {
+   "name": "Czech",
+   "script": "latin",
+   "also": [],
+   "stopwords": "a v se na je že to s z do o i jako ale pro jsou by po k jeho jak tak už jen byl ve od které"
+  },
+  "sk": {
+   "name": "Slovak",
+   "script": "latin",
+   "also": [],
+   "stopwords": "a v sa na je že to s z do o ako ale pre sú by po k jeho ich tak už len bol od ktoré aj som alebo ktorý"
+  },
+  "sl": {
+   "name": "Slovenian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "in je v na se za da so z pa ki to ne ali tudi kot pri iz bi po sem lahko še ter bo kjer"
+  },
+  "hr": {
+   "name": "Croatian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "i je u na se da za su od s ne to kao koji što ili ali iz bi će sve kako biti tko također samo"
+  },
+  "bs": {
+   "name": "Bosnian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "i je u na se da za su od sa ne to kao koji šta ili ali iz bi će sve kako biti ko također samo"
+  },
+  "sr": {
+   "name": "Serbian",
+   "script": "cyrillic",
+   "also": [
+    "latin"
+   ],
+   "stopwords": "и је у на се да за су од са не то као који што или али из би ће све како бити ко такође само i je u na se da za su od sa ne to kao koji što ili ali iz bi će sve kako biti ko takođe samo"
+  },
+  "ro": {
+   "name": "Romanian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "și de la în a cu pe că nu un o din care este pentru mai sau se fi ce sunt dar după prin acest"
+  },
+  "sq": {
+   "name": "Albanian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "dhe të në një për që me është nga i e u nuk se si do ka janë më por kjo ai ajo edhe duhet"
+  },
+  "lv": {
+   "name": "Latvian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "un ir ar par uz no kas ka bet vai arī tas to kā lai viņš šis tikai jau var bija kad tā nav"
+  },
+  "lt": {
+   "name": "Lithuanian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ir yra kad su į iš o bet ar tai jis kaip buvo tik dar už apie nuo mes jie taip savo be nėra"
+  },
+  "tr": {
+   "name": "Turkish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ve bir bu da de için ile çok gibi daha ne olarak olan kadar ama en sonra her veya değil var mı nasıl şu"
+  },
+  "az": {
+   "name": "Azerbaijani",
+   "script": "latin",
+   "also": [],
+   "stopwords": "və bir bu da də üçün ilə çox kimi daha nə olaraq olan qədər amma ən sonra hər və ya deyil var necə ki həm"
+  },
+  "uz": {
+   "name": "Uzbek",
+   "script": "latin",
+   "also": [
+    "cyrillic"
+   ],
+   "stopwords": "va bu bilan uchun ham bir u edi emas lekin yoki kabi esa qilib har deb bor ular endi shu"
+  },
+  "tk": {
+   "name": "Turkmen",
+   "script": "latin",
+   "also": [],
+   "stopwords": "we bu bilen üçin hem bir ol edi däl ýöne ýaly bolsa bolan edip her diýip bar ýok olar indi şu"
+  },
+  "vi": {
+   "name": "Vietnamese",
+   "script": "latin",
+   "also": [],
+   "stopwords": "và của là có không được cho trong các người một những với này đã để khi từ đến cũng thì như ra"
+  },
+  "id": {
+   "name": "Indonesian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "yang dan di ini itu dengan untuk tidak dari dalam akan pada juga ke karena bisa sudah saja agar tetapi kami anda harus jika atau lebih seperti oleh dapat telah setelah selama"
+  },
+  "ms": {
+   "name": "Malay",
+   "script": "latin",
+   "also": [],
+   "stopwords": "yang dan di ini itu dengan untuk tidak dari dalam akan pada juga ke kerana boleh sudah sahaja supaya tetapi kami anda perlu jika atau lebih seperti oleh dapat telah selepas semasa ialah bagi"
+  },
+  "tl": {
+   "name": "Filipino (Tagalog)",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ang ng sa na mga at ay ito si para hindi may kung ako ka siya niya nila kami din lang pero rin naman dahil"
+  },
+  "ceb": {
+   "name": "Cebuano",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ang sa nga mga ug kini si alang dili adunay kung ako ka siya niya nila kami usab lang apan og mao kana"
+  },
+  "ilo": {
+   "name": "Ilocano",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ti ken iti nga dagiti ngem wenno daytoy dayta isu da ni kadagiti tapno saan adda"
+  },
+  "jv": {
+   "name": "Javanese",
+   "script": "latin",
+   "also": [],
+   "stopwords": "lan ing iku ana kang karo sing ora wis bisa uga kanggo marang saka iki dadi utawa nanging aku kowe"
+  },
+  "su": {
+   "name": "Sundanese",
+   "script": "latin",
+   "also": [],
+   "stopwords": "jeung di nu teu ka ieu éta kana keur bisa ogé tina urang anjeun abdi tapi atawa geus aya ku"
+  },
+  "tet": {
+   "name": "Tetum",
+   "script": "latin",
+   "also": [],
+   "stopwords": "no ka iha ho atu la ba sira mós maibé hanesan ida neʼe"
+  },
+  "ga": {
+   "name": "Irish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "agus an na is ar le go ag ní sé sí bhí atá mar seo sin don ach freisin gach"
+  },
+  "gd": {
+   "name": "Scottish Gaelic",
+   "script": "latin",
+   "also": [],
+   "stopwords": "agus an na tha air ann gu le bha seo sin ach cha nach ri gun bho airson"
+  },
+  "cy": {
+   "name": "Welsh",
+   "script": "latin",
+   "also": [],
+   "stopwords": "a y yn i o ar ac mae yr ei bod gyda fel hefyd ond neu am wedi roedd hyn sydd fydd"
+  },
+  "br": {
+   "name": "Breton",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ha ar an e eo da gant ne evit war en hag mes pe un ur er met"
+  },
+  "eu": {
+   "name": "Basque",
+   "script": "latin",
+   "also": [],
+   "stopwords": "eta da ez du bat ere dira zen baina edo hori hau dute izan baita bere oso nahi beste gero dago"
+  },
+  "ca": {
+   "name": "Catalan",
+   "script": "latin",
+   "also": [],
+   "stopwords": "i de la el que a en les els per amb no un una és del al es són com però més aquest també ha hi seu"
+  },
+  "gl": {
+   "name": "Galician",
+   "script": "latin",
+   "also": [],
+   "stopwords": "e de que o a en do da non para con por un unha os as se no na é máis pero como ao tamén moi isto"
+  },
+  "ast": {
+   "name": "Asturian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "y de la el que en los nun ye pa con por un una tamién ente pero esti cuando"
+  },
+  "oc": {
+   "name": "Occitan",
+   "script": "latin",
+   "also": [],
+   "stopwords": "e de la lo que en per los es amb un una pas son tanben mas aquò sus las"
+  },
+  "co": {
+   "name": "Corsican",
+   "script": "latin",
+   "also": [],
+   "stopwords": "è di a u in chì cù per un una ùn hè ma sò ancu cusì"
+  },
+  "af": {
+   "name": "Afrikaans",
+   "script": "latin",
+   "also": [],
+   "stopwords": "die en van is in te het nie wat op vir met dat sy hy word aan deur as ook om maar kan was ek jy"
+  },
+  "lb": {
+   "name": "Luxembourgish",
+   "script": "latin",
+   "also": [],
+   "stopwords": "an de vun ass mat déi d net ze fir dat och op eng sinn huet sech hien si wéi awer gëtt"
+  },
+  "fy": {
+   "name": "Western Frisian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "de it en fan in is dat op te mei foar net hy se wie ik dy ek mar ha"
+  },
+  "nds": {
+   "name": "Low German",
+   "script": "latin",
+   "also": [],
+   "stopwords": "un de dat is in to vun mit för nich op as ok wat sünd hett kann aver"
+  },
+  "is": {
+   "name": "Icelandic",
+   "script": "latin",
+   "also": [],
+   "stopwords": "og að í á er sem til það við um en ekki með af var hann fyrir hún þetta eru þá líka"
+  },
+  "fo": {
+   "name": "Faroese",
+   "script": "latin",
+   "also": [],
+   "stopwords": "og at í á er sum til tað við um men ikki av var hann fyri hon hetta eru tá eisini"
+  },
+  "se": {
+   "name": "Northern Sami",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ja lea ahte go dat son mii eai muhto dahje maid leat ii gos"
+  },
+  "mt": {
+   "name": "Maltese",
+   "script": "latin",
+   "also": [],
+   "stopwords": "il u ta li fil għal minn ma huwa hija dan din jew iżda kien biex wara bħal mill tal fuq"
+  },
+  "eo": {
+   "name": "Esperanto",
+   "script": "latin",
+   "also": [],
+   "stopwords": "la kaj de en al estas ke por kun ne mi vi li ŝi ili tiu sed aŭ ankaŭ pli"
+  },
+  "la": {
+   "name": "Latin",
+   "script": "latin",
+   "also": [],
+   "stopwords": "et in est non ad cum quod ut sed qui quae per esse sunt etiam ab ex aut sicut nec"
+  },
+  "sw": {
+   "name": "Swahili",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na ya wa kwa ni katika la za hii kuwa kama lakini au pia yake hiyo ambayo zaidi sana tu"
+  },
+  "zu": {
+   "name": "Zulu",
+   "script": "latin",
+   "also": [],
+   "stopwords": "futhi ukuthi kodwa noma lokhu uma kakhulu kanye ngoba kanjalo yena bona leli lesi kuyo"
+  },
+  "xh": {
+   "name": "Xhosa",
+   "script": "latin",
+   "also": [],
+   "stopwords": "kwaye ukuba kodwa okanye ngoko xa kakhulu kunye ngokuba yena bona eli esi kule"
+  },
+  "st": {
+   "name": "Southern Sotho",
+   "script": "latin",
+   "also": [],
+   "stopwords": "le ho ka ya ba e sa tsa ke hore empa kapa na ena eona tse bona ha"
+  },
+  "tn": {
+   "name": "Tswana",
+   "script": "latin",
+   "also": [],
+   "stopwords": "le go ka ya ba e sa tsa ke gore mme kgotsa na eno yona tse bone fa"
+  },
+  "nso": {
+   "name": "Northern Sotho",
+   "script": "latin",
+   "also": [],
+   "stopwords": "le go ka ya ba e sa tša ke gore eupša goba na ye yona tše bona ge"
+  },
+  "ts": {
+   "name": "Tsonga",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na ku ka hi swi leswi ya ni kambe kumbe loko eka hinkwaswo"
+  },
+  "ve": {
+   "name": "Venda",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na u kha ya nga zwi vha fhedzi kana uri hezwi hoyu"
+  },
+  "yo": {
+   "name": "Yoruba",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ati ni ti o si fun pe lati awọn ninu wa jẹ kan bi tabi ṣugbọn yii naa ko le"
+  },
+  "ig": {
+   "name": "Igbo",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na nke ya ndị bụ maka ma ọ gị ha anyị nwere iji site"
+  },
+  "ha": {
+   "name": "Hausa",
+   "script": "latin",
+   "also": [],
+   "stopwords": "da a na ba ya ta su ne ce wannan don cikin kuma ko amma za yi akan haka"
+  },
+  "so": {
+   "name": "Somali",
+   "script": "latin",
+   "also": [],
+   "stopwords": "iyo oo ka ee in ku waa u la soo ay aan ah kale sida laakiin ama si inay waxay ugu"
+  },
+  "om": {
+   "name": "Oromo",
+   "script": "latin",
+   "also": [],
+   "stopwords": "fi kan keessa irratti akka ni kana sana garuu yookiin yeroo isaan inni"
+  },
+  "rw": {
+   "name": "Kinyarwanda",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na ku mu ni kandi ko ya cyangwa ariko iyi uyu ibi kuri bose cyane"
+  },
+  "lg": {
+   "name": "Ganda",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na mu ku era nti oba naye ono kino bwe ate"
+  },
+  "ny": {
+   "name": "Chichewa",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ndi kuti ku pa ya wa za la mu koma kapena izi ichi kwa chifukwa"
+  },
+  "sn": {
+   "name": "Shona",
+   "script": "latin",
+   "also": [],
+   "stopwords": "uye kuti ne kana asi izvi ichi pa mu ku kwa zvakare"
+  },
+  "mg": {
+   "name": "Malagasy",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ny sy ary dia izay ho ao tsy fa na ilay koa izy mba hoe noho rehefa"
+  },
+  "ln": {
+   "name": "Lingala",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na ya mpe te ezali o kasi to oyo moko bango ye bato lisusu"
+  },
+  "wo": {
+   "name": "Wolof",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ak ci ne la ngi dafa dina mu ñu nga bi yi te walla waaye"
+  },
+  "ak": {
+   "name": "Akan (Twi)",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na ne wɔ no sɛ a mu ho bi yɛ ɛyɛ nso anaa nanso"
+  },
+  "ee": {
+   "name": "Ewe",
+   "script": "latin",
+   "also": [],
+   "stopwords": "le eye be na ƒe nye si wo me la gake alo"
+  },
+  "ff": {
+   "name": "Fula",
+   "script": "latin",
+   "also": [],
+   "stopwords": "e ko no ɗum ka nde mo be ngam kono walla"
+  },
+  "bm": {
+   "name": "Bambara",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ka ni ye ta la be min o kɛ a tɛ walima nka"
+  },
+  "kab": {
+   "name": "Kabyle",
+   "script": "latin",
+   "also": [],
+   "stopwords": "d deg n akked i ur ara yella ma ad maca"
+  },
+  "ht": {
+   "name": "Haitian Creole",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ak nan pou yo li se pa sa ki ou mwen nou gen te ap tou men"
+  },
+  "pap": {
+   "name": "Papiamento",
+   "script": "latin",
+   "also": [],
+   "stopwords": "i di e ta na pa ku un no ma tambe bo mi nan"
+  },
+  "mi": {
+   "name": "Maori",
+   "script": "latin",
+   "also": [],
+   "stopwords": "te ka i me ki ko he nga a o e kua ai tēnei rātou hoki engari"
+  },
+  "haw": {
+   "name": "Hawaiian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "ka ke ma i a o e ua no ia me nei kēia pū akā"
+  },
+  "sm": {
+   "name": "Samoan",
+   "script": "latin",
+   "also": [],
+   "stopwords": "le ma i o e ua na lea se ai foi a latou ae"
+  },
+  "fj": {
+   "name": "Fijian",
+   "script": "latin",
+   "also": [],
+   "stopwords": "na ni kei e a ka sa me ena oqo ia"
+  },
+  "qu": {
+   "name": "Quechua",
+   "script": "latin",
+   "also": [],
+   "stopwords": "chay kay ri mana pas hina ima wan manta pi kaq ichaqa"
+  },
+  "hmn": {
+   "name": "Hmong",
+   "script": "latin",
+   "also": [],
+   "stopwords": "thiab ntawm yog los rau tus cov nws kuv koj tab sis lossis"
+  },
+  "ku": {
+   "name": "Kurdish (Kurmanji)",
+   "script": "latin",
+   "also": [],
+   "stopwords": "û di de ji ku bi ev ew li ra jî bo an lê heye dikin"
+  },
+  "ru": {
+   "name": "Russian",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "и в не на что с по это как а из к у от для о же за то так но бы все только его или уже если вы при был"
+  },
+  "uk": {
+   "name": "Ukrainian",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "і в не на що з до це як а та від для у за то так але б все тільки його або вже якщо ви при був"
+  },
+  "be": {
+   "name": "Belarusian",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "і ў не на што з да гэта як а ад для у па за так але б усё толькі яго або ўжо калі вы пры быў"
+  },
+  "bg": {
+   "name": "Bulgarian",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "и в на е се да за от с не че това по са как но или които той тя ще бъде има"
+  },
+  "mk": {
+   "name": "Macedonian",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "и во на е се да за од со не дека тоа по како но или кои тој таа ќе биде има"
+  },
+  "kk": {
+   "name": "Kazakh",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "және мен бұл деп үшін бір да де қазір ол олар болып еді емес бірақ немесе сияқты осы барлық"
+  },
+  "ky": {
+   "name": "Kyrgyz",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "жана менен бул деп үчүн бир да ал алар болуп эле эмес бирок же сыяктуу ушул баары"
+  },
+  "tg": {
+   "name": "Tajik",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "ва дар ба аз ки ин бо аст барои он як низ ҳам то шуд мешавад вале ё бояд"
+  },
+  "mn": {
+   "name": "Mongolian",
+   "script": "cyrillic",
+   "also": [
+    "mongolian"
+   ],
+   "stopwords": "ба нь юм гэж энэ байна болон байсан бол бас бөгөөд ч гэх мэт буюу хэрэв"
+  },
+  "tt": {
+   "name": "Tatar",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "һәм белән бу дип өчен бер да дә ул алар булып иде түгел ләкин яки кебек шушы барлык"
+  },
+  "ba": {
+   "name": "Bashkir",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "һәм менән был тип өсөн бер ҙа ул улар булып ине түгел ләкин йәки кеүек ошо"
+  },
+  "cv": {
+   "name": "Chuvash",
+   "script": "cyrillic",
+   "also": [],
+   "stopwords": "тата вӑл ку пек анчах мар валли пур ҫук те та"
+  },
+  "ar": {
+   "name": "Arabic",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "في من على أن إلى التي الذي هذا عن مع هذه كان ما لا هو قد ذلك بين كما أو عند تم لم إذا يمكن"
+  },
+  "fa": {
+   "name": "Persian",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "و در به از که این را با است برای آن یک می تا شود هم شده یا اما بر نیز باید کنید شما"
+  },
+  "ur": {
+   "name": "Urdu",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "کے میں ہے کی اور سے کو یہ کا نے پر ہیں بھی کہ ایک ہو کر گا آپ جو اس لیے ساتھ"
+  },
+  "ps": {
+   "name": "Pashto",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "د او په چې دا ده له کې سره ته شي دي یې هم وي ځکه"
+  },
+  "sd": {
+   "name": "Sindhi",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "جو جي کي سان آهي ته هن اهو پر به جيڪو ٿو"
+  },
+  "ckb": {
+   "name": "Central Kurdish (Sorani)",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "لە بە کە ئەم ئەو بۆ یە دەکات لەگەڵ ئەوە هەیە دەبێت تەنها"
+  },
+  "ug": {
+   "name": "Uyghur",
+   "script": "arabic",
+   "also": [],
+   "stopwords": "ۋە بىلەن بۇ ئۈچۈن دەپ بولۇپ بىر ئۇ ئەمما ياكى"
+  },
+  "hi": {
+   "name": "Hindi",
+   "script": "devanagari",
+   "also": [],
+   "stopwords": "के है में की और से को का एक यह पर हैं भी लिए कि नहीं या तो आप जो कर इस हो साथ"
+  },
+  "mr": {
+   "name": "Marathi",
+   "script": "devanagari",
+   "also": [],
+   "stopwords": "आणि आहे या हे ते त्या च्या ला मध्ये आहेत होते पण किंवा तर म्हणून असे करण्यासाठी नाही"
+  },
+  "ne": {
+   "name": "Nepali",
+   "script": "devanagari",
+   "also": [],
+   "stopwords": "र छ को मा हो पनि छन् गर्न लागि तर वा यो त्यो भएको गरेको थियो हुन्छ"
+  },
+  "sa": {
+   "name": "Sanskrit",
+   "script": "devanagari",
+   "also": [],
+   "stopwords": "च तत् अस्ति इति न एव सः तस्य यत् अपि वा तथा"
+  },
+  "bn": {
+   "name": "Bengali",
+   "script": "bengali",
+   "also": [],
+   "stopwords": "এবং এই একটি করে থেকে না জন্য হয় আপনি যে কি তার করা আর হবে সঙ্গে বা ও কিন্তু এর"
+  },
+  "as": {
+   "name": "Assamese",
+   "script": "bengali",
+   "also": [],
+   "stopwords": "আৰু এই এটা কৰি পৰা নহয় বাবে হয় আপুনি যে কি তেওঁ কৰা লগত বা কিন্তু"
+  },
+  "he": {
+   "name": "Hebrew",
+   "script": "hebrew",
+   "also": [],
+   "stopwords": "של את על הוא היא לא עם זה כי גם אבל או אם יש כל אני מה"
+  },
+  "yi": {
+   "name": "Yiddish",
+   "script": "hebrew",
+   "also": [],
+   "stopwords": "און די דער דאס איז אין פון מיט אויף ניט זיך ער זי וואס"
+  },
+  "am": {
+   "name": "Amharic",
+   "script": "ethiopic",
+   "also": [],
+   "stopwords": "እና ነው ላይ ውስጥ ጋር ግን ወይም ይህ እንደ ሁሉ ብቻ ደግሞ ናቸው ነበር አለ ወደ እስከ"
+  },
+  "ti": {
+   "name": "Tigrinya",
+   "script": "ethiopic",
+   "also": [],
+   "stopwords": "እዩ ኣብ ምስ እዚ ናይ ኢዩ ከም ወይ ኩሉ እውን ነበረ ናብ እቲ"
+  },
+  "zh": {
+   "name": "Chinese",
+   "script": "han",
+   "also": [],
+   "stopwords": ""
+  },
+  "yue": {
+   "name": "Cantonese",
+   "script": "han",
+   "also": [],
+   "stopwords": ""
+  },
+  "ja": {
+   "name": "Japanese",
+   "script": "kana",
+   "also": [
+    "han"
+   ],
+   "stopwords": ""
+  },
+  "ko": {
+   "name": "Korean",
+   "script": "hangul",
+   "also": [
+    "han"
+   ],
+   "stopwords": ""
+  },
+  "th": {
+   "name": "Thai",
+   "script": "thai",
+   "also": [],
+   "stopwords": ""
+  },
+  "lo": {
+   "name": "Lao",
+   "script": "lao",
+   "also": [],
+   "stopwords": ""
+  },
+  "km": {
+   "name": "Khmer",
+   "script": "khmer",
+   "also": [],
+   "stopwords": ""
+  },
+  "my": {
+   "name": "Burmese",
+   "script": "myanmar",
+   "also": [],
+   "stopwords": ""
+  },
+  "ka": {
+   "name": "Georgian",
+   "script": "georgian",
+   "also": [],
+   "stopwords": ""
+  },
+  "hy": {
+   "name": "Armenian",
+   "script": "armenian",
+   "also": [],
+   "stopwords": ""
+  },
+  "el": {
+   "name": "Greek",
+   "script": "greek",
+   "also": [],
+   "stopwords": ""
+  },
+  "si": {
+   "name": "Sinhala",
+   "script": "sinhala",
+   "also": [],
+   "stopwords": ""
+  },
+  "ta": {
+   "name": "Tamil",
+   "script": "tamil",
+   "also": [],
+   "stopwords": ""
+  },
+  "te": {
+   "name": "Telugu",
+   "script": "telugu",
+   "also": [],
+   "stopwords": ""
+  },
+  "kn": {
+   "name": "Kannada",
+   "script": "kannada",
+   "also": [],
+   "stopwords": ""
+  },
+  "ml": {
+   "name": "Malayalam",
+   "script": "malayalam",
+   "also": [],
+   "stopwords": ""
+  },
+  "gu": {
+   "name": "Gujarati",
+   "script": "gujarati",
+   "also": [],
+   "stopwords": ""
+  },
+  "pa": {
+   "name": "Punjabi",
+   "script": "gurmukhi",
+   "also": [
+    "arabic"
+   ],
+   "stopwords": ""
+  },
+  "or": {
+   "name": "Odia",
+   "script": "oriya",
+   "also": [],
+   "stopwords": ""
+  },
+  "dv": {
+   "name": "Dhivehi",
+   "script": "thaana",
+   "also": [],
+   "stopwords": ""
+  },
+  "syr": {
+   "name": "Syriac",
+   "script": "syriac",
+   "also": [],
+   "stopwords": ""
+  },
+  "chr": {
+   "name": "Cherokee",
+   "script": "cherokee",
+   "also": [],
+   "stopwords": ""
+  },
+  "nqo": {
+   "name": "N'Ko",
+   "script": "nko",
+   "also": [],
+   "stopwords": ""
+  },
+  "sat": {
+   "name": "Santali",
+   "script": "olchiki",
+   "also": [],
+   "stopwords": ""
+  },
+  "bo": {
+   "name": "Tibetan",
+   "script": "tibetan",
+   "also": [],
+   "stopwords": ""
+  },
+  "dz": {
+   "name": "Dzongkha",
+   "script": "tibetan",
+   "also": [],
+   "stopwords": ""
+  },
+  "iu": {
+   "name": "Inuktitut",
+   "script": "syllabics",
+   "also": [],
+   "stopwords": ""
+  },
+  "cr": {
+   "name": "Cree",
+   "script": "syllabics",
+   "also": [],
+   "stopwords": ""
+  },
+  "zgh": {
+   "name": "Standard Moroccan Tamazight",
+   "script": "tifinagh",
+   "also": [],
+   "stopwords": ""
+  }
+ }
+}

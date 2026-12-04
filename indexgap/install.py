@@ -646,23 +646,38 @@ def update_agents_md(root: str, detected: dict, create: bool = False) -> str:
     if not os.path.isfile(path) and not create:
         return ""
     block = (
-        tr("{a0}\n## SEO-конвейер\n\nВ проекте установлен indexgap. Профиль контента — `{a1}`, страницы в `{a2}`.\n\nПеред публикацией сгенерированных страниц:\n\n```bash\nindexgap check {a3} --site {a4}{a5}\n```\n\nПолные инструкции — в `.claude/skills/indexgap-*/SKILL.md`: разбор семантики (`indexgap-plan`), проверка перед публикацией (`indexgap-review`), sitemap и IndexNow (`indexgap-publish`), несколько сайтов сразу (`indexgap-portfolio`), ИИ-поиск и цитирование (`indexgap-cite`), что чинить по замеру (`indexgap-aeo-fix`).\n{a6}", a0=AGENTS_START, a1=detected['profile'], a2=detected['content'], a3=shlex.quote(detected['content'].replace(os.sep, '/')), a4=shlex.quote(detected['site']) if detected['site'] else tr('<адрес сайта>'), a5=' --dataset ' + shlex.quote(detected['dataset'].replace(os.sep, '/')) if detected.get('dataset') else '', a6=AGENTS_END)
+        tr("{a0}\n## SEO-конвейер\n\nВ проекте установлен indexgap. Профиль контента — `{a1}`, страницы в `{a2}`.\n\nПеред публикацией сгенерированных страниц:\n\n```bash\nindexgap check {a3} --site {a4}{a5}\n```\n\nПолные инструкции — в `.claude/skills/indexgap-*/SKILL.md`: разбор семантики (`indexgap-plan`), проверка перед публикацией (`indexgap-review`), sitemap и IndexNow (`indexgap-publish`), несколько сайтов сразу (`indexgap-portfolio`), ИИ-поиск и цитирование (`indexgap-cite`), что чинить по замеру (`indexgap-aeo-fix`), какие индексы красные и что делать сегодня (`indexgap-engines`).\n{a6}", a0=AGENTS_START, a1=detected['profile'], a2=detected['content'], a3=shlex.quote(detected['content'].replace(os.sep, '/')), a4=shlex.quote(detected['site']) if detected['site'] else tr('<адрес сайта>'), a5=' --dataset ' + shlex.quote(detected['dataset'].replace(os.sep, '/')) if detected.get('dataset') else '', a6=AGENTS_END)
     )
-    existing = ""
-    if os.path.isfile(path):
-        try:
-            existing, _ = read_text(path)
-        except SourceError:
-            existing = ""
-    if AGENTS_START in existing and AGENTS_END in existing:
-        head, _, rest = existing.partition(AGENTS_START)
-        _, _, tail = rest.partition(AGENTS_END)
-        updated = head + block + tail
-    else:
-        updated = (existing.rstrip() + "\n\n" + block + "\n") if existing else block + "\n"
+    updated = merged_block(_existing_text(path), block, AGENTS_START, AGENTS_END)
     with open(_inside(root, path), "w", encoding="utf-8") as fh:
         fh.write(updated)
     return path
+
+
+def _existing_text(path: str) -> str:
+    if not os.path.isfile(path):
+        return ""
+    try:
+        text, _ = read_text(path)
+    except SourceError:
+        return ""
+    return text
+
+
+def merged_block(existing: str, block: str, start: str, end: str) -> str:
+    """
+    Текст файла с блоком между маркерами `start` и `end`.
+
+    Блок уже есть — заменяется только он, всё до и после остаётся как было;
+    нет — дописывается в конец через пустую строку. Блок обязан начинаться
+    маркером `start` и кончаться маркером `end`: тогда второй прогон находит
+    его и не дописывает копию. Чужой текст файла не трогается никогда.
+    """
+    if start in existing and end in existing.partition(start)[2]:
+        head, _, rest = existing.partition(start)
+        _, _, tail = rest.partition(end)
+        return head + block + tail
+    return (existing.rstrip() + "\n\n" + block + "\n") if existing.strip() else block + "\n"
 
 
 def new_indexnow_key() -> str:

@@ -1,0 +1,41 @@
+{
+  "source": "Wayback CDX server API (github.com/internetarchive/wayback/tree/master/wayback-cdx-server: output=json, fl, filter, collapse, from/to, limit); Wayback raw capture mode id_; Ahrefs API v3 field names for referring-domains and anchors (docs.ahrefs.com); Google Search spam policies, expired domain abuse",
+  "date": "2026-12-04",
+  "cdx_endpoint": "https://web.archive.org/cdx/search/cdx",
+  "snapshot_url": "https://web.archive.org/web/{timestamp}id_/{original}",
+  "policy_url": "https://developers.google.com/search/docs/essentials/spam-policies#expired-domains",
+  "cdx_fields": ["timestamp", "original", "statuscode", "mimetype", "digest"],
+  "cdx_limit": 5000,
+  "delay_seconds": 2.0,
+  "timeout_seconds": 30,
+  "samples": {"default": 8, "min": 5, "max": 10},
+  "gap_months": 12,
+  "topic": {"terms": 40, "high": 0.35, "medium": 0.15},
+  "doorway": {"title_repeat": 3, "title_segments": 6, "text_top_share": 0.12, "text_min_words": 150},
+  "pbn": {"external_domains": 20, "external_share": 0.6},
+  "link_spike": {"min_links": 10, "factor": 5},
+  "outbound_ignore": [
+    "facebook.com", "twitter.com", "x.com", "instagram.com", "youtube.com", "linkedin.com",
+    "google.com", "googleapis.com", "gstatic.com", "wordpress.org", "wordpress.com",
+    "w3.org", "schema.org", "apple.com", "vk.com", "t.me", "telegram.org", "pinterest.com",
+    "tiktok.com", "github.com", "archive.org", "cloudflare.com", "jquery.com", "bootstrapcdn.com"
+  ],
+  "parking": [
+    "domain is for sale", "this domain may be for sale", "buy this domain", "domain for sale",
+    "this domain is parked", "parked free", "parked domain", "sedoparking", "parkingcrew",
+    "bodis.com", "dan.com", "afternic", "hugedomains", "undeveloped.com", "domain has expired",
+    "domain name has expired", "домен продается", "домен продаётся", "домен припаркован",
+    "domain zu verkaufen", "dominio en venta", "ce domaine est à vendre"
+  ],
+  "spam_terms": {
+    "casino": ["casino", "casinos", "slot", "slots", "poker", "roulette", "blackjack", "jackpot",
+               "betting", "bookmaker", "sportsbook", "gambling", "казино", "ставки", "букмекер",
+               "слоты", "рулетка", "покер", "spielautomaten", "apuestas", "pokies"],
+    "pharma": ["viagra", "cialis", "levitra", "pharmacy", "kamagra", "tramadol", "xanax", "valium",
+               "phentermine", "propecia", "виагра", "сиалис", "аптека", "potenzmittel"],
+    "adult": ["porn", "porno", "xxx", "sex", "escort", "escorts", "camgirls", "hentai", "nude",
+              "порно", "секс", "эскорт", "проститутки", "интим"],
+    "loans": ["payday", "paydayloans", "микрозайм", "микрозаймы", "займ", "займы"]
+  },
+  "spam_min_terms": 2
+}

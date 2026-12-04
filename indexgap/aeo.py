@@ -32,6 +32,7 @@ import re
 from collections import Counter
 
 from .checks import is_shell
+from .core import SENTENCE_SPLIT
 from .settings import display_width, text_volume
 from .i18n import N_, tr
 
@@ -53,7 +54,25 @@ PREAMBLE = (
     "in this article", "in this post", "in this blog post", "in this guide",
     "we will explore", "let's dive", "let's explore", "let us explore",
     "as we all know", "in today's", "welcome to",
+    "in the ever-evolving", "in an ever-evolving", "in the ever-changing",
+    # Тот же разгон на других языках: шаблонное вступление сгенерированной
+    # статьи узнаётся по первым словам так же, как английское.
+    "у цій статті", "в цій статті", "у сучасному світі",
+    "in diesem artikel", "in diesem beitrag", "in diesem ratgeber", "in der heutigen",
+    "dans cet article", "dans ce guide", "dans le monde d'aujourd'hui", "dans le monde actuel",
+    "en este artículo", "en esta guía", "en el mundo actual", "en el mundo de hoy",
+    "neste artigo", "neste guia", "no mundo atual", "no mundo de hoje",
+    "in questo articolo", "in questa guida", "nel mondo di oggi",
+    "w tym artykule", "w dzisiejszym świecie",
+    "bu makalede", "bu yazıda", "bu rehberde", "günümüzün hızlı", "günümüz dünyasında",
+    "في هذه المقالة", "في هذا المقال", "في عالم اليوم",
+    "इस लेख में", "आज की तेज़", "आज के दौर में",
+    "在本文中", "本文将", "在这篇文章中", "在當今", "在当今",
+    "この記事では", "本記事では", "今日の目まぐるしい",
+    "이 글에서는", "이번 글에서는", "이 기사에서는",
 )
+# Иероглифика пишется без пробелов: после «在本文中» сразу идёт следующее слово.
+_NO_SPACES = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$")
 
 
 def _is_preamble(lowered: str) -> bool:
@@ -64,7 +83,7 @@ def _is_preamble(lowered: str) -> bool:
     for phrase in PREAMBLE:
         if lowered.startswith(phrase):
             rest = lowered[len(phrase):len(phrase) + 1]
-            if not rest or not (rest.isalnum() or rest == "-"):
+            if not rest or not (rest.isalnum() or rest == "-") or _NO_SPACES.search(phrase):
                 return True
     # «Updated: in this article we will…» — подпись-ярлык перед тем же разгоном.
     label = re.match(r"[^\s:]{1,20}:\s+", lowered)
@@ -197,8 +216,34 @@ def read_robots(path: str) -> dict:
         text, _ = read_text(path)
     except SourceError as exc:
         return {"found": False, "error": str(exc), "rules": {}, "sitemaps": []}
+    return parse_robots(text)
 
-    rules, sitemaps = {}, []
+
+def parse_content_signal(value: str) -> dict:
+    """
+    `search=yes, ai-train=no, use=reference` → {"search": "yes", "ai-train": "no",
+    "use": "reference"}. Ключи и значения — в нижнем регистре; незнакомые ключи
+    сохраняются как есть: формат расширяется (`use` Cloudflare добавил в 2026).
+    """
+    found = {}
+    for part in (value or "").split(","):
+        key, sep, val = part.partition("=")
+        key, val = key.strip().lower(), val.strip().lower()
+        if sep and key and val:
+            found[key] = val
+    return found
+
+
+def parse_robots(text: str) -> dict:
+    """
+    Текст robots.txt → {"found", "rules", "sitemaps", "signals"}.
+
+    `signals` — строки `Content-Signal` (Content Signals Policy, Cloudflare,
+    сентябрь 2025) по группам User-agent: {"*": {"search": "yes", "ai-train": "no"}}.
+    Как Disallow, строка относится к группе, в которой стоит; до первого
+    User-agent она не относится ни к кому.
+    """
+    rules, sitemaps, signals = {}, [], {}
     current = []
     previous_was_agent = False
     for raw in text.splitlines():
@@ -238,13 +283,19 @@ def read_robots(path: str) -> dict:
             # принимает только полный адрес.
             if "://" in value:
                 sitemaps.append(value)
+        elif field == "content-signal":
+            previous_was_agent = False
+            parsed = parse_content_signal(value)
+            for agent in current:
+                if parsed:
+                    signals.setdefault(agent, {}).update(parsed)
         else:
             # Crawl-delay, Host, Clean-param и любая другая директива тоже
             # закрывают перечисление агентов. Без этого `Crawl-delay` между
             # двумя `User-agent` склеивал группы, и запрет для одного бота
             # читался как «сайт закрыт целиком» — на типовом robots рунета.
             previous_was_agent = False
-    return {"found": True, "rules": rules, "sitemaps": sitemaps}
+    return {"found": True, "rules": rules, "sitemaps": sitemaps, "signals": signals}
 
 
 # `/`, `/*` и `/$` запрещают весь сайт. Строгое сравнение с «/» пропускало
@@ -500,18 +551,109 @@ def check_robots(robots: dict, pages=None) -> list:
         entry = rules.get(agent)
         search = agent in AI_SEARCH_AGENTS
         if entry and (_search_bot_closed(entry) if search else _blocks_everything(entry)):
+            if agent == "yandexadditional":
+                # Своя находка, а не ещё одна `ai-crawler-blocked`: запрет
+                # касается одного ассистента, у которого свой рынок, и чинится
+                # одной строкой. Общая находка за этого бота не выдаётся —
+                # одно правило не считается дважды.
+                issues.append(("warning", "robots.txt", "yandex-additional-blocked",
+                               tr("robots.txt закрывает YandexAdditional: Алиса AI не возьмёт "
+                                  "материалы сайта в свои ответы; на поиск Яндекса не влияет")))
+                continue
             level = ("critical" if search
                      else "warning" if agent in AI_ANSWER_AGENTS else "info")
             issues.append((level, "robots.txt", "ai-crawler-blocked",
                            tr("{a0} закрыт: {a1}", a0=agent, a1=tr(why))))
+    issues += check_content_signals(robots, pages)
     if not robots.get("sitemaps"):
         issues.append(("info", "robots.txt", "robots-no-sitemap",
                        tr("в robots.txt не указан Sitemap — строка `Sitemap: https://…/sitemap.xml` стоит копейки")))
     return issues
 
 
+def _signal_agents(robots: dict, key: str, candidates, pages=None) -> list:
+    """
+    Группы, где `Content-Signal` ставит `key=no`: `*` и названные `candidates`.
+    Агент, которому Disallow уже закрыл всё, пропускается — о нём сказали
+    `robots-blocks-all` или `ai-crawler-blocked`, второй раз не нужно.
+    """
+    rules = robots.get("rules") or {}
+    found = []
+    for agent, signal in sorted((robots.get("signals") or {}).items()):
+        if signal.get(key) != "no" or (agent != "*" and agent not in candidates):
+            continue
+        if agent == "*":
+            if _site_closed(robots, "*", pages):
+                continue
+        elif _blocks_everything(rules.get(agent) or {}):
+            continue
+        found.append(agent)
+    return found
+
+
+def check_content_signals(robots: dict, pages=None) -> list:
+    """
+    Находки по строкам `Content-Signal` в robots.txt.
+
+    `search=no` — просьба не строить поисковый индекс по сайту: это ошибка,
+    если сайт хочет трафик. `ai-input=no` — просьба не брать материалы в ответы
+    ИИ (RAG, grounding, ИИ-ответы поиска): для видимости в ИИ-поиске это то же,
+    что закрыть его ботов. `ai-train=no` — решение про обучение, не находка
+    (см. `content_signal_notes`). Сигналы — пожелание, а не запрет: соблюдают
+    их краулеры, которые на это согласились.
+    """
+    if not robots.get("found") or not robots.get("signals"):
+        return []
+    issues = []
+    search = _signal_agents(robots, "search",
+                            set(_SEARCH_ENGINES) | AI_SEARCH_AGENTS, pages)
+    if search:
+        level = ("critical" if {"*", "googlebot", "bingbot"} & set(search)
+                 else "warning")
+        issues.append((level, "robots.txt", "content-signal-blocks-search",
+                       tr("Content-Signal для User-agent: {a0} — search=no: сайт просит не "
+                          "строить по нему поисковый индекс и не показывать его в "
+                          "результатах поиска. Если запрет задуман только для ИИ, нужен "
+                          "search=yes и ai-train=no или ai-input=no", a0=", ".join(search))))
+    answers = _signal_agents(robots, "ai-input", set(AI_AGENTS), pages)
+    if answers:
+        level = ("critical" if "*" in answers or AI_SEARCH_AGENTS & set(answers)
+                 else "warning")
+        issues.append((level, "robots.txt", "content-signal-blocks-ai-answers",
+                       tr("Content-Signal для User-agent: {a0} — ai-input=no: сайт просит не "
+                          "брать его материалы в ответы ИИ (RAG, grounding, ИИ-ответы "
+                          "поиска). Краулеры, которые соблюдают Content Signals, не возьмут "
+                          "страницы в ответы — для ИИ-поиска это то же, что закрыть его "
+                          "ботов", a0=", ".join(answers))))
+    return issues
+
+
+def content_signal_notes(robots: dict) -> list:
+    """
+    Заметки, а не находки: `ai-train=no` (запрет обучения на поиск и ответы
+    не влияет) и `use=…` — расширение формата, которое Cloudflare испытывает
+    с 2026 года.
+    """
+    signals = (robots or {}).get("signals") or {}
+    notes = []
+    train = sorted(a for a, s in signals.items() if s.get("ai-train") == "no")
+    if train:
+        notes.append(tr("Content-Signal для User-agent: {a0} — ai-train=no: сайт запрещает "
+                        "обучать на нём модели. На поиск и ответы ИИ этот сигнал не "
+                        "влияет", a0=", ".join(train)))
+    uses = sorted((a, s["use"]) for a, s in signals.items() if s.get("use"))
+    if uses:
+        notes.append(tr("Content-Signal use ({a0}) — расширение формата, которое Cloudflare "
+                        "пока испытывает: immediate — ничего не хранить, reference — "
+                        "индекс, цитата и ссылка, full — пересказ и воспроизведение. "
+                        "Соблюдают его не все краулеры",
+                        a0=", ".join(f"{a}: use={u}" for a, u in uses)))
+    return notes
+
+
 def _first_sentence(text: str) -> str:
-    parts = re.split(r"(?<=[.!?。！？])\s+", (text or "").strip(), maxsplit=1)
+    # После «。» пробела нет: китайский абзац был одним предложением целиком.
+    parts = SENTENCE_SPLIT.split((text or "").strip(), maxsplit=1)
     return parts[0] if parts else ""
 
 

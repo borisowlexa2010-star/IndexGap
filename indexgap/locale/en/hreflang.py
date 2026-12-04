@@ -166,4 +166,31 @@ MESSAGES = {
         "the cluster's self-link is written as {a0} — a different address (the scheme or host differs from the rest of the site's links), so it is a redirect, not the page itself. Search engines need the exact address of the version",
     '{a0} ссылается обратно на {a1}, а сама страница называет себя {a2} — это другой адрес (слэш на конце или index.html), то есть редирект. Поисковик требует точный адрес версии':
         '{a0} links back to {a1}, while the page names itself {a2} — a different address (the trailing slash or index.html), so it is a redirect. Search engines need the exact address of the version',
+    # ── 1.33: коды по ISO 639-1, 15924 и 3166-1 ─────────────────────────────
+    " — если имелась в виду Индия, нужен `hi-IN` или `en-IN`":
+        " — if India was meant, use `hi-IN` or `en-IN`",
+    ": текст страницы на «{a0}» — для этой страны нужен код `{a1}`":
+        ": the page text is in “{a0}” — for that country the code is `{a1}`",
+    "`{a0}` и `{a1}` ведут на разные страницы, а это одни и те же читатели: Google выводит письмо из страны. Оставь один код или убедись, что версии действительно разные":
+        "`{a0}` and `{a1}` lead to different pages, but they are the same readers: Google "
+        "derives the script from the country. Keep one code, or make sure the versions "
+        "really differ",
+    "«{a0}» — код языка ({a1}), а не страны {a2}":
+        "“{a0}” is a language code ({a1}), not the country {a2}",
+    "«{a0}» — не код письма по ISO 15924: ожидается `Hans`, `Hant`, `Latn`, `Cyrl` и т. п.":
+        "“{a0}” is not an ISO 15924 script code: expected `Hans`, `Hant`, `Latn`, `Cyrl` "
+        "and the like",
+    "«{a0}» — не код языка": "“{a0}” is not a language code",
+    "«{a0}» — снятый код ISO 639, сейчас язык пишется `{a1}`":
+        "“{a0}” is a withdrawn ISO 639 code; the language is now `{a1}`",
+    "«{a0}» — трёхбуквенный код, а Google в hreflang ждёт ISO 639-1: `{a1}`":
+        "“{a0}” is a three-letter code, and Google expects ISO 639-1 in hreflang: `{a1}`",
+    "«{a0}» — это код страны, а не языка": "“{a0}” is a country code, not a language",
+    "регион «{a0}» — код ООН, а не страна: Google такие коды (`es-419`) не поддерживает. Перечисли страны (`es-MX`, `es-AR`) или оставь язык без региона":
+        "region “{a0}” is a UN code, not a country: Google does not support such codes "
+        "(`es-419`). List the countries (`es-MX`, `es-AR`) or leave the language without a "
+        "region",
+    "у языка «{a0}» нет кода ISO 639-1, а Google в hreflang принимает только ISO 639-1 — такую разметку он может пропустить":
+        "“{a0}” has no ISO 639-1 code, and Google accepts only ISO 639-1 in hreflang — it "
+        "may skip this annotation",
 }

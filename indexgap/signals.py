@@ -18,7 +18,7 @@ import re
 from collections import Counter, defaultdict
 from urllib.parse import urlsplit
 
-from .core import ALWAYS_SKIP, _CODE_TAG, tokenize
+from .core import ALWAYS_SKIP, _CODE_TAG, is_html_file, tokenize
 from .i18n import N_, tr
 from .settings import DENSE_SCRIPT
 from .subject import Said
@@ -32,8 +32,7 @@ IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".gif", ".webp", ".avif", ".bmp", ".tif",
 MAX_WALK = 200_000
 
 
-def _is_html(page) -> bool:
-    return (getattr(page, "path", "") or "").lower().endswith((".html", ".htm"))
+_is_html = is_html_file
 
 
 # ── год в заголовке ──────────────────────────────────────────────────────────
@@ -191,6 +190,11 @@ def _share(a: set, b: set) -> bool:
         for y in b:
             if x[:5] == y[:5] or (min(len(x), len(y)) >= 3 and (x in y or y in x)):
                 return True
+            # Падеж и число в коротком слове: «лампу» и «лампа», «lampę» и
+            # «lampa» — общая основа без последней буквы-двух.
+            stem = len(os.path.commonprefix((x, y)))
+            if stem >= 4 and stem >= min(len(x), len(y)) - 2:
+                return True
     return False
 
 
@@ -249,7 +253,10 @@ def page_signals(pages: list, today: datetime.date = None) -> list:
 
 # Письмо: название для сообщения и знаки. Считаются только буквы.
 SCRIPTS = {
-    "latin": (N_("латиница"), "A-Za-z\u00c0-\u024f\u1e00-\u1eff"),
+    # С буквами африканских алфавитов (ɛ ɔ ɗ ŋ — блок IPA) и латиницей
+    # расширений C и D: «wɔ» и «ɛyɛ» на акан — латиница, а не «ничьи» знаки.
+    "latin": (N_("латиница"), "A-Za-z\u00c0-\u024f\u0250-\u02af\u1e00-\u1eff"
+                              "\u2c60-\u2c7f\ua720-\ua7ff"),
     "cyrillic": (N_("кириллица"), "\u0400-\u052f\u1c80-\u1c8f\u2de0-\u2dff\ua640-\ua69f"),
     "greek": (N_("греческое письмо"), "\u0370-\u03ff\u1f00-\u1fff"),
     "armenian": (N_("армянское письмо"), "\u0530-\u058f"),
@@ -258,7 +265,9 @@ SCRIPTS = {
                "\u0600-\u06ff\u0750-\u077f\u08a0-\u08ff\ufb50-\ufdff\ufe70-\ufeff"),
     "devanagari": (N_("деванагари"), "\u0900-\u097f"),
     "bengali": (N_("бенгальское письмо"), "\u0980-\u09ff"),
+    "gurmukhi": (N_("гурмукхи"), "\u0a00-\u0a7f"),
     "gujarati": (N_("гуджаратское письмо"), "\u0a80-\u0aff"),
+    "oriya": (N_("письмо ория"), "\u0b00-\u0b7f"),
     "tamil": (N_("тамильское письмо"), "\u0b80-\u0bff"),
     "telugu": (N_("телугу"), "\u0c00-\u0c7f"),
     "kannada": (N_("каннада"), "\u0c80-\u0cff"),
@@ -266,10 +275,19 @@ SCRIPTS = {
     "sinhala": (N_("сингальское письмо"), "\u0d80-\u0dff"),
     "thai": (N_("тайское письмо"), "\u0e00-\u0e7f"),
     "lao": (N_("лаосское письмо"), "\u0e80-\u0eff"),
+    "tibetan": (N_("тибетское письмо"), "\u0f00-\u0fff"),
     "myanmar": (N_("бирманское письмо"), "\u1000-\u109f"),
     "georgian": (N_("грузинское письмо"), "\u10a0-\u10ff\u1c90-\u1cbf"),
     "ethiopic": (N_("эфиопское письмо"), "\u1200-\u139f"),
     "khmer": (N_("кхмерское письмо"), "\u1780-\u17ff"),
+    "mongolian": (N_("старомонгольское письмо"), "\u1800-\u18af"),
+    "thaana": (N_("тана"), "\u0780-\u07bf"),
+    "syriac": (N_("сирийское письмо"), "\u0700-\u074f"),
+    "nko": (N_("нко"), "\u07c0-\u07ff"),
+    "cherokee": (N_("письмо чероки"), "\u13a0-\u13ff\uab70-\uabbf"),
+    "syllabics": (N_("канадское слоговое письмо"), "\u1400-\u167f\u18b0-\u18ff"),
+    "olchiki": (N_("ол-чики"), "\u1c50-\u1c7f"),
+    "tifinagh": (N_("тифинаг"), "\u2d30-\u2d7f"),
     "hangul": (N_("хангыль"), "\u1100-\u11ff\u3130-\u318f\uac00-\ud7af"),
     "kana": (N_("японская кана"), "\u3040-\u30ff\u31f0-\u31ff\uff66-\uff9f"),
     "han": (N_("китайские иероглифы"),
@@ -282,14 +300,17 @@ _BY_LANG = {"ja": {"han", "kana"}, "ko": {"hangul", "han"}}
 for _script, _codes in (
         ("latin", "en de fr es it pt nl sv da no nb nn fi pl cs sk sl hr bs ro hu tr vi id "
                   "ms tl fil et lv lt is ga cy eu ca gl sq af sw mt lb eo la oc br fy gd "
-                  "zu xh yo ha ig so mi haw sm to qu ht jv su ceb"),
+                  "zu xh yo ha ig so mi haw sm to qu ht jv su ceb tk ilo tet co ast nds fo "
+                  "se lg ny sn mg ln wo ak ee ff bm kab pap fj hmn ts ve nso st tn rw om"),
         ("cyrillic", "ru uk be bg mk kk ky tg mn ba tt cv ce os"),
         ("greek", "el"), ("armenian", "hy"), ("georgian", "ka"),
         ("hebrew", "he iw yi"), ("arabic", "ar fa ur ps ug sd ckb"),
         ("devanagari", "hi mr ne sa"), ("bengali", "bn as"), ("gujarati", "gu"),
         ("tamil", "ta"), ("telugu", "te"), ("kannada", "kn"), ("malayalam", "ml"),
         ("sinhala", "si"), ("thai", "th"), ("lao", "lo"), ("myanmar", "my"),
-        ("khmer", "km"), ("ethiopic", "am ti"), ("han", "zh yue")):
+        ("khmer", "km"), ("ethiopic", "am ti"), ("han", "zh yue"), ("oriya", "or"),
+        ("tibetan", "bo dz"), ("thaana", "dv"), ("syriac", "syr"), ("cherokee", "chr"),
+        ("nko", "nqo"), ("olchiki", "sat"), ("tifinagh", "zgh"), ("syllabics", "iu cr")):
     for _code in _codes.split():
         _BY_LANG[_code] = {_script}
 # Подтег письма (`sr-Latn`, `zh-Hant`) говорит сам за себя и снимает
@@ -298,7 +319,14 @@ _BY_SUBTAG = {"latn": {"latin"}, "cyrl": {"cyrillic"}, "grek": {"greek"},
               "arab": {"arabic"}, "hebr": {"hebrew"}, "deva": {"devanagari"},
               "beng": {"bengali"}, "thai": {"thai"}, "geor": {"georgian"},
               "armn": {"armenian"}, "hans": {"han"}, "hant": {"han"}, "hani": {"han"},
-              "jpan": {"han", "kana"}, "kore": {"hangul", "han"}, "hang": {"hangul"}}
+              "jpan": {"han", "kana"}, "kore": {"hangul", "han"}, "hang": {"hangul"},
+              "hira": {"kana"}, "kana": {"kana"}, "guru": {"gurmukhi"}, "gujr": {"gujarati"},
+              "orya": {"oriya"}, "taml": {"tamil"}, "telu": {"telugu"}, "knda": {"kannada"},
+              "mlym": {"malayalam"}, "sinh": {"sinhala"}, "laoo": {"lao"},
+              "tibt": {"tibetan"}, "mymr": {"myanmar"}, "ethi": {"ethiopic"},
+              "khmr": {"khmer"}, "mong": {"mongolian"}, "thaa": {"thaana"},
+              "syrc": {"syriac"}, "nkoo": {"nko"}, "cher": {"cherokee"},
+              "cans": {"syllabics"}, "olck": {"olchiki"}, "tfng": {"tifinagh"}}
 
 LANG_SCRIPT_MIN_LETTERS = 200
 LANG_SCRIPT_SHARE = 0.8
@@ -430,7 +458,15 @@ def lang_script(pages: list) -> list:
             other = langid.mismatch(page.lang, prose)
             if other in {langid.primary(p) for p in parts}:
                 other = ""
-            if other and not (other == "en" and _much_code(page.raw, prose)):
+            if other.startswith("zh-"):
+                # Язык тот же, иероглифы — другой нормы: `zh-TW` над упрощёнными
+                # знаками читатель на Тайване примет за страницу для материка.
+                issues.append(("warning", page.url, "lang-text-mismatch", tr(
+                    "страница объявляет lang=«{a0}», а текст написан {a1} иероглифами — "
+                    "похоже, версию для этого региона не адаптировали",
+                    a0=page.lang.strip(),
+                    a1=tr("упрощёнными") if other == "zh-Hans" else tr("традиционными"))))
+            elif other and not (other == "en" and _much_code(page.raw, prose)):
                 issues.append(("warning", page.url, "lang-text-mismatch", tr(
                     "страница объявляет lang=«{a0}», а текст написан на другом языке "
                     "({a1}) — похоже, тело страницы не переведено", a0=page.lang.strip(),

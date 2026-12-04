@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>indexgap domain-check — check a domain's past before you buy it</title>
+<meta name="description" content="Check a domain&#x27;s past before you buy it. Usage, flags and where domain-check sits in the indexgap pipeline.">
+<link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="indexgap domain-check — check a domain&#x27;s past before you buy it">
+<meta property="og:description" content="Check a domain&#x27;s past before you buy it. Usage, flags and where domain-check sits in the indexgap pipeline.">
+<meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html">
+<meta property="og:image" content="https://borisowlexa2010-star.github.io/IndexGap/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Alexey Borisov">
+<script type="application/ld+json">{
+ "@context":"https://schema.org","@type":"TechArticle",
+ "headline":"indexgap domain-check \u2014 check a domain's past before you buy it","description":"Check a domain's past before you buy it. Usage, flags and where domain-check sits in the indexgap pipeline.",
+ "url":"https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html","inLanguage":"en",
+ "datePublished":"2026-08-29","dateModified":"2026-12-04",
+ "author":{"@type":"Person","name":"Alexey Borisov"},
+ "publisher":{"@type":"Organization","name":"indexgap"},
+ "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
+}</script>
+<style>
+:root{--paper:#f7f8f8;--card:#fff;--soft:#eceff0;--ink:#151c1e;--ink2:#42504f;
+--ink3:#70807e;--rule:#d6dedd;--acc:#0d6b60;--accbg:#dbebe8;
+--crit:#9c3a25;--critbg:#f5ded8;--warn:#8a5410;--warnbg:#f3e7d2;--info:#3a5f7a;--infobg:#dee8ef;
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}}
+:root[data-theme=dark]{
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:52rem;margin:0 auto;padding:2rem 1.25rem 5rem}
+a{color:var(--acc)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+nav.top{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.86rem;padding-bottom:1.1rem;
+margin-bottom:2rem;border-bottom:1px solid var(--rule)}
+nav.top a{text-decoration:none;color:var(--ink2)}
+nav.top a:hover{color:var(--acc)}
+nav.top .brand{font-family:var(--mono);font-weight:600;color:var(--ink)}
+h1{font-size:2.05rem;line-height:1.15;letter-spacing:-.02em;margin:.2rem 0 .6rem;text-wrap:balance}
+h2{font-size:1.28rem;letter-spacing:-.01em;margin:2.4rem 0 .7rem}
+h3{font-size:1.03rem;margin:1.7rem 0 .4rem}
+p{margin:.75rem 0}
+.lede{font-size:1.1rem;color:var(--ink2);margin-bottom:1.6rem}
+code{font-family:var(--mono);font-size:.87em;background:var(--soft);padding:.12em .38em;border-radius:3px}
+pre{background:var(--soft);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font-size:.86rem}
+pre code{background:none;padding:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.07em;padding:.16rem .45rem;border-radius:3px;background:var(--soft);color:var(--ink3)}
+.tag.critical{background:var(--critbg);color:var(--crit)}
+.tag.warning{background:var(--warnbg);color:var(--warn)}
+.tag.info{background:var(--infobg);color:var(--info)}
+.tag.acc{background:var(--accbg);color:var(--acc)}
+.meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.3rem}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:1rem 1.15rem;margin:1rem 0}
+.card h3{margin-top:0}
+.fix{border-left:3px solid var(--acc);background:var(--accbg);padding:.85rem 1.05rem;border-radius:0 6px 6px 0;margin:1rem 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:1rem 0}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.scroll{overflow-x:auto}
+ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
+ul.plain li{display:flex;gap:.7rem;align-items:baseline}
+ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
+ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
+footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
+font-size:.85rem;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top">
+  <a class="brand" href="../index.html">indexgap</a>
+  <a href="../checks/index.html">Checks</a>
+  <a href="../commands/index.html">Commands</a>
+  <a href="../guide.html">Guide</a>
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
+</nav>
+
+
+<h1>indexgap domain-check</h1>
+<div class="meta"><span class="tag acc">command</span></div>
+<p class="lede">Check a domain's past before you buy it.</p>
+<p>Reads the domain's homepage history from the Wayback Machine CDX API (output=json, fl, filter=statuscode:200, collapse=timestamp:6 for one snapshot a month, from/to, limit): first and last snapshot, snapshots per year and gaps longer than a year. It reads 5-10 snapshots spread over the history in raw (id_) mode for the title, the language and a text sample, and matches the topic against the project's words from brand.json, indexgap.json or a build folder (--project): high, medium or low. It looks for doorway titles, a language change, parking pages, casino, pharma, adult and payday-loan words outside the project's niche, and PBN traces (a homepage linking to many unrelated sites). --links reads an export you made: Ahrefs API v3 field names (domain, anchor, first_seen, url_from, is_spam, links_to_target, refdomains) or a simple domain,anchor,first_seen CSV; no other format is guessed. The verdict is buy-and-build, redirect-only (a 301 to a related project) or skip, with reasons and a note on Google's expired domain abuse policy (developers.google.com/search/docs/essentials/spam-policies#expired-domains). Without --fetch the network is not touched and the command prints the requests it would make; --fetch waits two seconds between requests and sends the package's User-Agent; --save keeps the CDX response and the snapshots for --offline. Public archive data only: nothing is bought or submitted.</p>
+<h2>Usage</h2>
+<pre><code>usage: indexgap domain-check [-h] --project PROJECT [--topic TOPIC]
+                             [--links [DOMAIN=]links.csv] [--fetch]
+                             [--offline cdx.json] [--snapshots DIR]
+                             [--save DIR] [--samples SAMPLES] [--from YYYY]
+                             [--to YYYY] [--delay DELAY] [--json]
+                             DOMAIN [DOMAIN ...]
+
+Every day:
+
+Indexing:
+
+AI visibility:
+
+Setup:
+
+One-off:
+
+options:
+  -h, --help            show this help message and exit
+  DOMAIN                domains to check
+  --project PROJECT     the project's topic: indexgap.json, brand.json or a
+                        build folder
+  --topic TOPIC         add words to the project's topic
+  --links [DOMAIN=]links.csv
+                        a links export: Ahrefs API fields (referring-domains,
+                        anchors) or a CSV domain,anchor,first_seen
+  --fetch               query the CDX API and the archive snapshots. Without
+                        the flag the network is not touched
+  --offline cdx.json    a saved CDX response (output=json) or a folder with
+                        &lt;domain&gt;.json
+  --snapshots DIR       a folder of saved snapshots &lt;timestamp&gt;.html for
+                        --offline
+  --save DIR            with --fetch: save the CDX response and snapshots for
+                        --offline
+  --samples SAMPLES     how many snapshots to read, 5 to 10 (default 8)
+  --from YYYY           start of the archive window (from in CDX)
+  --to YYYY             end of the archive window (to in CDX)
+  --delay DELAY         pause between requests in seconds (default 2)
+  --json                print the result as JSON — for scripts and agents</code></pre>
+<h2>The rest of the pipeline</h2>
+<ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="status.html">status</a><span>Where the project stands and what to run next</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="doctor.html">doctor</a><span>The crawl-to-index funnel</span></li><li><a href="crawlers.html">crawlers</a><span>Bot visits from Cloudflare, Ahrefs or a log, by index</span></li><li><a href="markets.html">markets</a><span>Which search engines and consoles your markets need</span></li><li><a href="engines.html">engines</a><span>Which indexes are green, amber or red, and what to do today</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li><li><a href="analytics.html">analytics</a><span>Set up analytics for visits from AI assistants</span></li><li><a href="listings.html">listings</a><span>A short checklist of directories worth a listing</span></li><li><a href="entity.html">entity</a><span>Profiles of the brand off the site, checked against brand.json</span></li><li><a href="maps.html">maps</a><span>Which map listings the project's markets need, and the traffic they send</span></li><li><a href="cite.html">cite</a><span>Measure whether AI search cites and recommends you</span></li><li><a href="ctr-gap.html">ctr-gap</a><span>Snippets that get fewer clicks than the site's own curve</span></li><li><a href="integrations.html">integrations</a><span>Which external services are connected, and do the keys work</span></li><li><a href="timeline.html">timeline</a><span>Which content worked, against when it was published and edited</span></li><li><a href="indexnow.html">indexnow</a><span>IndexNow for one project or the whole portfolio</span></li><li><a href="bing.html">bing</a><span>Bing Webmaster API: export queries, pages and crawl errors; submit URLs</span></li><li><a href="skills.html">skills</a><span>Install the agent skills anywhere, without cloning the repository</span></li><li><a href="mcp.html">mcp</a><span>Serve the package as MCP tools over stdio</span></li></ul>
+<p><a href="listings.html">← listings</a> · <a href="entity.html">entity →</a></p>
+
+<footer>
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-04">2026-12-04</time>,
+  for indexgap 2.0.0.</p>
+  <p>indexgap 2.0.0 — quality control for programmatic SEO pipelines.
+  Python 3.9+, standard library only. MIT.
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
+  <p>This site is generated from the package's own check registry by
+  <code>tools/build_docs.py</code>, so it cannot drift from the code it documents.</p>
+</footer>
+</div>
+</body>
+</html>

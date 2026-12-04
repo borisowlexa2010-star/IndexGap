@@ -33,11 +33,9 @@ from __future__ import annotations
 import os
 import re
 from collections import Counter
-import urllib.error
-import urllib.request
 
 from . import sources
-from .core import url_key, SourceError
+from .core import url_key, SourceError, lazy_re, strip_www
 from .crawlers import origin
 from .i18n import tr
 
@@ -56,13 +54,14 @@ MAX_SITEMAPS = 200
 
 def _host(url: str) -> str:
     from urllib.parse import urlsplit
-    host = (urlsplit(url).netloc or "").lower()
-    return host[4:] if host.startswith("www.") else host
+    return strip_www((urlsplit(url).netloc or "").lower())
 
 
 def _fetch_sitemap(source: str) -> bytes:
     """Байты sitemap с диска или по сети. Любая беда — SourceError словами."""
     import http.client
+    import urllib.error
+    import urllib.request
     from . import core
     if source.startswith(("http://", "https://")):
         from urllib.parse import quote
@@ -488,8 +487,7 @@ def foreign_urls(funnel_result: dict, site: str = "") -> dict:
     def host(key):
         return key.lstrip("/").split("/", 1)[0].lower()
 
-    def bare(value):
-        return value[4:] if value.startswith("www.") else value
+    bare = strip_www
 
     # Печатается и сохраняется адрес, как он стоял в выгрузке, а не ключ
     # сравнения: `//demo.example/rent/nowhere` не откроешь и не найдёшь в панели.
@@ -523,11 +521,7 @@ def _probe(url: str, timeout: int = 10) -> tuple:
     бы 200 конечного адреса. Представляется именем пакета, как любой его запрос.
     """
     import urllib.error
-    from .core import request
-
-    class _Stay(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *args, **kwargs):
-            return None
+    from .core import no_redirect_opener, request
 
     def headers_of(message) -> dict:
         out = dict(message or {})
@@ -539,7 +533,7 @@ def _probe(url: str, timeout: int = 10) -> tuple:
             out["X-Robots-Tag"] = ", ".join(every)
         return out
 
-    opener = urllib.request.build_opener(_Stay)
+    opener = no_redirect_opener()
     try:
         response = opener.open(request(url), timeout=timeout)
         headers = headers_of(response.headers)
@@ -804,7 +798,7 @@ _HTTP_REASONS = {"ok", "moved permanently", "found", "see other", "not modified"
                  "temporary redirect", "permanent redirect", "forbidden", "not found",
                  "gone", "internal server error", "bad gateway", "service unavailable",
                  "gateway timeout", "no response"}
-_INDEXED = re.compile(
+_INDEXED = lazy_re(
     r"(?<!not )(?<!не )\b(indexed|в поиске|в индексе|проиндексирован\w*|pass|valid)\b"
     # Вердикты панели на других языках: «Gesendet und indexiert», «Indexée, bien
     # que bloquée…», «已编入索引». Отрицания к ним — в _NOT_INDEXED.
@@ -817,7 +811,7 @@ _SEP = r"[\s:?()=\-\u2013\u2014/]*"
 _NEGATED = (r"\bindexed" + _SEP + r"(?:no|n|false|0|нет)\b(?!\s+\w)|\b(?:non|de|un)-?indexed\b"
             r"|\b(?:not yet|never|no longer|previously|formerly|was) indexed\b"
             r"|(?:в поиске|в индексе)" + _SEP + r"(?:нет|no)\b(?!\s+\w)|\bнет в (?:поиске|индексе)")
-_NOT_INDEXED = re.compile(
+_NOT_INDEXED = lazy_re(
     _NEGATED + r"|nicht indexiert|sin indexar|no indexad|non index[ée]|não indexad|non indicizzat"
     r"|niet geïndexeerd|niezindeksowan|nie zindeksowan|未编入索引|未建立索引|dizine eklenmedi"
     r"|생성되지 않|색인되지 않"
@@ -827,7 +821,7 @@ _NOT_INDEXED = re.compile(
     re.I)
 
 
-_SURELY_INDEXED = re.compile(
+_SURELY_INDEXED = lazy_re(
     r"^\s*(?:submitted and )?indexed\b(?!" + _SEP + r"(?:no|n|false|0|нет)\b(?!\s+\w))|\burl is on google\b|\bpage is indexed\b"
     r"|^\s*(?:отправлена и )?проиндексирован", re.I)
 
@@ -1072,7 +1066,8 @@ _IMPRESSION_WORDS = ("impression", "impr", "показ", "impresion", "impress",
                      "tayangan", "hiển thị", "zobrazení", "näyttökerr", "megjelenés",
                      "εμφανίσεις", "afișări", "afişări",
                      "表示回数", "展示", "曝光", "노출", "การแสดงผล")
-_CLICK_WORDS = ("click", "клик", "клік", "переход", "clic", "klick", "klik", "tıklama",
+# «Kлики» с латинской K — так пишет сама русская панель Search Console.
+_CLICK_WORDS = ("click", "клик", "kлик", "клік", "переход", "clic", "klick", "klik", "tıklama",
                 "napsautu", "kattint", "κλικ",
                 "nhấp", "クリック", "点击", "點擊", "클릭", "การคลิก")
 # CTR на некоторых языках назван через клики: «Klickrate», «Tỷ lệ nhấp».
@@ -1472,8 +1467,7 @@ def funnel(pages: list, sitemap_urls: list = None, indexed_urls: list = None,
         # Чужой хост (поддомен, который cite собирает вместе с доменом) — не
         # «удалённая страница этой сборки», а другой сайт.
         def bare_host(key):
-            host = key.lstrip("/").split("/", 1)[0].lower()
-            return host[4:] if host.startswith("www.") else host
+            return strip_www(key.lstrip("/").split("/", 1)[0].lower())
         own = {bare_host(k) for k in generated}
 
         def shown_url(key):

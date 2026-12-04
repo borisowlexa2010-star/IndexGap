@@ -91,8 +91,24 @@ MESSAGES = {
     "взять вопросы из семантики": "take the questions from the keyword set",
     "сколько вопросов взять из семантики":
         "how many questions to take from the keyword set",
-    "кого спрашивать; по умолчанию всех, чей ключ найден":
-        "who to ask; by default everyone whose key was found",
+    "кого спрашивать; по умолчанию всех, чей ключ найден. all — то же, но с одной строкой о "
+    "пропущенных без ключа. brave — позиции в выдаче Brave Search (BRAVE_API_KEY), только по "
+    "имени":
+        "who to ask; by default everyone whose key was found. all does the same and adds one "
+        "line naming the providers skipped for lack of a key. brave gives positions in Brave "
+        "Search results (BRAVE_API_KEY) and is only used when named",
+    "Пропущены без ключа ({a0}): {a1}": "Skipped, no key ({a0}): {a1}",
+    "провайдер": "provider",
+    "способ": "collected via",
+    "вопросов": "prompts",
+    "цитируют": "cite you",
+    "ошибок": "errors",
+    "; способ сбора: {a0}": "; collected via: {a0}",
+    "есть ли домен в последнем индексе Common Crawl: два-три бесплатных запроса к "
+    "index.commoncrawl.org, без ключа; домен — из значения, --domain или indexgap.json":
+        "whether the domain is in the latest Common Crawl index: two or three free requests to "
+        "index.commoncrawl.org, no key; the domain comes from the value, --domain or "
+        "indexgap.json",
     "прогонов на вопрос: ответ недетерминирован, одного мало":
         "runs per question: the answer is not deterministic, one is not enough",
     "действительно спросить; без него — пробный прогон":
@@ -103,4 +119,43 @@ MESSAGES = {
         '{a0}: this is not the output of `indexgap cite --send` — there is no results field',
     'Файл замера {a0} не найден.':
         'Measurement file {a0} not found.',
+
+    # ── 1.33: Brave Search — поисковая выдача, не ответ ИИ ─────────────────────
+    "      конкуренты: {a0}": "      competitors: {a0}",
+    "      сторонние страницы выше вас: {a0}": "      third-party pages above you: {a0}",
+    "  ! Brave — поисковая выдача, а не ответ ИИ: в отчёте «позиция в Brave», отдельно от цитирований и рекомендаций.":
+        "  ! Brave is a search results page, not an AI answer: the report says “position in "
+        "Brave”, apart from citations and recommendations.",
+    "  ! Это позиция в Brave, а не «цитирует Claude»: Claude ищет не в каждом ответе, и с 05.2026 у Anthropic второй поисковый субпроцессор.":
+        "  ! This is a position in Brave, not “Claude cites you”: Claude does not search in "
+        "every answer, and since 05.2026 Anthropic has a second search subprocessor.",
+    "  Brave не сообщает точного числа: это страницы, которые он отдал в выдаче.":
+        "  Brave does not report an exact count: these are the pages it returned.",
+    "  Brave отдаёт не больше {a0} результатов на запрос site:, а показано не всё: настоящее число страниц в индексе больше.":
+        "  Brave returns at most {a0} results for a site: query and there were more: the real "
+        "number of indexed pages is higher.",
+    "  ваш домен в топ-20 Brave: {a0} из {a1} вопросов, в топ-10: {a2}":
+        "  your domain in the Brave top 20: {a0} of {a1} questions, in the top 10: {a2}",
+    "--brave-site: нужен домен, например example.com":
+        "--brave-site: a domain is required, e.g. example.com",
+    "Brave Search API вернул не JSON": "Brave Search API returned something other than JSON",
+    "Brave Search API недоступен: {a0}": "Brave Search API is unreachable: {a0}",
+    "Brave Search API ответил {a0}. {a1}": "Brave Search API answered {a0}. {a1}",
+    "Brave Search API: запросов {a0} (по одному на вопрос, топ-{a1}), около ${a2:.3f} — {a3} $ за 1000 запросов, {a4} $ бесплатных кредитов в месяц (цена на {a5})":
+        "Brave Search API: {a0} requests (one per question, top {a1}), about ${a2:.3f}: ${a3} "
+        "per 1,000 requests, ${a4} of free credits a month (price as of {a5})",
+    "Brave Search — поисковая выдача, не ответ ИИ (топ-20 на вопрос):":
+        "Brave Search, a search results page and not an AI answer (top 20 per question):",
+    "Brave, site:{a0}: видно страниц — {a1} (запросов: {a2})":
+        "Brave, site:{a0}: pages visible: {a1} (requests: {a2})",
+    "Brave, site:{a0}: до {a1} запросов по {a2} результатов, не больше ${a3:.3f} ({a4} $ за 1000 запросов, цена на {a5})":
+        "Brave, site:{a0}: up to {a1} requests of {a2} results, at most ${a3:.3f} (${a4} per "
+        "1,000 requests, price as of {a5})",
+    "Нет ключа Brave Search API: задай {a0}": "No Brave Search API key: set {a0}",
+    "нет ключа Brave Search API: задай {a0}": "no Brave Search API key: set {a0}",
+    "в топ-20 Brave нет": "not in the Brave top 20",
+    "позиция в Brave: {a0}": "position in Brave: {a0}",
+    "сколько страниц сайта видно в Brave по запросу site: (до 10 запросов, нужны BRAVE_API_KEY и --send)":
+        "how many of the site's pages Brave shows for a site: query (up to 10 requests; needs "
+        "BRAVE_API_KEY and --send)",
 }

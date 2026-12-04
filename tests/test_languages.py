@@ -19,6 +19,7 @@ import tempfile
 import unittest
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write
 from indexgap import aeo, cli, content, core
 
 # (название, lang, dir, текст страницы, значение в данных, должна ли быть
@@ -81,12 +82,6 @@ ALTS = [
     ("ja", "Apartment in Tokyo near the station", ["img-alt-language"]),
     ("el", "Apartment in Athens near the metro station", ["img-alt-language"]),
 ]
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 class TestNumbersEverywhere(unittest.TestCase):

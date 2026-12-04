@@ -23,7 +23,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401  — закрепляет русский язык вывода
 
-from indexgap import aeo, checks, cli, content, core, doctor, engines, generate, publish, report
+from indexgap import aeo, checks, cli, content, core, doctor, generate, publish, report
 from indexgap.core import SourceError
 
 SITE = "https://example.com"
@@ -696,10 +696,6 @@ class TestDoctor(Fixture):
         cross = doctor.cross_engine(funnel, pages)
         nowhere = [c for c in cross if c["kind"] == "нигде"]
         self.assertFalse(nowhere)
-
-    def test_ambiguous_engine_is_not_guessed(self):
-        engine, confident = engines.guess_engine("export.csv", ["url", "clicks"])
-        self.assertFalse(confident)
 
     def test_duplicate_advice_is_not_harmful(self):
         pages = [FakePage("https://example.com/a/", "одинаковый текст здесь совсем"),

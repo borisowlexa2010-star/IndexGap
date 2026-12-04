@@ -20,6 +20,7 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import page
 from indexgap import cite, cli, core, crawlers, doctor
 from indexgap.core import SourceError
 
@@ -38,12 +39,6 @@ UA = {
 def combined(path, ua, status=200, method="GET"):
     return (f'203.0.113.7 - - [02/Nov/2026:10:00:00 +0000] "{method} {path} HTTP/1.1" '
             f'{status} 512 "-" "{ua}"')
-
-
-def page(title):
-    words = " ".join(f"{title} слово{j}" for j in range(150))
-    return (f"<html><head><title>{title} — достаточно длинный заголовок</title></head>"
-            f"<body><h1>{title}</h1><p>{words}</p><a href='/'>главная</a></body></html>")
 
 
 class Case(unittest.TestCase):

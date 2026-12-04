@@ -106,7 +106,8 @@ class TestCodes(unittest.TestCase):
         self.assertEqual(hreflang.check_tag("eu"), "")
         self.assertNotEqual(hreflang.check_tag("en-UK"), "")
         self.assertEqual(hreflang.check_tag("en-GB"), "")
-        self.assertEqual(hreflang.check_tag("es-419"), "")
+        # Регион ООН — не страна: Google `es-419` не поддерживает (1.33).
+        self.assertIn("es-MX", hreflang.check_tag("es-419"))
 
 
 class TestDeclaredElsewhere(Fixture):
