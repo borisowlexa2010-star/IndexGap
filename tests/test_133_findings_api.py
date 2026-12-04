@@ -215,8 +215,8 @@ class TestSetupNeedsSend(unittest.TestCase):
             names.update(item["env"])
             names.update(item["extra_env"])
         env = {name: "" for name in names}
-        env.update({"HOME": self.tmp, "XDG_CONFIG_HOME": os.path.join(self.tmp, "xdg"),
-                    "APPDATA": ""})
+        env.update({"HOME": self.tmp, "USERPROFILE": self.tmp,
+                    "XDG_CONFIG_HOME": os.path.join(self.tmp, "xdg"), "APPDATA": ""})
         self.env = mock.patch.dict(os.environ, env)
         self.env.start()
         self.cwd = os.getcwd()

@@ -77,7 +77,8 @@ class Base(unittest.TestCase):
         self.xdg = os.path.join(self.tmp, "xdg")
         os.makedirs(self.home)
         env = {name: "" for name in key_names()}
-        env.update({"HOME": self.home, "XDG_CONFIG_HOME": self.xdg, "APPDATA": ""})
+        env.update({"HOME": self.home, "USERPROFILE": self.home, "XDG_CONFIG_HOME": self.xdg,
+                    "APPDATA": ""})
         self.env = mock.patch.dict(os.environ, env)
         self.env.start()
         self.cwd = os.getcwd()

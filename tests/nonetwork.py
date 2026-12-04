@@ -12,6 +12,8 @@
 
 import socket
 
+import nokeys  # noqa: F401  — и не видят настоящее хранилище ключей
+
 _LOCAL = ("127.0.0.1", "localhost", "::1")
 _real_connect = socket.socket.connect
 
