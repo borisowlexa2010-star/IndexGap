@@ -9,7 +9,8 @@ name = "indexgap"
 # старым номером.
 dynamic = ["version"]
 description = "Lint your programmatic SEO pipeline — from keywords to indexed pages. No dependencies."
-readme = "README.md"
+# На PyPI — короткая страница; полный README и руководство живут на GitHub.
+readme = "README.pypi.md"
 requires-python = ">=3.9"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -42,11 +43,16 @@ Issues = "https://github.com/borisowlexa2010-star/IndexGap/issues"
 [project.scripts]
 indexgap = "indexgap.cli:main"
 
-[tool.setuptools]
-packages = ["indexgap", "indexgap.locale", "indexgap.locale.en"]
+# Пакеты находятся сами: новый подпакет попадает в колесо без правки этого
+# списка. Раньше он был перечислен руками, и забытый подпакет молча не ехал.
+[tool.setuptools.packages.find]
+include = ["indexgap*"]
 
 [tool.setuptools.dynamic]
 version = { attr = "indexgap.__version__" }
 
 [tool.setuptools.package-data]
-indexgap = ["skills/*/SKILL.md", "skills/*/SKILL.*.md"]
+# Справочные данные (доли поисковиков, эндпоинты): каталог без __init__.py,
+# поэтому он входит в колесо только через этот шаблон.
+# py.typed — пакет с аннотациями (PEP 561): `indexgap.api` проверяется mypy.
+indexgap = ["skills/*/SKILL.md", "skills/*/SKILL.*.md", "data/*.json", "py.typed"]

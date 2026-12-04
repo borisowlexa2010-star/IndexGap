@@ -23,6 +23,7 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write
 from indexgap import cli, core, generate, install, publish
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,12 +39,6 @@ def page_html(title, canonical="", robots="", body="Text about renting flats in 
         head += f'<meta name="robots" content="{robots}">'
     return (f"<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">{head}</head>"
             f"<body><main><h1>{title}</h1><p>{body}</p></main></body></html>")
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 def run(*argv):

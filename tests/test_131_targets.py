@@ -85,7 +85,8 @@ class TestTargets(unittest.TestCase):
                 self.assertTrue(fetched.called)
             rows = list(csv.DictReader(open(path, encoding="utf-8")))
             self.assertEqual(list(rows[0]), ["url", "host", "weight", "we_listed",
-                                             "competitors_listed", "group"])
+                                             "competitors_listed", "group", "source"])
+            self.assertEqual(rows[0]["source"], "answers")     # 1.33: brave — отдельный source
             self.assertEqual(rows[0]["group"], "absent")
         finally:
             shutil.rmtree(folder, ignore_errors=True)

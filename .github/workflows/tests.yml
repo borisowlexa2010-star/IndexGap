@@ -45,7 +45,12 @@ jobs:
         shell: bash
         run: |
           python -m indexgap --help
-          for cmd in init plan check brief sitemap notify portfolio profiles doctor cite; do
+          # Список команд берётся из самого парсера: перечисленный руками, он
+          # отстал от пакета и половину команд не проверял.
+          cmds=$(python -c "from indexgap import cli; print(' '.join(cli.build_parser()._subparsers_map))")
+          test -n "$cmds"
+          for cmd in $cmds; do
+            echo "indexgap $cmd --help"
             python -m indexgap "$cmd" --help > /dev/null
           done
 

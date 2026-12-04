@@ -48,6 +48,8 @@ FIX = {
     "unfilled-slot": N_("Найди, откуда приходит пустое значение: строка датасета без поля, опечатка в имени переменной шаблона или поле, которое генератор не подставляет. Почини данные или шаблон и пересобери — править готовую страницу бесполезно, следующая сборка вернёт шов."),
     "llm-leftover": N_("Перегенерируй или перепиши этот текст. В конвейере отбрасывай ответы модели с отказом или вступлением до того, как они попадут в шаблон."),
     "mojibake": N_("Найди шаг конвейера, где UTF-8 читается как Latin-1 или cp1252 (обычно импорт CSV или ответ API), и укажи кодировку явно. Пересобери страницы."),
+    "mixed-script-word": N_("Перепечатай слово в одной раскладке. Если такие слова приходят из данных, проверяй колонки на смесь алфавитов до генерации."),
+    "markdown-leftover": N_("Преобразуй Markdown в HTML до публикации или убери разметку из текста. В конвейере прогоняй ответы модели через рендер Markdown, а не вставляй их в шаблон как есть."),
     "brief-left": N_("Удали блок брифа или TODO из файла."),
     "still-draft": N_("Допиши страницу и убери `status: draft` из фронтматтера. "
                       "Пока метка стоит, страница не попадёт ни в sitemap, "
@@ -174,7 +176,86 @@ FIX = {
                             "поисковиков."),
     "ai-crawler-blocked": N_("Реши сознательно, нужен ли этот краулер, и открой "
                              "его в robots.txt, если нужен."),
+    "yandex-additional-blocked": N_("Если ответы Алисы AI нужны, убери `Disallow` из группы "
+                                    "`User-agent: YandexAdditional` в robots.txt. Если запрет "
+                                    "сознательный, оставь его и добавь находку в `ignore`."),
+    "market-engine-missing": N_("Подключи сайт к консоли этого поисковика, выгрузи страницы и "
+                                "передай выгрузку в doctor через --indexed (например "
+                                "--indexed yandex=webmaster.csv). Какие консоли нужны рынкам "
+                                "проекта, печатает `indexgap markets`."),
+    "index-uncovered": N_("Закрой первый недостающий факт из строки индекса в `indexgap "
+                          "engines`: открой бота в robots.txt и в защите CDN, подключи "
+                          "консоль и передай выгрузку через --indexed, принеси логи "
+                          "(--logs или --visits). Один индекс покрывает все свои "
+                          "интерфейсы: какие — печатает `indexgap markets`."),
+    "no-measure": N_("Замерь ответы интерфейсов этих индексов: `indexgap cite --send` с ключом "
+                     "провайдера или `indexgap cite --import` с ответами, собранными в "
+                     "приложениях, и передай результат в `indexgap engines --cite`."),
+    "indexnow-missing": N_("Запусти `indexgap indexnow setup` в проекте (или `--portfolio "
+                           "portfolio.json` для всех сразу): он создаст ключ, положит файл "
+                           "ключа в каталог публикации и запишет ключ в indexgap.json. После "
+                           "деплоя проверь, что /<ключ>.txt открывается на сайте, и отправляй "
+                           "изменения `indexgap indexnow push --changed --send`."),
+    "google-ai-language-unconfirmed": N_("Открой справку Google об AI Overviews и AI Mode "
+                                         "и проверь, есть ли там этот язык. Нет — ИИ-ответов "
+                                         "Google на нём не будет, и силы лучше вложить в "
+                                         "обычную выдачу и в поисковики, где этот язык "
+                                         "обслуживается. Есть — добавь находку в `ignore`."),
     "robots-no-sitemap": N_("Добавь строку `Sitemap:` в robots.txt."),
+    "no-source-field": N_("Добавь в форму заявки необязательное поле «Откуда вы о нас узнали?» "
+                          "с вариантами ChatGPT, Perplexity, Google AI, Алиса, Claude и «другое». "
+                          "Готовый HTML печатает `indexgap analytics --form`; ответы сводите "
+                          "с каналом «AI» в GA4 и сегментом Метрики."),
+    "cn-blocked-asset": N_("Шрифты, скрипты аналитики и капчу отдавай со своего домена или с "
+                           "CDN, который работает в Китае; видео — с китайской площадки или "
+                           "своим файлом. Страница не должна ждать хост, который не ответит."),
+    "cn-host-risk": N_("Проверь «抓取诊断» (диагностику обхода) в Baidu Search Resource "
+                       "Platform до вложений в китайский контент. Не проходит — подними "
+                       "статическое зеркало в Гонконге или Сингапуре на своём домене."),
+    "baidu-not-verified": N_("Подтверди сайт в Baidu Search Resource Platform: meta "
+                             "baidu-site-verification в <head> главной или файл "
+                             "baidu_verify_*.html в корне сайта."),
+    # Домен перед покупкой (`indexgap domain-check`).
+    "domain-doorway": N_("Не покупай: прошлый дорвей тянет за собой и ссылки, и историю, "
+                         "которые придётся отмывать дольше, чем растить новый домен."),
+    "domain-spam-terms": N_("Не покупай: новая тема на домене с историей казино или фармы — "
+                            "ровно пример злоупотребления истёкшими доменами из правил Google."),
+    "domain-pbn": N_("Открой снимки сам: ссылки на десятки посторонних сайтов с главной — "
+                     "обычно сеть сайтов для продажи ссылок. Если так — не покупай."),
+    "domain-lang-change": N_("Проверь по снимкам, когда сменился владелец; ссылки и репутация "
+                             "до смены к твоей теме и языку не относятся."),
+    "domain-parked": N_("Парковка после истечения — обычное дело; смотри снимки до неё."),
+    "domain-topic-low": N_("Не рассчитывай на прошлое домена: тему не продолжить. Покупай, "
+                           "только если нравится имя, и строй сайт как новый."),
+    "domain-archive-gap": N_("Посмотри снимки до и после провала: другой сайт после него — "
+                             "другая история, прежние ссылки к нему не относятся."),
+    "spam-anchors": N_("Не покупай или будь готов отклонить эти ссылки: анкоры не по нише — "
+                       "след прошлой ссылочной манипуляции."),
+    "link-spike": N_("Открой ссылки этого месяца в выгрузке: всплеск — часто купленные или "
+                     "автоматические ссылки. Не покупай, пока не ясно, откуда они."),
+    "zh-hreflang-missing": N_("Свяжи китайскую версию hreflang со всеми языковыми версиями "
+                              "страницы (zh-CN, zh-TW — отдельными кодами) и поставь ей "
+                              "<html lang> с тем же кодом."),
+    "baiduspider-blocked": N_("Убери правило Disallow, которое закрывает Baiduspider (или `*`) "
+                              "для китайских страниц, если они должны быть в Baidu."),
+    "content-signal-blocks-search": N_("Поставь в строке Content-Signal `search=yes`. Если "
+                                       "запрет задуман для ИИ, оставь `ai-train=no` (обучение) "
+                                       "или `ai-input=no` (ответы ИИ). Если строку дописывает "
+                                       "Cloudflare, это настройка Security → Settings → AI "
+                                       "Crawler and Agent access policies, а не файл проекта."),
+    "content-signal-blocks-ai-answers": N_("Реши сознательно, нужны ли ответы ИИ: если нужны — "
+                                           "убери `ai-input=no` из строки Content-Signal (для "
+                                           "запрета обучения достаточно `ai-train=no`). Если "
+                                           "строку дописывает Cloudflare, это настройка Security "
+                                           "→ Settings → AI Crawler and Agent access policies."),
+    "bot-blocked-cdn": N_("Открой правила CDN и защиты от ботов (Cloudflare: Security → Bots и "
+                          "AI Crawl Control; Vercel: Firewall) и разреши этого бота — лучше по "
+                          "проверенному списку ботов, а не по User-Agent. Проверь потом по логам "
+                          "CDN, что настоящий бот получает 200."),
+    "ai-never-crawled": N_("Проверь, что страница есть в sitemap и на неё ведут внутренние "
+                           "ссылки, что robots.txt и CDN пускают OAI-SearchBot, Claude-SearchBot "
+                           "и PerplexityBot (doctor --probe-bots), и что текст отдаётся в "
+                           "исходном HTML. Сообщи о странице через `indexgap notify`."),
     "price-not-text": N_("Отдай цены в серверном HTML текстом: сумма, валюта и срок оплаты у "
                          "каждого тарифа. Переключатель «месяц/год» и калькулятор могут "
                          "остаться скриптом, но хотя бы одна цена тарифа должна стоять в "
@@ -239,19 +320,101 @@ FIX = {
     "own-page-dependence": N_("Если доля высокая, добивайся упоминаний на сторонних страницах, "
                               "которые цитируют ответы (`--targets`): рекомендации, которые "
                               "держатся только на своём сайте, легко теряются."),
+    "entity-fact-mismatch": N_("Исправь факт в профиле на площадке (или в brand.json, если "
+                               "устарел он): ИИ-ответ собирает «кто вы» из таких профилей и "
+                               "повторит то, что там написано."),
+    "maps-listing-missing": N_("Заведи карточку в кабинете этой карты (Google Business Profile, "
+                               "Яндекс Бизнес, 2ГИС, Naver Smart Place…), пройди проверку "
+                               "владельца и впиши адрес карточки в profiles в brand.json."),
+    "maps-link-untagged": N_("Поставь в ссылку на сайт в карточке метки UTM — например "
+                             "utm_source=google-maps&utm_medium=maps&utm_campaign=listing — и "
+                             "добавь канал «Maps» из `indexgap analytics` в GA4."),
+    "pagetype-missing": N_("Сделай страницу этого типа с отдельным адресом и ссылкой из меню "
+                           "или подвала: цены — с ценами текстом, сравнение — с именем "
+                           "конкурента в заголовке, документацию — открытой для индексации. "
+                           "Если тип бизнесу не нужен, прими находку через ignore."),
+    "pricing-opaque": N_("Добавь на страницу цен JSON-LD: Product или SoftwareApplication с "
+                         "offers (Offer или AggregateOffer) — price, priceCurrency и название "
+                         "тарифа, — те же цифры, что в тексте."),
+    "comparison-unnamed": N_("Назови конкурента в title и H1 так, как его ищут: «Lumenly vs "
+                             "Keystone», «Альтернативы Keystone»."),
+    "product-markup-missing": N_("Добавь в шаблон карточки JSON-LD Product: name, image и offers "
+                                 "с price, priceCurrency и availability — из тех же данных, "
+                                 "что видимый текст, — или передай товары фидом Merchant Center."),
+    "discover-image-preview": N_("Добавь в шаблон статьи <meta name=\"robots\" "
+                                 "content=\"max-image-preview:large\"> и крупную картинку "
+                                 "(от 1200 px по ширине)."),
+    "localbusiness-missing": N_("Добавь JSON-LD LocalBusiness (или подтип: Dentist, Plumber, "
+                                "Restaurant…) с name, address, telephone и "
+                                "openingHoursSpecification — теми же, что на картах."),
+    "app-store-link-missing": N_("Поставь на главную и в подвал ссылки на страницу приложения в "
+                                 "App Store (apps.apple.com) и Google Play "
+                                 "(play.google.com/store/apps)."),
+    "app-banner-missing": N_("Добавь в <head> страниц <meta name=\"apple-itunes-app\" "
+                             "content=\"app-id=ID_ПРИЛОЖЕНИЯ\">."),
+    "not-in-common-crawl": N_("Проверь, что robots.txt и CDN пускают CCBot и отдают ему 200, а "
+                              "страницы есть в sitemap; новый домен попадает в обход не сразу — "
+                              "повтори проверку после следующего обхода."),
     "ai-fact-wrong": N_("Исправь источник, на который сослался ответ: свою устаревшую страницу "
                         "поправь, у чужой страницы сравнения попроси исправить цифру. На своём "
                         "сайте держи цену текстом на странице цен, а не картинкой."),
+    "ctr-below-curve": N_("Открой страницу из ctr_targets.csv и перепиши title и description "
+                          "так, чтобы они прямо отвечали на запрос: что человек получит, цена, "
+                          "срок или год, если они важны. Проверь, что поисковик показывает "
+                          "твой title, а не переписанный. Через две-три недели сравни окна: "
+                          "`indexgap ctr-gap … --compare ДАТА_ПРАВКИ`."),
+    "aio-present": N_("Сниппет здесь вторичен: над ссылками стоит ответ AI Overview. Сделай "
+                      "страницу источником, который этот ответ цитирует, — прямой ответ в "
+                      "первом абзаце и факты текстом, — и не меряй её CTR кривой обычной "
+                      "выдачи."),
+    # Сравнение двух сборок (`indexgap diff`): чинится до выкладки новой сборки.
+    "page-removed": N_("Верни страницу в сборку или поставь 301 с её адреса на ближайшую "
+                       "по смыслу страницу. Редирект на главную не годится: поисковик "
+                       "считает его тем же 404."),
+    "page-redirected": N_("Открой цель редиректа и убедись, что она есть в новой сборке и "
+                          "отвечает на тот же запрос, что и старая страница."),
+    "page-closed": N_("Найди, что закрыло страницу: noindex, canonical на другую страницу, "
+                      "черновик или правило перезаписи. Если закрывать не собирались — "
+                      "верни как было до выкладки; если это шаблон — поправь шаблон."),
+    "nosnippet-added": N_("Убери nosnippet (или data-nosnippet с основного текста), если "
+                          "запрет не нужен по закону или договору: без сниппета страницу "
+                          "не процитирует ни выдача, ни ИИ-ответ."),
+    "text-shrunk": N_("Сравни старую и новую страницу. Если текст пропал из-за пустой "
+                      "строки датасета или сломанного шаблона — почини генерацию и "
+                      "пересобери; если сократили намеренно — проверь, что ответ на "
+                      "запрос остался."),
+    "template-change": N_("Проверь на двух-трёх страницах шаблона, что новые title, H1, "
+                          "description или форма адреса — намеренные. Если адреса поменялись, "
+                          "поставь 301 со старых адресов на новые."),
+    "new-finding": N_("Почини находку так же, как в `indexgap check`: открой её код в "
+                      "наряде `indexgap repair` — новая сборка не должна приносить "
+                      "новых проблем."),
+    "page-opened": N_("Убедись, что страницу открыли намеренно и она готова к индексу: "
+                      "не черновик, не дубль, есть в sitemap."),
+    "pages-added": N_("Проверь новые шаблоны адресов: страницы есть в sitemap, на них "
+                      "ведут ссылки с хабов, и они не дублируют уже опубликованные."),
 }
 
 # Находки, которые чинятся один раз в шаблоне, а не постранично.
 GROUPED = {"near-duplicate", "similar"}
 SITE_LEVEL = {"robots-blocks-all", "ai-crawler-blocked", "robots-no-sitemap",
+              "content-signal-blocks-search", "content-signal-blocks-ai-answers",
               "robots-unreadable", "no-robots", "hreflang-static-cluster",
               "translations-parked", "heavy-images", "dataset-unbound",
               # У находки появился адрес раздела; наряд остаётся на сайт: страницы
               # с таким адресом может не быть, а если есть — чинить надо не её.
-              "stale-year", "duplicate-risk", "noindex-group", "lastmod-fake"}
+              "stale-year", "duplicate-risk", "noindex-group", "lastmod-fake",
+              "yandex-additional-blocked", "market-engine-missing",
+              "cn-host-risk", "baidu-not-verified", "baiduspider-blocked",
+              "domain-doorway", "domain-spam-terms", "domain-pbn", "domain-lang-change",
+              "domain-parked", "domain-topic-low", "domain-archive-gap", "spam-anchors",
+              "link-spike", "index-uncovered", "no-measure",
+              "bot-blocked-cdn", "indexnow-missing",
+              "entity-fact-mismatch", "not-in-common-crawl",
+              "maps-listing-missing", "maps-link-untagged",
+              "google-ai-language-unconfirmed",
+              "pagetype-missing", "localbusiness-missing", "app-store-link-missing",
+              "app-banner-missing"}
 
 HEADER = "<!-- indexgap-brief -->"
 
@@ -509,6 +672,7 @@ def build(pages: list, analysis: dict, cfg: dict = None,
                        "body": "\n".join(body), "count": len(group)})
 
     # ── постранично ───────────────────────────────────────────────────────────
+    from .checks import weight
     order = {"critical": 0, "warning": 1, "info": 2}
     for url in sorted(by_page, key=lambda u: (
             min(order.get(l, 3) for l, _c, _m in by_page[u]), -len(by_page[u]), u)):
@@ -522,7 +686,8 @@ def build(pages: list, analysis: dict, cfg: dict = None,
         body.append(tr("Адрес: {a0}", a0=url))
         body.append("")
         body.append(tr("Что не так:"))
-        for level, code, message in sorted(found, key=lambda i: order.get(i[0], 3)):
+        for level, code, message in sorted(found, key=lambda i: (order.get(i[0], 3),
+                                                                 weight(i[1]))):
             body.append(f"- **`{code}`** ({level}) — {message}")
             body += advise(code)
         row = (rows_by_key or {}).get(url)

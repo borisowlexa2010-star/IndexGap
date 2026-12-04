@@ -1,102 +1,107 @@
 # -*- coding: utf-8 -*-
 """
-Язык текста по частым служебным словам — без словарей и зависимостей.
+Язык текста — по письму и частым служебным словам, без словарей и зависимостей.
 
-Письменность (`signals.text_script`) отличает русский от арабского, но не
-немецкий от английского, арабский от фарси и урду, индонезийский от
-малайского. А непереведённая страница многоязычного сайта — это как раз
-английский текст под `lang="de"` или индонезийский под `lang="ms"`: шаблон
-перевели, тело — нет.
+Два шага.
+
+  1. **Письмо.** Хангыль — это корейский, кана — японский, тайское письмо —
+     тайский, грузинское — грузинский: там, где письмом пишется один язык из
+     известных пакету, письмо и решает. Иероглифы без каны и хангыля —
+     китайский (кантонский, если в тексте знаки письменного кантонского).
+  2. **Служебные слова** — для письма, которое делят несколько языков:
+     латиница, кириллица, арабица, деванагари, бенгальское, еврейское,
+     эфиопское. Непереведённая страница многоязычного сайта — это как раз
+     английский текст под `lang="de"` или индонезийский под `lang="ms"`:
+     шаблон перевели, тело — нет.
 
 Служебные слова («the», «und», «که», «کے», «bisa») составляют треть любого
 текста и почти не пересекаются между языками; там, где пересекаются
 (индонезийский и малайский), в списках стоят именно различающие слова.
 Вердикт выносится только при запасе: лучший язык набирает заметно больше
-второго, а слов в тексте достаточно. Иначе — «не знаю».
+второго, а слов в тексте достаточно. Иначе — «не знаю». Письмо, которое
+пакет не умеет делить между языками (тибетское — тибетский и дзонг-кэ),
+вердикта не даёт никогда.
+
+Списки и таблицы письма — `indexgap/data/languages.json` (`source`, `date`).
 """
 
 from __future__ import annotations
 
 import re
 
+from . import refdata
+
+_DATA = refdata.load("languages.json")
+LANGUAGES = _DATA["languages"]
+ALIASES = dict(_DATA.get("aliases") or {})
+
 # Слова пишутся в нижнем регистре; для арабицы — как есть.
-STOPWORDS = {
-    "en": "the of and to in is that for it with as was on are be this by not or have "
-          "from at an but they which you your will can all their has more if about "
-          "would there what when been its also who into than",
-    "de": "der die und in den von zu das mit sich des auf für ist im dem nicht ein eine "
-          "als auch es an werden aus er hat dass sie nach wird bei einer um am sind noch "
-          "wie einem über so zum kann oder",
-    "fr": "le la les de des et en du un une est pour que qui dans ne pas sur au par plus "
-          "avec ce il se sont vous ou elle aux nous mais leur cette être été sa son",
-    "es": "el la de que y en los las del se por un una para con no es al lo como más pero "
-          "sus su le ya o este fue ha sí porque esta son entre cuando muy sin sobre",
-    "it": "il di che la e per un in è non una sono del con le si da al lo della gli dei "
-          "anche più ma come nel alla questo delle ha nella essere sul",
-    "pt": "de que o a e do da em um para é com não uma os no se na por mais as dos como "
-          "mas foi ao ele das tem à seu sua ou ser quando muito há nos já está",
-    "nl": "de het een en van in is dat op te zijn met voor niet aan er ook als bij door "
-          "maar om dan zou of wordt worden deze naar heeft hun",
-    "sv": "och i att det som en på är av för med till den har de inte om ett men var jag "
-          "sig så under från vid också eller",
-    "da": "og i at det er en til på af med for den som de ikke har et kan vi var men fra "
-          "jeg også skal eller når",
-    "pl": "i w na z że do się nie to jest o jak po co ale od za czy przez dla jego są być "
-          "tak już może jej oraz",
-    "cs": "a v se na je že to s z do o i jako ale pro jsou by po k jeho jak tak už jen "
-          "byl ve od které",
-    "tr": "ve bir bu da de için ile çok gibi daha ne olarak olan kadar ama en sonra her "
-          "veya değil var mı nasıl şu",
-    "ro": "și de la în a cu pe că nu un o din care este pentru mai sau se fi ce sunt "
-          "dar după prin acest",
-    "vi": "và của là có không được cho trong các người một những với này đã để khi từ "
-          "đến cũng thì như ra",
-    # Индонезийский и малайский: общих слов много, различающие — в конце.
-    "id": "yang dan di ini itu dengan untuk tidak dari dalam akan pada juga ke karena "
-          "bisa sudah saja agar tetapi kami anda harus jika atau lebih seperti oleh "
-          "dapat telah setelah selama",
-    "ms": "yang dan di ini itu dengan untuk tidak dari dalam akan pada juga ke kerana "
-          "boleh sudah sahaja supaya tetapi kami anda perlu jika atau lebih seperti oleh "
-          "dapat telah selepas semasa ialah bagi",
-    "ru": "и в не на что с по это как а из к у от для о же за то так но бы все только "
-          "его или уже если вы при был",
-    "uk": "і в не на що з до це як а та від для у за то так але б все тільки його або "
-          "вже якщо ви при був",
-    # Арабица: три языка одним письмом.
-    "ar": "في من على أن إلى التي الذي هذا عن مع هذه كان ما لا هو قد ذلك بين كما أو "
-          "عند تم لم إذا يمكن",
-    "fa": "و در به از که این را با است برای آن یک می تا شود هم شده یا اما بر نیز "
-          "باید کنید شما",
-    "ur": "کے میں ہے کی اور سے کو یہ کا نے پر ہیں بھی کہ ایک ہو کر گا آپ جو اس "
-          "لیے ساتھ",
-    "hi": "के है में की और से को का एक यह पर हैं भी लिए कि नहीं या तो आप जो कर इस "
-          "हो साथ",
-    "bn": "এবং এই একটি করে থেকে না জন্য হয় আপনি যে কি তার করা আর হবে সঙ্গে বা "
-          "ও কিন্তু এর",
-}
+STOPWORDS = {code: info["stopwords"] for code, info in LANGUAGES.items()
+             if info.get("stopwords")}
 WORDS = {lang: set(text.split()) for lang, text in STOPWORDS.items()}
 
+# Языки по письму: основное и дополнительные (`sr` — кириллица и латиница).
+BY_SCRIPT = {}
+for _code, _info in LANGUAGES.items():
+    for _script in [_info["script"]] + list(_info.get("also") or ()):
+        BY_SCRIPT.setdefault(_script, set()).add(_code)
+AMBIGUOUS = {script: set(codes) for script, codes in
+             (_DATA.get("ambiguous_scripts") or {}).items()}
+# Письмо одного языка: его и называет письмо. Иероглифы — отдельный разбор.
+CJK = {"han", "kana", "hangul"}
+UNIQUE = {script: next(iter(codes)) for script, codes in BY_SCRIPT.items()
+          if len(codes) == 1 and script not in AMBIGUOUS and script not in CJK}
+# Всё, что пакет умеет назвать.
+KNOWN = frozenset(set(WORDS) | set(UNIQUE.values()) | {"zh", "yue", "ja", "ko"})
+
 # Пары, которые отличаются в основном различающими словами: для них порог мягче.
-CLOSE = {frozenset(p) for p in (("id", "ms"), ("ru", "uk"), ("da", "sv"), ("es", "pt"),
-                                ("cs", "pl"))}
+CLOSE = {frozenset(p) for p in _DATA.get("close") or ()}
+# Взаимопонятные письменные нормы: одна под `lang` другой — не непереведённая
+# страница (хорватский текст под `bs`, кантонский — под `zh`).
+SAME_WRITTEN = {}
+for _group in _DATA.get("same_written") or ():
+    for _code in _group:
+        SAME_WRITTEN.setdefault(_code, set()).update(_group)
 
 MIN_TOKENS = 40
+# Письмо называет язык, только если оно — основная часть букв.
+SCRIPT_SHARE = 0.6
+# Китайский текст с каной от этой доли букв — японский (как `signals.cjk_swap`).
+KANA_SHARE = 0.03
 
-# Для близких пар служебных слов мало: индонезийский и малайский делят почти
-# все. Различают их обиходные слова, и сайт на двух языках сам их показывает:
-# paspor/pasport, tim/pasukan, periksa/semak, kantor/pejabat.
-DISTINCT = {
-    "id": set("paspor tim periksa kantor bisa karena saja agar silakan setelah "
-              "selama hari uang mobil anda harus kartu formulir rincian dukungan "
-              "pembayaran sekarang tetapi bagaimana".split()),
-    "ms": set("pasport pasukan semak pejabat boleh kerana sahaja supaya sila selepas "
-              "semasa wang kereta perlu kad borang butiran sokongan bayaran sekarang "
-              "tetapi bagaimana ialah".split()),
-}
-for _a, _b in (("id", "ms"),):
+# Для близких пар служебных слов мало: индонезийский и малайский, датский и
+# норвежский делят почти все. Различают их обиходные слова, и сайт на двух
+# языках сам их показывает: paspor/pasport, tim/pasukan, hvad/hva, mig/meg.
+DISTINCT = {lang: set(text.split()) for lang, text in (_DATA.get("distinct") or {}).items()}
+DISTINCT_PAIRS = {frozenset(p) for p in _DATA.get("distinct_pairs") or ()}
+for _pair in DISTINCT_PAIRS:
+    _a, _b = sorted(_pair)
     _shared = DISTINCT[_a] & DISTINCT[_b]
     DISTINCT[_a] -= _shared
     DISTINCT[_b] -= _shared
+
+# Слово → языки, в чьём списке оно есть: текст проходится один раз, а не
+# по разу на каждый из сотни языков.
+_INDEX = {}
+for _lang, _vocab in WORDS.items():
+    for _word in _vocab:
+        _INDEX.setdefault(_word, []).append(_lang)
+
+_ZH_SIMPLIFIED = frozenset(_DATA.get("zh_simplified") or "")
+_ZH_TRADITIONAL = frozenset(_DATA.get("zh_traditional") or "")
+_YUE = frozenset(_DATA.get("yue_marks") or "")
+
+
+def canonical(code: str) -> str:
+    """Код языка без региона и письма, с заменой синонимов: `no` → `nb`, `iw` → `he`."""
+    code = primary(code)
+    return ALIASES.get(code, code)
+
+
+def same_written(a: str, b: str) -> bool:
+    """Одна письменная норма или взаимопонятные (`hr`/`bs`/`sr`, `zh`/`yue`)."""
+    a, b = canonical(a), canonical(b)
+    return a == b or b in SAME_WRITTEN.get(a, ())
 
 
 def tokens(text: str) -> list:
@@ -106,12 +111,12 @@ def tokens(text: str) -> list:
     резало «रुपये» на «र», «प», «य».
     """
     from .core import tokenize
-    return [t.lower() for t in tokenize(text or "") if not t.isdigit()]
+    return [t for t in tokenize(text or "") if not t.isdigit()]
 
 
 # Конец фразы: после него слово с заглавной — начало предложения, а не имя.
-_PHRASE = re.compile(r"[.!?…:;\n]+")
-_SENTENCE_END = re.compile(r"[.!?…]\W*$")
+_PHRASE = re.compile(r"[.!?…:;\n؟۔।॥။።。！？]+")
+_SENTENCE_END = re.compile(r"[.!?…؟۔।॥။።。！？]\W*$")
 ALL_WORDS = set().union(*WORDS.values())
 
 
@@ -131,23 +136,126 @@ def _names(text: str) -> dict:
     return out
 
 
+def _scripts(text: str) -> tuple:
+    """(основное письмо, его доля букв, число букв, {письмо: букв}) по выборке текста."""
+    from .signals import LANG_SCRIPT_SAMPLE, _LETTERS, _SCRIPT_RE, _count
+    text = text or ""
+    if len(text) > 2 * LANG_SCRIPT_SAMPLE:
+        text = text[:LANG_SCRIPT_SAMPLE] + "\n" + text[-LANG_SCRIPT_SAMPLE:]
+    letters = "".join(_LETTERS.findall(text))
+    if not letters:
+        return "", 0.0, 0, {}
+    counts = {name: _count(rx, letters) for name, rx in _SCRIPT_RE.items()}
+    # Иероглифы, кана и хангыль — одна семья: японская фраза — это кандзи
+    # вперемешку с каной, и по отдельности ни то, ни другое не основное.
+    family = sum(counts[s] for s in CJK)
+    best = max(counts, key=counts.get)
+    if family and family >= counts[best]:
+        return "cjk", family / len(letters), len(letters), counts
+    return best, counts[best] / len(letters), len(letters), counts
+
+
+def _cjk(text: str, share: float, letters: int, counts: dict, min_letters: int) -> tuple:
+    if share < SCRIPT_SHARE or letters < min_letters:
+        return "", 0.0, 0.0
+    family = sum(counts[s] for s in CJK)
+    if counts["hangul"] >= family / 2:
+        return "ko", counts["hangul"] / letters, float("inf")
+    if counts["kana"] >= KANA_SHARE * letters:
+        return "ja", family / letters, float("inf")
+    if counts["han"] < family / 2:
+        return "", 0.0, 0.0
+    sample = text if len(text) <= 20000 else text[:20000]
+    marks = sum(1 for ch in sample if ch in _YUE)
+    if marks >= 3 and marks >= 0.01 * counts["han"]:
+        return "yue", counts["han"] / letters, float("inf")
+    return "zh", counts["han"] / letters, float("inf")
+
+
+def zh_variant(text: str) -> str:
+    """
+    `Hans` или `Hant` — упрощённые или традиционные иероглифы; пусто, если не
+    понять. Считаются частые знаки, которые пишутся только в одной из норм
+    (们/們, 这/這, 国/國): нужно не меньше четырёх и перевес втрое.
+    """
+    sample = (text or "")[:20000]
+    hans = sum(1 for ch in sample if ch in _ZH_SIMPLIFIED)
+    hant = sum(1 for ch in sample if ch in _ZH_TRADITIONAL)
+    if hans >= 4 and hans >= 3 * hant:
+        return "Hans"
+    if hant >= 4 and hant >= 3 * hans:
+        return "Hant"
+    return ""
+
+
+def declared_zh_variant(lang: str) -> str:
+    """Какие иероглифы обещает `lang`: письмо (`zh-Hant`) или регион (`zh-TW`)."""
+    parts = [p.lower() for p in re.split(r"[-_]", (lang or "").strip())]
+    if not parts or canonical(parts[0]) not in ("zh", "yue"):
+        return ""
+    for part in parts[1:]:
+        if part in ("hans", "hant"):
+            return part.capitalize()
+    for part in parts[1:]:
+        if part in ("cn", "sg", "my"):
+            return "Hans"
+        if part in ("tw", "hk", "mo"):
+            return "Hant"
+    return ""
+
+
 def identify(text: str, candidates=None, min_tokens: int = MIN_TOKENS) -> tuple:
     """
-    (язык, доля служебных слов, запас над вторым) или ("", 0, 0), если
-    вердикта нет: слов мало, служебных почти нет или два языка идут вровень.
+    (язык, доля служебных слов или букв письма, запас над вторым) или
+    ("", 0, 0), если вердикта нет: слов мало, служебных почти нет, два языка
+    идут вровень или письмо пакет между языками не делит.
     """
+    script, share, letters, counts = _scripts(text)
+    if not letters:
+        return "", 0.0, 0.0
+    allowed = None if candidates is None else {canonical(c) for c in candidates}
+    if script == "cjk":
+        found = _cjk(text, share, letters, counts, min_tokens)
+        if found[0] and (allowed is None or found[0] in allowed):
+            return found
+        return "", 0.0, 0.0
+    if share >= SCRIPT_SHARE and script in AMBIGUOUS:
+        return "", 0.0, 0.0
+    if share >= SCRIPT_SHARE and script in UNIQUE:
+        lang = UNIQUE[script]
+        if letters >= 2 * min_tokens and (allowed is None or lang in allowed):
+            return lang, share, float("inf")
+        return "", 0.0, 0.0
+    # Служебные слова. Чужое письмо в тексте (бренд латиницей на русской
+    # странице) — не слова этого языка: считаются слова основного письма.
+    from .signals import _SCRIPT_RE
     words = tokens(text)
+    if share >= SCRIPT_SHARE and script in BY_SCRIPT:
+        rx = _SCRIPT_RE[script]
+        words = [w for w in words if rx.match(w)]
+        pool = BY_SCRIPT[script]
+    else:
+        pool = WORDS
     if len(words) < min_tokens:
         return "", 0.0, 0.0
-    langs = [l for l in (candidates or WORDS) if l in WORDS]
+    langs = [l for l in pool if l in WORDS and (allowed is None or l in allowed)]
+    if not langs:
+        return "", 0.0, 0.0
     names = _names(text)
+    wanted = set(langs)
+    hits = dict.fromkeys(langs, 0)
+    seen = {lang: set() for lang in langs}
+    for w in words:
+        for lang in _INDEX.get(w, ()):
+            if lang in wanted:
+                hits[lang] += 1
+                seen[lang].add(w)
     scores, distinct = {}, {}
     for lang in langs:
         vocab = WORDS[lang]
-        hits = sum(1 for w in words if w in vocab)
-        hits -= sum(n for w, n in names.items() if w in vocab)
-        scores[lang] = max(hits, 0) / len(words)
-        distinct[lang] = len({w for w in words if w in vocab} - set(names))
+        got = hits[lang] - sum(n for w, n in names.items() if w in vocab)
+        scores[lang] = max(got, 0) / len(words)
+        distinct[lang] = len(seen[lang] - set(names))
     ranked = sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))
     if not ranked or ranked[0][1] < 0.08:
         return "", 0.0, 0.0
@@ -156,7 +264,7 @@ def identify(text: str, candidates=None, min_tokens: int = MIN_TOKENS) -> tuple:
     if distinct[ranked[0][0]] < 3:
         return "", 0.0, 0.0
     best, share = ranked[0]
-    if len(ranked) > 1 and {best, ranked[1][0]} <= set(DISTINCT):
+    if len(ranked) > 1 and frozenset((best, ranked[1][0])) in DISTINCT_PAIRS:
         # Близкая пара — решают различающие слова, а не служебные.
         a, b = best, ranked[1][0]
         hits = {l: sum(1 for w in words if w in DISTINCT[l]) for l in (a, b)}
@@ -183,13 +291,25 @@ def mismatch(declared: str, text: str) -> str:
     """
     Язык текста, если он уверенно другой, чем объявленный — и пакет оба
     языка знает. Иначе пусто: неизвестный язык не повод для находки.
+
+    Для китайского ответ бывает `zh-Hans` или `zh-Hant`: `lang="zh-TW"` над
+    упрощёнными иероглифами — тоже непереведённая (неадаптированная) страница.
     """
-    want = primary(declared)
-    if want not in WORDS:
+    want = canonical(declared)
+    if want not in KNOWN:
         return ""
     got, _, _ = identify(text)
-    if not got or got == want:
+    if not got:
         return ""
+    if got == want or same_written(got, want):
+        promised = declared_zh_variant(declared)
+        if promised and got in ("zh", "yue"):
+            found = zh_variant(text)
+            if found and found != promised:
+                return "zh-" + found
+        return ""
+    if want not in WORDS or got not in WORDS:
+        return got
     # Перевод со списком иностранных названий (книги, фильмы, модели): сами
     # фразы — на объявленном языке, а чужие слова стоят в строках без точки.
     # Если в предложениях объявленного языка больше, тело переведено.
@@ -201,3 +321,8 @@ def mismatch(declared: str, text: str) -> str:
         if mine > theirs:
             return ""
     return got
+
+
+def names() -> dict:
+    """{код: английское название} всех языков, которые пакет умеет назвать."""
+    return {code: info["name"] for code, info in LANGUAGES.items() if code in KNOWN}

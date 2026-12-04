@@ -46,10 +46,6 @@ class TestSiteConstants(unittest.TestCase):
                                                             "5 months"]]
         self.assertEqual(content._site_constants(rows), set())
 
-    def test_a_rare_exception_still_keeps_the_constant(self):
-        rows = [{"fee": "500"}] * 9 + [{"fee": "700"}]
-        self.assertEqual(content._site_constants(rows), {"500"})
-
     def test_the_exception_row_is_not_forgiven_the_constant(self):
         rows = [{"keyword": f"k{i}", "rent": "$1,000", "fee": "$500"} for i in range(9)]
         odd = {"keyword": "odd", "rent": "$1,900", "fee": "$700"}

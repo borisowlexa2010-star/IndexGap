@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>The ten indexgap commands</title>
+<title>The 29 indexgap commands</title>
 <meta name="description" content="What each indexgap command does and where it sits in the pipeline, from auditing the dataset to measuring citations in AI search.">
 <link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/commands/index.html">
 <meta property="og:type" content="article">
-<meta property="og:title" content="The ten indexgap commands">
+<meta property="og:title" content="The 29 indexgap commands">
 <meta property="og:description" content="What each indexgap command does and where it sits in the pipeline, from auditing the dataset to measuring citations in AI search.">
 <meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/commands/index.html">
 <meta property="og:image" content="https://borisowlexa2010-star.github.io/IndexGap/og.png">
@@ -17,9 +17,9 @@
 <meta name="author" content="Alexey Borisov">
 <script type="application/ld+json">{
  "@context":"https://schema.org","@type":"TechArticle",
- "headline":"The ten indexgap commands","description":"What each indexgap command does and where it sits in the pipeline, from auditing the dataset to measuring citations in AI search.",
+ "headline":"The 29 indexgap commands","description":"What each indexgap command does and where it sits in the pipeline, from auditing the dataset to measuring citations in AI search.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/commands/index.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-03",
+ "datePublished":"2026-08-29","dateModified":"2026-12-04",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -75,6 +75,11 @@ ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
 ul.plain li{display:flex;gap:.7rem;align-items:baseline}
 ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
 ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
 footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
 font-size:.85rem;color:var(--ink3)}
 </style>
@@ -85,11 +90,12 @@ font-size:.85rem;color:var(--ink3)}
   <a class="brand" href="../index.html">indexgap</a>
   <a href="../checks/index.html">Checks</a>
   <a href="../commands/index.html">Commands</a>
+  <a href="../guide.html">Guide</a>
   <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
 </nav>
 
 
-<h1>The ten commands</h1>
+<h1>The 29 commands</h1>
 <p class="lede">The pipeline runs in the order the pages do: audit the dataset
 before generating, audit the pages after, turn the findings into work orders,
 then publish and measure.</p>
@@ -107,12 +113,12 @@ person or an agent can pick up, and
 sitemap to what search engines actually indexed — the step that answers why
 correct pages still earn nothing.</p>
 <div class="scroll"><table><thead><tr><th>Command</th><th>What it does</th></tr>
-</thead><tbody><tr><td><a href="init.html"><code>indexgap init</code></a></td><td>Read the project and record what makes it different</td></tr><tr><td><a href="plan.html"><code>indexgap plan</code></a></td><td>Audit the dataset before a single page is generated</td></tr><tr><td><a href="check.html"><code>indexgap check</code></a></td><td>The full audit of generated pages</td></tr><tr><td><a href="brief.html"><code>indexgap brief</code></a></td><td>Turn findings into work orders</td></tr><tr><td><a href="sitemap.html"><code>indexgap sitemap</code></a></td><td>Build a sitemap from what actually exists</td></tr><tr><td><a href="notify.html"><code>indexgap notify</code></a></td><td>Push new and changed URLs to IndexNow</td></tr><tr><td><a href="portfolio.html"><code>indexgap portfolio</code></a></td><td>One table across every project</td></tr><tr><td><a href="profiles.html"><code>indexgap profiles</code></a></td><td>Show the built-in content profiles</td></tr><tr><td><a href="doctor.html"><code>indexgap doctor</code></a></td><td>The crawl-to-index funnel</td></tr><tr><td><a href="fetch.html"><code>indexgap fetch</code></a></td><td>Download a live site for check when there is no build</td></tr><tr><td><a href="diff.html"><code>indexgap diff</code></a></td><td>What a deploy breaks: two builds compared</td></tr><tr><td><a href="prompts.html"><code>indexgap prompts</code></a></td><td>Check a prompt set and build a paste pack</td></tr><tr><td><a href="cite.html"><code>indexgap cite</code></a></td><td>Measure whether AI search cites and recommends you</td></tr></tbody></table></div>
+</thead><tbody><tr><td><a href="init.html"><code>indexgap init</code></a></td><td>Read the project and record what makes it different</td></tr><tr><td><a href="status.html"><code>indexgap status</code></a></td><td>Where the project stands and what to run next</td></tr><tr><td><a href="plan.html"><code>indexgap plan</code></a></td><td>Audit the dataset before a single page is generated</td></tr><tr><td><a href="check.html"><code>indexgap check</code></a></td><td>The full audit of generated pages</td></tr><tr><td><a href="brief.html"><code>indexgap brief</code></a></td><td>Turn findings into work orders</td></tr><tr><td><a href="sitemap.html"><code>indexgap sitemap</code></a></td><td>Build a sitemap from what actually exists</td></tr><tr><td><a href="notify.html"><code>indexgap notify</code></a></td><td>Push new and changed URLs to IndexNow</td></tr><tr><td><a href="portfolio.html"><code>indexgap portfolio</code></a></td><td>One table across every project</td></tr><tr><td><a href="profiles.html"><code>indexgap profiles</code></a></td><td>Show the built-in content profiles</td></tr><tr><td><a href="doctor.html"><code>indexgap doctor</code></a></td><td>The crawl-to-index funnel</td></tr><tr><td><a href="crawlers.html"><code>indexgap crawlers</code></a></td><td>Bot visits from Cloudflare, Ahrefs or a log, by index</td></tr><tr><td><a href="markets.html"><code>indexgap markets</code></a></td><td>Which search engines and consoles your markets need</td></tr><tr><td><a href="engines.html"><code>indexgap engines</code></a></td><td>Which indexes are green, amber or red, and what to do today</td></tr><tr><td><a href="fetch.html"><code>indexgap fetch</code></a></td><td>Download a live site for check when there is no build</td></tr><tr><td><a href="diff.html"><code>indexgap diff</code></a></td><td>What a deploy breaks: two builds compared</td></tr><tr><td><a href="prompts.html"><code>indexgap prompts</code></a></td><td>Check a prompt set and build a paste pack</td></tr><tr><td><a href="analytics.html"><code>indexgap analytics</code></a></td><td>Set up analytics for visits from AI assistants</td></tr><tr><td><a href="listings.html"><code>indexgap listings</code></a></td><td>A short checklist of directories worth a listing</td></tr><tr><td><a href="domain-check.html"><code>indexgap domain-check</code></a></td><td>Check a domain's past before you buy it</td></tr><tr><td><a href="entity.html"><code>indexgap entity</code></a></td><td>Profiles of the brand off the site, checked against brand.json</td></tr><tr><td><a href="maps.html"><code>indexgap maps</code></a></td><td>Which map listings the project's markets need, and the traffic they send</td></tr><tr><td><a href="cite.html"><code>indexgap cite</code></a></td><td>Measure whether AI search cites and recommends you</td></tr><tr><td><a href="ctr-gap.html"><code>indexgap ctr-gap</code></a></td><td>Snippets that get fewer clicks than the site's own curve</td></tr><tr><td><a href="integrations.html"><code>indexgap integrations</code></a></td><td>Which external services are connected, and do the keys work</td></tr><tr><td><a href="timeline.html"><code>indexgap timeline</code></a></td><td>Which content worked, against when it was published and edited</td></tr><tr><td><a href="indexnow.html"><code>indexgap indexnow</code></a></td><td>IndexNow for one project or the whole portfolio</td></tr><tr><td><a href="bing.html"><code>indexgap bing</code></a></td><td>Bing Webmaster API: export queries, pages and crawl errors; submit URLs</td></tr><tr><td><a href="skills.html"><code>indexgap skills</code></a></td><td>Install the agent skills anywhere, without cloning the repository</td></tr><tr><td><a href="mcp.html"><code>indexgap mcp</code></a></td><td>Serve the package as MCP tools over stdio</td></tr></tbody></table></div>
 
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-03">2026-12-03</time>,
-  for indexgap 1.32.0.</p>
-  <p>indexgap 1.32.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-04">2026-12-04</time>,
+  for indexgap 2.0.0.</p>
+  <p>indexgap 2.0.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

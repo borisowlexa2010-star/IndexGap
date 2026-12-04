@@ -287,7 +287,7 @@ def _dearer_dollar(kind: str, added_shown: list, added: list, missing: list) -> 
 # Запятая, точка и скобка обрывают поиск: «für $49 Pro, für $29 Basic» —
 # метка после цены, и прошлое слово чужое.
 _LABEL_WORD = re.compile(r"[^\W\d_][\w\-’']*")
-_LABEL_STOP = re.compile(r"[.,;!?()\[\]\n،、。，；！？|]")
+_LABEL_STOP = re.compile(r"[.,;!?()\[\]\n،、。，；！？|\u061b\u061f\u06d4\u0964\u104a\u104b\u1362\u1363]")
 _LABEL_REACH = 60
 _LABEL_WORDS = 4
 

@@ -2,7 +2,6 @@
 """1.31: разбор ответов — названные бренды, рекомендации, находки, сравнение."""
 
 import copy
-import io
 import json
 import os
 import shutil
@@ -14,8 +13,9 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
+from helpers import run_both as run
 
-from indexgap import aeo_score, cli, prompts
+from indexgap import aeo_score, prompts
 from indexgap.core import SourceError
 
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixture", "131")
@@ -27,13 +27,6 @@ def answer(pid, text, engine="chatgpt", via="app_paste", sample=1, **extra):
     return dict({"engine": engine, "id": pid, "prompt": "", "sample": sample,
                  "collected_via": via, "text": text, "urls": [], "domains": [],
                  "source": "", "note": ""}, **extra)
-
-
-def run(argv):
-    out = io.StringIO()
-    with mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", out):
-        code = cli.main(argv)
-    return code, out.getvalue()
 
 
 class TestNamed(unittest.TestCase):

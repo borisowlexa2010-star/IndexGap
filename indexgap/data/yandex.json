@@ -1,0 +1,26 @@
+{
+  "source": "Yandex Webmaster API v4 docs (yandex.ru/dev/webmaster) and Yandex Cloud Search API docs (yandex.cloud/docs/search-api)",
+  "date": "2026-11",
+  "webmaster": {
+    "api": "https://api.webmaster.yandex.net/v4",
+    "token_env": "YANDEX_WEBMASTER_TOKEN",
+    "auth_header": "OAuth",
+    "docs": "https://yandex.ru/dev/webmaster/doc/ru/reference/host-recrawl",
+    "note": {"ru": "Квота переобхода суточная и своя у каждого сайта; пакет читает её из API (recrawl/quota), а не хранит.",
+             "en": "The recrawl quota is daily and per site; the package reads it from the API (recrawl/quota) instead of storing it."}
+  },
+  "wordstat": {
+    "title": "Yandex Cloud Search API — Wordstat",
+    "docs": "https://yandex.cloud/ru/docs/search-api/concepts/wordstat",
+    "date": "2026-11",
+    "price_rub_per_1000": 20,
+    "limits": {"per_hour": 100, "per_day": 1000},
+    "price_note": {"ru": "около 20 ₽ за 1 000 запросов", "en": "about 20 RUB per 1,000 requests"},
+    "direct_api": {
+      "since": "2026-10-18",
+      "http_status": 509,
+      "note": {"ru": "методы Wordstat в API Директа с 18.10.2026 отвечают ошибкой 509 — частотность теперь берётся через Wordstat в Yandex Cloud Search API",
+               "en": "the Wordstat methods of the Direct API answer with error 509 since 2026-10-18 — search volumes now come from Wordstat in Yandex Cloud Search API"}
+    }
+  }
+}

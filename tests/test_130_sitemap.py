@@ -12,29 +12,22 @@
 """
 
 import hashlib
-import io
 import json
 import os
 import re
 import shutil
-import sys
 import tempfile
 import unittest
 import zipfile
-from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
-from indexgap import cli, core, doctor, publish, report
+from helpers import run
+from helpers import write
+from indexgap import core, doctor, publish, report
 
 SITE = "https://example.com"
 KEY = "0123456789abcdef0123456789abcdef"
 TEXT = "Средняя аренда $900 в месяц, минимум -5 C, залог 1,500."
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 def html_page(title, body):
@@ -48,15 +41,6 @@ def legacy_hash(page):
     payload = "\x00".join([(page.title or "").strip(), (page.description or "").strip(),
                            " ".join(re.findall(r"\w+", (page.text or "").lower()))])
     return hashlib.sha256(payload.encode("utf-8")).hexdigest()[:16]
-
-
-def run(*argv):
-    with mock.patch.object(sys, "stdout", io.StringIO()) as printed:
-        try:
-            code = cli.main(list(argv))
-        except SystemExit as exc:
-            code = exc.code
-    return code, printed.getvalue()
 
 
 class Base(unittest.TestCase):

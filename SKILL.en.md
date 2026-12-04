@@ -15,11 +15,20 @@ You write the text yourself, and hand everything that can be computed
 deterministically to the package. It does not replace you — it catches what
 nobody can catch by eye across hundreds of pages.
 
-## First, install it into the project
+## First, see where the project stands
 
 ```bash
-indexgap --help          # is the command there at all
-cd <project root> && indexgap init
+cd <project root> && indexgap   # the same as indexgap status: no network, writes nothing
+```
+
+With no command `indexgap` prints the project status: whether `indexgap.json`
+was found, a `check` summary, which steps already have data (the build's
+sitemap, console exports, markets, keys) and the next three commands. Start a
+session with it and follow its hints. If no `indexgap.json` is found, install
+it into the project:
+
+```bash
+indexgap init
 ```
 
 `init` works out the pages directory, the site address, the content type and
@@ -31,9 +40,13 @@ flags.
 "guessed" wherever it guessed. A wrong pages directory is the most common cause
 of the false verdict "every page is an orphan".
 
-No `indexgap` command: install the package with `pipx install indexgap` (from
-source, `pipx install -e .` in its directory; without installing,
-`PYTHONPATH=<directory> python3 -m indexgap`).
+No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
+or install it once with `pipx install indexgap`. From a checkout:
+`PYTHONPATH=<path> python3 -m indexgap …`.
+
+The stage skills for every project, without a clone:
+`uvx indexgap skills install --global` (`--agent codex`, `cursor`, `gemini` or
+`generic` for other agents). `indexgap mcp` serves the same commands as MCP tools.
 
 **An IndexNow key does not carry over between projects.** It is bound to the
 domain by a file in the site root; someone else's key gets a 403. Mint a new
@@ -50,6 +63,7 @@ one with `indexgap init --key`.
 | publishing and diagnosis | `indexgap-publish` | sitemap, IndexNow, "why is there no traffic" |
 | several sites | `indexgap-portfolio` | the person has a portfolio, not one project |
 | AI search and citations | `indexgap-cite` | AI bots in the logs, citations in ChatGPT/Perplexity, "AI answers never mention us" |
+| indexes | `indexgap-engines` | which indexes are red on which project and what to do today |
 
 `indexgap init` installs the skills into the project, under
 `.claude/skills/indexgap-*/`. Claude Code reads them on its own. For Codex,
@@ -73,6 +87,15 @@ A catalogue, an events listing, a feed and a landing page break in different
 ways, and their thresholds differ in substance, not in taste. Ask, and set the
 profile: `--profile catalog | events | ugc | product`. `indexgap profiles`
 prints what each one changes.
+
+When the site is a business site with a blog and landing pages rather than a
+generated catalogue, pick the business profile instead: `saas`, `ecommerce`,
+`local`, `media`, `marketplace`, `app`, `devtools` or `ymyl`. Besides the
+thresholds it sorts the pages into page types (pricing, docs, comparisons,
+product pages, shipping and returns…) and reports the types such a business is
+expected to have and does not (`pagetype-missing`), plus a few documented checks
+on those pages. With a Search Console export, `indexgap ctr-gap gsc.csv --dir
+./public` prints the query intents that have demand and no page.
 
 Two places where the profile decides everything:
 

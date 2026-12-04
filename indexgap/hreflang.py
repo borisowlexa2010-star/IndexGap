@@ -38,26 +38,16 @@ from html.parser import HTMLParser
 
 from .core import HEAD_TAGS, unserved_form, url_key
 from .i18n import N_, tr
+from . import refdata
 
-# ISO 639-1. Список нужен, чтобы отличить язык от страны: без него `en-uk`
-# и `zh-cn` выглядят одинаково правдоподобно, а верен только второй.
-LANGUAGES = {
-    "ab", "aa", "af", "ak", "sq", "am", "ar", "an", "hy", "as", "av", "ae", "ay",
-    "az", "bm", "ba", "eu", "be", "bn", "bh", "bi", "bs", "br", "bg", "my", "ca",
-    "ch", "ce", "ny", "zh", "cv", "kw", "co", "cr", "hr", "cs", "da", "dv", "nl",
-    "dz", "en", "eo", "et", "ee", "fo", "fj", "fi", "fr", "ff", "gl", "ka", "de",
-    "el", "gn", "gu", "ht", "ha", "he", "hz", "hi", "ho", "hu", "ia", "id", "ie",
-    "ga", "ig", "ik", "io", "is", "it", "iu", "ja", "jv", "kl", "kn", "kr", "ks",
-    "kk", "km", "ki", "rw", "ky", "kv", "kg", "ko", "ku", "kj", "la", "lb", "lg",
-    "li", "ln", "lo", "lt", "lu", "lv", "gv", "mk", "mg", "ms", "ml", "mt", "mi",
-    "mr", "mh", "mn", "na", "nv", "nd", "ne", "ng", "nb", "nn", "no", "ii", "nr",
-    "oc", "oj", "cu", "om", "or", "os", "pa", "pi", "fa", "pl", "ps", "pt", "qu",
-    "rm", "rn", "ro", "ru", "sa", "sc", "sd", "se", "sm", "sg", "sr", "gd", "sn",
-    "si", "sk", "sl", "so", "st", "es", "su", "sw", "ss", "sv", "ta", "te", "tg",
-    "th", "ti", "bo", "tk", "tl", "tn", "to", "tr", "ts", "tt", "tw", "ty", "ug",
-    "uk", "ur", "uz", "ve", "vi", "vo", "wa", "cy", "wo", "fy", "xh", "yi", "yo",
-    "za", "zu",
-}
+# Коды по ISO 639-1, письма по ISO 15924 и страны по ISO 3166-1 — в
+# `indexgap/data/hreflang.json` (`source`, `date`): Google принимает в hreflang
+# только их. Список языков нужен, чтобы отличить язык от страны: без него
+# `en-uk` и `zh-cn` выглядят одинаково правдоподобно, а верен только второй.
+_CODES = refdata.load("hreflang.json")
+LANGUAGES = set(_CODES["iso639_1"])
+SCRIPTS = {code.lower() for code in _CODES["iso15924"]}
+REGIONS = set(_CODES["iso3166_1"])
 
 # Коды, которые люди пишут как страну, а они значат совсем другое.
 LOOKS_LIKE_A_COUNTRY = {
@@ -72,7 +62,16 @@ LOOKS_LIKE_A_COUNTRY = {
 }
 
 # То, что пишут вместо страны. Великобритания — GB; UK в ISO 3166-1 нет.
-NOT_A_REGION = {"UK": "GB", "EN": "", "EU": "", "LATAM": "419"}
+# EU, UN и UK, по документации Google, в hreflang ничего не значат.
+NOT_A_REGION = dict(_CODES["not_regions"])
+# Коды стран, которые пишут на месте языка, сверх тех, что выше.
+COUNTRY_NOT_LANGUAGE = dict(_CODES["country_not_language"])
+# Настоящие коды языков, которые пишут, имея в виду страну: `kr`, `se`, `si`.
+LANGUAGE_OR_COUNTRY = dict(_CODES["language_or_country"])
+DEPRECATED = dict(_CODES["deprecated"])
+THREE_LETTER = dict(_CODES["three_letter"])
+ZH_EQUIVALENT = {script.lower(): set(regions)
+                 for script, regions in _CODES["zh_equivalent"].items()}
 
 _TAG_RE = re.compile(r"^([A-Za-z]{2,3})(?:-([A-Za-z]{4}))?(?:-([A-Za-z]{2}|\d{3}))?$")
 
@@ -155,9 +154,11 @@ def check_tag(code: str) -> str:
     """
     Что не так с кодом. Пустая строка — всё в порядке.
 
-    Проверяется форма и то, что первая часть — действительно язык. Регион
-    по ISO 3166-1 не сверяется со списком: он меняется, а ошибки в нём редки
-    по сравнению с классической подменой языка страной.
+    Google принимает в hreflang язык по ISO 639-1, письмо по ISO 15924 и страну
+    по ISO 3166-1 alpha-2 — и прямо пишет, что прочие коды, например `es-419`,
+    не поддерживаются, а `EU`, `UN` и `UK` ничего не значат. Проверяются все три
+    части и типовые подмены: страна вместо языка (`jp`, `cn`, `dk`), снятый
+    код (`iw`, `in`), трёхбуквенный код (`fil`, `yue`).
     """
     value = (code or "").strip()
     if not value:
@@ -173,14 +174,60 @@ def check_tag(code: str) -> str:
         instead, why = LOOKS_LIKE_A_COUNTRY[language]
         return tr(why) + (tr(" — вероятно, имелось в виду `{a0}`", a0=instead)
                           if instead else "")
+    if language in COUNTRY_NOT_LANGUAGE:
+        return tr("«{a0}» — это код страны, а не языка", a0=language) + tr(
+            " — вероятно, имелось в виду `{a0}`", a0=COUNTRY_NOT_LANGUAGE[language])
+    if language in DEPRECATED:
+        return tr("«{a0}» — снятый код ISO 639, сейчас язык пишется `{a1}`",
+                  a0=language, a1=DEPRECATED[language]) + (
+            tr(" — если имелась в виду Индия, нужен `hi-IN` или `en-IN`")
+            if language == "in" else "")
+    if len(language) == 3:
+        if THREE_LETTER.get(language):
+            return tr("«{a0}» — трёхбуквенный код, а Google в hreflang ждёт ISO 639-1: "
+                      "`{a1}`", a0=language, a1=THREE_LETTER[language])
+        if language in THREE_LETTER:
+            return tr("у языка «{a0}» нет кода ISO 639-1, а Google в hreflang принимает "
+                      "только ISO 639-1 — такую разметку он может пропустить", a0=language)
     if language not in LANGUAGES:
         return tr("«{a0}» не является кодом языка по ISO 639-1", a0=language)
+    script = (match.group(2) or "").lower()
+    if script and script not in SCRIPTS:
+        return tr("«{a0}» — не код письма по ISO 15924: ожидается `Hans`, `Hant`, "
+                  "`Latn`, `Cyrl` и т. п.", a0=match.group(2))
     region = (match.group(3) or "").upper()
+    if region.isdigit():
+        return tr("регион «{a0}» — код ООН, а не страна: Google такие коды (`es-419`) "
+                  "не поддерживает. Перечисли страны (`es-MX`, `es-AR`) или оставь "
+                  "язык без региона", a0=region)
     if region in NOT_A_REGION:
         return tr("«{a0}» — не код страны по ISO 3166-1", a0=region) + (
             tr(" — вероятно, имелось в виду `{a0}`", a0=f"{language}-{NOT_A_REGION[region]}")
             if NOT_A_REGION[region] else "")
+    if region and region not in REGIONS:
+        return tr("«{a0}» — не код страны по ISO 3166-1", a0=region)
     return ""
+
+
+def zh_doubles(codes) -> list:
+    """
+    Пары кодов китайского, которые называют одних читателей: `zh-Hans` и
+    `zh-CN`, `zh-Hant` и `zh-TW`. Google выводит письмо из страны, и две версии
+    под такими кодами спорят за одну аудиторию.
+    """
+    seen = {}
+    for code in codes:
+        parts = [p.lower() for p in re.split(r"[-_]", (code or "").strip())]
+        if not parts or parts[0] != "zh" or len(parts) != 2:
+            continue
+        seen.setdefault(parts[1], code)
+    out = []
+    for script, regions in sorted(ZH_EQUIVALENT.items()):
+        if script in seen:
+            for region in sorted(regions):
+                if region.lower() in seen:
+                    out.append((seen[script], seen[region.lower()]))
+    return out
 
 
 def _same_language(a: str, b: str) -> bool:
@@ -248,13 +295,6 @@ def _canonical_to_a_sibling(page, keys) -> bool:
     # x-default делит адрес с языковой версией: он не язык, и решает код той.
     codes = [c for c, k in alternates if k == target and c != "x"]
     return any(c != own for c in codes)
-
-
-def urlsplit_safe(href):
-    try:
-        return urlsplit(href)
-    except ValueError:
-        return urlsplit("")
 
 
 def _origin(parts):
@@ -325,6 +365,26 @@ def _misformed(alternates: list, known: dict) -> list:
         if text not in found:
             found.append(text)
     return found
+
+
+def _country_slip(code: str, text: str) -> str:
+    """
+    Сообщение, если код языка, похожий на код страны (`kr`, `si`, `se`), стоит
+    над текстом на языке этой страны; иначе пусто. Текст судит `langid`, и
+    только уверенно: без вердикта находки нет.
+    """
+    from . import langid
+    language = code.lower().split("-")[0]
+    entry = LANGUAGE_OR_COUNTRY.get(language) or {}
+    got = langid.identify(text or "")[0]
+    if not got or langid.same_written(got, language) or got not in entry.get("meant", "").split():
+        return ""
+    name = entry.get("language") or ""
+    head = (tr("«{a0}» — код языка ({a1}), а не страны {a2}", a0=language, a1=name,
+               a2=entry["country"]) if name else
+            tr("«{a0}» — не код языка", a0=language))
+    return head + tr(": текст страницы на «{a0}» — для этой страны нужен код `{a1}`",
+                     a0=got, a1=f"{got}-{entry['country']}")
 
 
 def _latin_not_cyrillic(text: str) -> bool:
@@ -688,6 +748,15 @@ def check(pages: list, cfg: dict = None) -> dict:
                 "версия. Для Великобритании нужен код `en-GB`",
                 a0=tr(LOOKS_LIKE_A_COUNTRY["uk"][1]))))
 
+        # То же для других кодов языка, похожих на страну: `kr` — канури, а не
+        # Корея, `si` — сингальский, а не Словения, `se` — северносаамский, а
+        # не Швеция. Код верен, подмену выдаёт текст на языке этой страны.
+        if own and own[0].lower().split("-")[0] in LANGUAGE_OR_COUNTRY \
+                and own[0].lower().split("-")[0] != "uk":
+            slip = _country_slip(own[0], page.text)
+            if slip:
+                issues.append(("warning", page.url, "hreflang-lang-mismatch", slip))
+
         # Члены кластера должны соглашаться, на каком языке каждая версия:
         # страница, которая называет себя «en», а соседями названа «fr»,
         # ломает кластер для всех.
@@ -774,6 +843,20 @@ def check(pages: list, cfg: dict = None) -> dict:
                         "Они законно похожи почти дословно — это работа "
                         "hreflang, а не повод ставить canonical.",
                         a0=len(regional_pairs)))
+
+    # `zh-Hans` и `zh-CN` на разные адреса: Google выводит письмо из страны, и
+    # две версии для одних читателей делят кластер. Сведение, а не находка:
+    # бывает, что версия для Сингапура отличается ценами.
+    doubles = set()
+    for alternates in declared.values():
+        where = {code.strip().lower(): url_key(href) for code, href in alternates if href}
+        for a, b in zh_doubles(code for code, _ in alternates):
+            if where.get(a.strip().lower()) != where.get(b.strip().lower()):
+                doubles.add((a, b))
+    for a, b in sorted(doubles)[:3]:
+        notes.append(tr("`{a0}` и `{a1}` ведут на разные страницы, а это одни и те же "
+                        "читатели: Google выводит письмо из страны. Оставь один код или "
+                        "убедись, что версии действительно разные", a0=a, a1=b))
 
     langs = sorted({(p.lang or "?").split("-")[0].lower() for p in pages if p.lang})
     if langs:

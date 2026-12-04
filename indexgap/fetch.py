@@ -24,7 +24,6 @@ Chromium, а не исходный HTML; без браузера флаг — о
 
 from __future__ import annotations
 
-import http.client
 import json
 import os
 import re
@@ -37,13 +36,10 @@ import tempfile
 import threading
 import time
 import unicodedata
-import urllib.error
-import urllib.request
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import quote, unquote, urldefrag, urljoin, urlsplit
 
-from . import __version__, aeo, checks, core, doctor
+from . import __version__, core
 from .core import SourceError
 from .i18n import tr
 
@@ -188,13 +184,6 @@ def _sitemap_file(url: str) -> str:
 
 # ── сеть ─────────────────────────────────────────────────────────────────────
 
-class _Stay(urllib.request.HTTPRedirectHandler):
-    """Редирект не выполняется сам: куда идти, решает `_visit`."""
-
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
 class _Pacer:
     """Пауза между запросами одного потока."""
 
@@ -219,7 +208,10 @@ def _get(url: str, cap: int, pacer: _Pacer = None, timeout: int = TIMEOUT) -> di
     """
     if pacer:
         pacer.wait()
-    opener = urllib.request.build_opener(_Stay)
+    # Редирект не выполняется сам: куда идти, решает `_visit`.
+    import http.client
+    import urllib.error
+    opener = core.no_redirect_opener()
     out = {"status": None, "headers": None, "body": b"", "error": "", "too_big": False}
     try:
         response = opener.open(core.request(url, headers={
@@ -300,12 +292,14 @@ class Crawl:
                                  "— обход не начат. Повтори позже", a0=url, a1=status))
         if status == 200:
             path = self._write("robots.txt", got["body"][:MAX_ROBOTS_BYTES])
+            from . import aeo
             self.robots = aeo.read_robots(path)
             info["file"] = "robots.txt"
         # 4xx — robots.txt нет, и запретов тоже нет.
         return info
 
     def blocked(self, url: str) -> str:
+        from . import aeo
         return aeo.blocking_rule(self.robots, _robots_path(url), AGENT)
 
     # sitemap ─────────────────────────────────────────────────────────────────
@@ -467,6 +461,7 @@ class Crawl:
             page = core.load_page(path, self.out, self.site)
         except (SourceError, ValueError, RecursionError):
             return record
+        from . import checks
         record["js_shell"] = checks.is_shell(page)
         if self.follow:
             record["_links"] = _page_links(page.raw or "", record["final_url"], self.site)
@@ -582,7 +577,7 @@ def _site_hosts(site: str) -> list:
         return [host]                      # у IP-адреса нет www-двойника
     except ValueError:
         pass
-    bare = host[4:] if host.startswith("www.") else host
+    bare = core.strip_www(host)
     return sorted({host, bare, "www." + bare} - {"", "www."})
 
 
@@ -893,6 +888,7 @@ def _fetch_all(crawl: Crawl, urls: list, jobs: int, progress, total: int) -> lis
             progress(done, total)
         return record
 
+    from concurrent.futures import ThreadPoolExecutor
     pool = ThreadPoolExecutor(max_workers=jobs)
     try:
         futures = [pool.submit(one, url) for url in urls]
@@ -996,6 +992,7 @@ def _crawl(crawl: Crawl, given: list, limit: int, jobs: int, progress) -> dict:
                 notes.append(tr("robots.txt объявляет sitemap на другом хосте — не скачивался: "
                                 "{a0}", a0=other))
         given = own or [urljoin(site, "/sitemap.xml")]
+    from . import doctor
     found = doctor.read_sitemaps(given, fetcher=crawl.fetch_sitemap)
     if not found["urls"]:
         reason = (found["errors"] or [", ".join(given)])[0]

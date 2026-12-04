@@ -1,0 +1,50 @@
+{
+ "source": "Google Search Help: 'AI Overviews in Google Search' (support.google.com/websearch/answer/14901683) and 'AI Mode in Google Search' (support.google.com/websearch/answer/16011537); Google blog posts on AI Overviews (2024-10, 2025-05-20) and AI Mode (2025-09, 2025-10-07); Nick Fox's post of 2026-02-18 on 53 new AI Mode languages; Google's 2026-03 announcement of 13 African languages for AI Overviews and AI Mode.",
+ "date": "2026-12-04",
+ "verified": "partial",
+ "values": "Month a language was announced (YYYY-MM), or 'help' when it was seen on the help page without a launch month.",
+ "note": {
+  "ru": "Полные списки языков на страницах справки Google в этот выпуск прочитать не удалось: здесь только языки, которые Google назвал в объявлениях (сверено по пересказам в прессе и выдержкам из справки). AI Mode, по словам Google, работает почти на 100 языках, AI Overviews — больше чем на 40; языка нет в списке — значит, пакет не может подтвердить его, а не что Google его не обслуживает. Проверь по справке.",
+  "en": "The full language lists on Google's help pages could not be read for this release: these are only the languages Google named in its announcements (checked against press coverage and excerpts of the help pages). Google says AI Mode works in just under 100 languages and AI Overviews in more than 40; a language missing here is one the package cannot confirm, not one Google is known not to serve. Check the help pages."
+ },
+ "features": {
+  "ai_overviews": {
+   "title": {"ru": "AI Overviews", "en": "AI Overviews"},
+   "claimed": {"ru": "больше 40 языков (май 2025)", "en": "more than 40 languages (May 2025)"},
+   "help": "https://support.google.com/websearch/answer/14901683",
+   "languages": {
+    "en": "2024-05", "hi": "2024-08", "id": "2024-08", "ja": "2024-08", "pt": "2024-08",
+    "es": "2024-08",
+    "ar": "2025-05", "zh": "2025-05", "ms": "2025-05", "ur": "2025-05",
+    "sq": "help",
+    "af": "2026-03", "ak": "2026-03", "am": "2026-03", "ha": "2026-03", "rw": "2026-03",
+    "om": "2026-03", "so": "2026-03", "st": "2026-03", "sw": "2026-03", "tn": "2026-03",
+    "wo": "2026-03", "yo": "2026-03", "zu": "2026-03"
+   }
+  },
+  "ai_mode": {
+   "title": {"ru": "AI Mode", "en": "AI Mode"},
+   "claimed": {"ru": "почти 100 языков (февраль 2026)", "en": "just under 100 languages (February 2026)"},
+   "help": "https://support.google.com/websearch/answer/16011537",
+   "languages": {
+    "en": "2025-03",
+    "hi": "2025-09", "id": "2025-09", "ja": "2025-09", "ko": "2025-09", "pt": "2025-09",
+    "ar": "2025-10", "bn": "2025-10", "bg": "2025-10", "zh": "2025-10", "hr": "2025-10",
+    "cs": "2025-10", "da": "2025-10", "nl": "2025-10", "fr": "2025-10", "de": "2025-10",
+    "el": "2025-10", "ms": "2025-10", "ru": "2025-10", "sr": "2025-10", "sk": "2025-10",
+    "sv": "2025-10", "ta": "2025-10", "te": "2025-10", "th": "2025-10", "tr": "2025-10",
+    "uk": "2025-10", "ur": "2025-10", "vi": "2025-10",
+    "am": "2026-02", "my": "2026-02", "km": "2026-02", "lo": "help", "sw": "2026-02",
+    "zu": "2026-02", "rw": "help", "ku": "help",
+    "ky": "help", "lv": "help",
+    "af": "2026-03", "ak": "2026-03", "ha": "2026-03", "om": "2026-03", "so": "2026-03",
+    "st": "2026-03", "tn": "2026-03", "wo": "2026-03", "yo": "2026-03",
+    "sq": "help"
+   }
+  }
+ },
+ "gemini": {
+  "ru": "Языки Gemini в этот файл не внесены: официальный список пакет не проверил.",
+  "en": "Gemini's languages are not in this file: the package has not checked the official list."
+ }
+}

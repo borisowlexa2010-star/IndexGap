@@ -11,6 +11,10 @@ description: >
 
 # Portfolio
 
+No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
+or install it once with `pipx install indexgap`. From a checkout:
+`PYTHONPATH=<path> python3 -m indexgap …`.
+
 ```bash
 indexgap portfolio projects.json --reports ./reports
 ```
@@ -47,9 +51,11 @@ Only `name`, `root` and `site` are required. Optional:
 * `sitemap` — adds the generated → sitemap step of the funnel;
 * `out` — where to write this project's HTML report;
 * `freshness` — for `events`: `{"grace_days": 14, "min_dated_share": 0.3}`;
-* `indexed` — a list of `source=file`; it is read, but the portfolio run does
-  not use it yet. For the funnel down to the index run `indexgap doctor` per
-  project.
+* `indexed` — a list of `source=file`: console exports for the "indexes
+  green/total" column. For the funnel down to the index run `indexgap doctor`
+  per project;
+* `markets`, `doctor`, `cite`, `visits`, `logs` — markets and facts for the
+  same column (`indexgap engines`, the `indexgap-engines` skill).
 
 One project failing does not kill the run: it becomes a line in the report and
 the rest carry on.

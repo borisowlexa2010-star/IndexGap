@@ -286,8 +286,11 @@ MESSAGES = {
     "каталог со страницами": "directory of pages",
     "каталог со страницами; по умолчанию из indexgap.json":
         "directory of pages; taken from indexgap.json by default",
-    "ключ IndexNow: 8–128 символов латиницы и цифр, который ты придумываешь сам":
-        "the IndexNow key: 8–128 latin characters and digits that you invent yourself",
+    "ключ IndexNow: 8–128 символов латиницы и цифр, который ты придумываешь сам. Без флага — "
+    "из \"indexnow\" в indexgap.json, потом INDEXNOW_KEY из окружения или хранилища ключей":
+        "the IndexNow key: 8–128 latin characters and digits that you invent yourself. Without "
+        "the flag, the one under \"indexnow\" in indexgap.json, then INDEXNOW_KEY from the "
+        "environment or the key store",
     "колонка с ключом": "the keyword column",
     "колонка с ключом в датасете": "the keyword column in the dataset",
     "  строк датасета без страницы: {a0} — например: {a1}":
@@ -355,7 +358,6 @@ MESSAGES = {
     "пропустить проверки машинной читаемости":
         "skip the machine-readability checks",
     "пропустить проверки текста": "skip the text checks",
-    "путь или URL sitemap.xml": "path or URL of sitemap.xml",
     "путь или URL sitemap.xml для сверки":
         "path or URL of sitemap.xml to compare against",
     "путь к indexgap.json; по умолчанию ищется рядом со страницами":
@@ -385,8 +387,6 @@ MESSAGES = {
     "тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`":
         "content type: catalog, events, ugc, product. Changes thresholds and which "
         "checks run — see `indexgap profiles`",
-    "то же, что --indexed google=... (для совместимости)":
-        "the same as --indexed google=... (kept for compatibility)",
     "установить в проект: скиллы для агента и конфиг":
         "install into this project: the agent skills and a config",
     "файл со своим шаблоном брифа вместо стандартного":
@@ -700,11 +700,36 @@ MESSAGES = {
     '  ! база снята с проверками, выключенными в этом прогоне ({a0}): {a1} находок базы не проверены и в «исчезло» не входят':
         '  ! the baseline was taken with checks that are off in this run ({a0}): {a1} baseline findings were not checked and are not counted as gone',
     # 1.31: doctor --probe-bots
-    "открыть главную как браузер и как боты ИИ (OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Claude-User, bingbot) и сравнить ответы: не отказывает ли CDN ботам. Ходит в сеть":
-        "open the home page as a browser and as AI bots (OAI-SearchBot, ChatGPT-User, PerplexityBot, ClaudeBot, Claude-User, bingbot) and compare the responses: is the CDN refusing the bots? Uses the network",
+    "открыть главную как браузер и как каждый бот с документированным User-Agent (indexgap/data/bots.json: OpenAI, Anthropic, Perplexity, Mistral, Meta, Googlebot, bingbot, Baiduspider) и сравнить ответы: отказ только боту — находка bot-blocked-cdn. Ходит в сеть":
+        "open the home page as a browser and as every bot with a documented User-Agent "
+        "(indexgap/data/bots.json: OpenAI, Anthropic, Perplexity, Mistral, Meta, Googlebot, "
+        "bingbot, Baiduspider) and compare the responses: a refusal to the bot alone is the "
+        "bot-blocked-cdn finding. Uses the network",
     "--probe-bots открывает главную сайта — нужен --site с полным адресом, например --site https://example.com":
         "--probe-bots opens the site's home page, so it needs --site with a full address, for example --site https://example.com",
     "\nГлавная по User-Agent ({a0}):": "\nThe home page by User-Agent ({a0}):",
     " проверка браузера": " browser check",
     "Кто что увидит:": "Who will see what:",
+    '\nrobots.txt на сайте ({a0}):':
+        '\nrobots.txt on the site ({a0}):',
+    '--probe-robots читает robots.txt сайта — нужен --site с полным адресом, например --site https://example.com':
+        "--probe-robots reads the site's robots.txt — it needs --site with a full address, e.g. --site https://example.com",
+    'нет ответа: {a0}':
+        'no answer: {a0}',
+    'Сайт отдаёт Cloudflare ({a0}).':
+        'The site is served by Cloudflare ({a0}).',
+    'robots.txt на сайте ответил {a0} — поисковики читают такой ответ иначе, чем файл':
+        'robots.txt on the site answered {a0} — search engines read such an answer differently from a file',
+    'В robots.txt на сайте есть блок «BEGIN Cloudflare Managed content»: Cloudflare ставит его перед файлом сайта (управляемый robots.txt, Bot Preference Sync). В сборке этих строк нет — правятся они в настройках Cloudflare, а не в проекте':
+        'The live robots.txt has a "BEGIN Cloudflare Managed content" block: Cloudflare puts it in front of the site\'s own file (managed robots.txt, Bot Preference Sync). The build does not have these lines — they are changed in the Cloudflare settings, not in the project',
+    'robots.txt на сайте отличается от robots.txt сборки: строк добавлено {a0}, пропало {a1}':
+        "robots.txt on the site differs from the build's robots.txt: {a0} lines added, {a1} gone",
+    '  период лога: {a0} — {a1} (UTC)':
+        '  log period: {a0} — {a1} (UTC)',
+    'прочитать robots.txt сайта по сети и сравнить с robots.txt сборки: что дописал CDN (управляемый robots.txt Cloudflare, строки Content-Signal). Ходит в сеть':
+        "read the site's robots.txt over the network and compare it with the build's robots.txt: what the CDN added (Cloudflare managed robots.txt, Content-Signal lines). Uses the network",
+    'robots.txt на сайте совпадает с robots.txt сборки':
+        "robots.txt on the site matches the build's robots.txt",
+    '    … ещё {a0} — все в JSON':
+        '    … {a0} more — all in the JSON',
 }

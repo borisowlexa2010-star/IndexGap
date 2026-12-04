@@ -20,7 +20,7 @@ description: >
 2. Show the person what `init` guessed: pages directory, site address, profile, dataset. Ask them to confirm.
 3. The pages directory is the one the site serves as `/`; sitemap and IndexNow addresses are built from it.
 4. Each domain has its own IndexNow key: `indexgap init --key` mints a new one; someone else's gives a 403.
-5. No `indexgap` command: `pipx install indexgap`; from a checkout, `pipx install -e <path>` or `PYTHONPATH=<path> python3 -m indexgap`.
+5. No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv), or install it once with `pipx install indexgap`; from a checkout, `PYTHONPATH=<path> python3 -m indexgap`.
 
 ## Order
 
@@ -188,3 +188,25 @@ Name the "no cause could be established locally" category honestly: often not
 enough time has passed since publication. And show them where to look
 themselves — Search Console and the other panels. If the report says one thing
 and Search Console says another, Search Console is right.
+
+## If you have connectors
+
+IndexGap never installs or calls MCP servers itself: you pull the data through
+the connector, save it as a file (CSV or JSON, fields as returned) and pass it
+to the command. Which connector fits which step, and what was verified:
+`indexgap integrations --connectors`. Never scrape instead of exporting: no
+export means say so. An unofficial server receives the user's key — do not
+suggest one without a review of its code.
+
+* **Ahrefs** — `gsc-pages`, `gsc-keywords` (JSON or CSV) → `indexgap ctr-gap`;
+  `site-explorer-top-pages` → `doctor --indexed ahrefs=top-pages.json` (Ahrefs'
+  own index, not Google's).
+* **Ahrefs or DataForSEO** — results pages with an AI Overview:
+  `site-explorer-organic-keywords` (the `serp_features` field) or a DataForSEO
+  Google Organic SERP API response → `indexgap ctr-gap … --serp serp.json`.
+* **Bing** — `indexgap bing pull` (the package's own code, key
+  `BING_WEBMASTER_API_KEY`), not an unofficial MCP; `bing-pages.csv` →
+  `doctor --indexed bing=bing-pages.csv`.
+* **Rank tracker** (Topvisor, Semrush, SE Ranking, SISTRIX, Serpstat…) —
+  positions without impressions do not go into `ctr-gap`: it needs impressions
+  from Search Console or Ahrefs `gsc-*`.

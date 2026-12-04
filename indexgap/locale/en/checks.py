@@ -206,8 +206,10 @@ MESSAGES = {
         "the page is in a third-party service's index, not a search engine's",
 
     # ── profiles ──────────────────────────────────────────────────────────────
-    "\n    Что они значат — в README, раздел «Профили».":
-        "\n    What they mean is in the README, section “Content-type profiles”.",
+    "\n    Что они значат — `indexgap profiles` и раздел «Профили типов контента» в "
+    "руководстве (docs/guide.html).":
+        "\n    What they mean: `indexgap profiles` and the guide's section “Content-type "
+        "profiles” (docs/guide.html).",
     "Афиша, расписания, площадки. Страницы живут недолго: главная беда не дубли, а прошедшее событие, оставшееся в индексе.":
         "Listings, schedules, venues. These pages are short-lived: the main "
         "problem is not duplication but an event that has passed while the page "

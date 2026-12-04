@@ -16,8 +16,9 @@ description: >
 indexgap plan keywords.csv --keyword keyword
 ```
 
-No `indexgap` command: `pipx install indexgap`; from a checkout,
-`pipx install -e <path>` or `PYTHONPATH=<path> python3 -m indexgap plan …`.
+No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
+or install it once with `pipx install indexgap`. From a checkout:
+`PYTHONPATH=<path> python3 -m indexgap …`.
 
 It shows how many rows will reach generation and what was rejected: exact
 duplicates, slug collisions, identical intents. Row numbers in the report match
@@ -110,3 +111,18 @@ A slash inside a value becomes a hyphen: `plumbing/austin` gives
 An empty column value in the template is a write error, not "put it at the
 root": such rows are skipped with an explanation. The template cannot escape
 `--out-dir`.
+
+## If you have connectors
+
+IndexGap never installs or calls MCP servers itself: you pull the data through
+the connector, save it as a file (CSV or JSON, fields as returned) and pass it
+to the command. Which connector fits which step, and what was verified:
+`indexgap integrations --connectors`. Never scrape instead of exporting: no
+export means say so. An unofficial server receives the user's key — do not
+suggest one without a review of its code.
+
+* Whichever tracker or keyword tool the user has (Ahrefs Keywords Explorer,
+  Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so, Topvisor), export the
+  keywords to a CSV with a `keyword` column and pass it in: `indexgap plan
+  keys.csv --keyword keyword`. `plan` does not need positions or traffic
+  estimates.

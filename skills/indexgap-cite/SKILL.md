@@ -13,6 +13,10 @@ description: >
 
 # AI search: is the brand seen, named and recommended
 
+No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
+or install it once with `pipx install indexgap`. From a checkout:
+`PYTHONPATH=<path> python3 -m indexgap …`.
+
 Go from free and exact, to manual, to paid. Do not start with
 `cite --send`: it is the only part of the package that spends the person's
 money, and without the first steps its number has nothing to stand on.
@@ -194,3 +198,23 @@ One answer is a one-day sample. Do not promise a place in answers, or growth
 from text edits. Do not quote other people's statistics ("+X% citations"):
 every number in the report comes from the collected answers. Next, use the
 `indexgap-aeo-fix` skill to decide what to fix and in what order.
+
+## If you have connectors
+
+IndexGap never installs or calls MCP servers itself: you pull the data through
+the connector, save it as a file (CSV or JSON, fields as returned) and pass it
+to the command. Which connector fits which step, and what was verified:
+`indexgap integrations --connectors`. Never scrape instead of exporting: no
+export means say so. An unofficial server receives the user's key — do not
+suggest one without a review of its code.
+
+* **OpenAI, Gemini, xAI** — no MCP needed, only keys for `indexgap cite`
+  (`indexgap integrations setup --group ai`). **Perplexity** — the Sonar key is
+  enough; the official search MCP is optional. **Brave** — the same
+  `BRAVE_API_KEY` its MCP uses: `cite --provider brave`.
+* **Crunchbase** — compare the company profile with `facts` in brand.json and put
+  its URL in `profiles.crunchbase`, then `indexgap entity --brand brand.json`:
+  the Crunchbase page is often behind a login, the connector can read it.
+* **Ahrefs** — pass results pages with an AI Overview
+  (`site-explorer-organic-keywords`, field `serp_features`) to `ctr-gap --serp`;
+  do not count them as citations.

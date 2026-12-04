@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Where traffic comes from beyond web search</title>
+<meta name="description" content="Google Discover, News, Images, Shopping, Jobs, video, app stores, marketplaces, forums, review sites and more: what indexgap covers, what is pending and what is out of scope, with business profiles and query intents.">
+<link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/guide-traffic-gaps.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Where traffic comes from beyond web search">
+<meta property="og:description" content="Google Discover, News, Images, Shopping, Jobs, video, app stores, marketplaces, forums, review sites and more: what indexgap covers, what is pending and what is out of scope, with business profiles and query intents.">
+<meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/guide-traffic-gaps.html">
+<meta property="og:image" content="https://borisowlexa2010-star.github.io/IndexGap/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Alexey Borisov">
+<script type="application/ld+json">{
+ "@context":"https://schema.org","@type":"TechArticle",
+ "headline":"Where traffic comes from beyond web search","description":"Google Discover, News, Images, Shopping, Jobs, video, app stores, marketplaces, forums, review sites and more: what indexgap covers, what is pending and what is out of scope, with business profiles and query intents.",
+ "url":"https://borisowlexa2010-star.github.io/IndexGap/guide-traffic-gaps.html","inLanguage":"en",
+ "datePublished":"2026-08-29","dateModified":"2026-12-04",
+ "author":{"@type":"Person","name":"Alexey Borisov"},
+ "publisher":{"@type":"Organization","name":"indexgap"},
+ "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
+}</script>
+<style>
+:root{--paper:#f7f8f8;--card:#fff;--soft:#eceff0;--ink:#151c1e;--ink2:#42504f;
+--ink3:#70807e;--rule:#d6dedd;--acc:#0d6b60;--accbg:#dbebe8;
+--crit:#9c3a25;--critbg:#f5ded8;--warn:#8a5410;--warnbg:#f3e7d2;--info:#3a5f7a;--infobg:#dee8ef;
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}}
+:root[data-theme=dark]{
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:52rem;margin:0 auto;padding:2rem 1.25rem 5rem}
+a{color:var(--acc)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+nav.top{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.86rem;padding-bottom:1.1rem;
+margin-bottom:2rem;border-bottom:1px solid var(--rule)}
+nav.top a{text-decoration:none;color:var(--ink2)}
+nav.top a:hover{color:var(--acc)}
+nav.top .brand{font-family:var(--mono);font-weight:600;color:var(--ink)}
+h1{font-size:2.05rem;line-height:1.15;letter-spacing:-.02em;margin:.2rem 0 .6rem;text-wrap:balance}
+h2{font-size:1.28rem;letter-spacing:-.01em;margin:2.4rem 0 .7rem}
+h3{font-size:1.03rem;margin:1.7rem 0 .4rem}
+p{margin:.75rem 0}
+.lede{font-size:1.1rem;color:var(--ink2);margin-bottom:1.6rem}
+code{font-family:var(--mono);font-size:.87em;background:var(--soft);padding:.12em .38em;border-radius:3px}
+pre{background:var(--soft);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font-size:.86rem}
+pre code{background:none;padding:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.07em;padding:.16rem .45rem;border-radius:3px;background:var(--soft);color:var(--ink3)}
+.tag.critical{background:var(--critbg);color:var(--crit)}
+.tag.warning{background:var(--warnbg);color:var(--warn)}
+.tag.info{background:var(--infobg);color:var(--info)}
+.tag.acc{background:var(--accbg);color:var(--acc)}
+.meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.3rem}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:1rem 1.15rem;margin:1rem 0}
+.card h3{margin-top:0}
+.fix{border-left:3px solid var(--acc);background:var(--accbg);padding:.85rem 1.05rem;border-radius:0 6px 6px 0;margin:1rem 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:1rem 0}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.scroll{overflow-x:auto}
+ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
+ul.plain li{display:flex;gap:.7rem;align-items:baseline}
+ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
+ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
+footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
+font-size:.85rem;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top">
+  <a class="brand" href="index.html">indexgap</a>
+  <a href="checks/index.html">Checks</a>
+  <a href="commands/index.html">Commands</a>
+  <a href="guide.html">Guide</a>
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
+</nav>
+
+
+<h1>Where traffic comes from, beyond web search</h1>
+<p class="lede">Web search, AI answers and maps are not the only doors. This page lists the
+other surfaces where demand for a business shows up, says which indexgap command covers
+each, and what is pending or deliberately out of scope.</p>
+<p>A vendor fact is linked to the page it was read on; a fact known only from the search
+result snippet of that page is marked so. Reference dated 2026-12-04; the table is
+<code>indexgap/data/surfaces.json</code>.</p>
+<h2>Surfaces</h2>
+<div class="scroll"><table><thead><tr><th>Surface</th><th>Status</th><th>Command</th>
+<th>What the site can do</th><th>Source</th></tr></thead><tbody><tr><td>Google Discover</td><td><span class="tag info">added in 2.0</span></td><td>check --profile media|saas|ymyl…</td><td>Articles allow large previews (max-image-preview:large) and carry large images; titles describe the content.<br><b>Finding:</b> <code>discover-image-preview</code><br><b>Pending:</b> Image width of the article's lead image (needs image dimensions, which the build rarely declares).</td><td><a href="https://developers.google.com/search/docs/appearance/google-discover">developers.google.com/search/docs/appearance/google-discover</a>: Large images are enabled by max-image-preview:large or AMP; images at least 1200 px wide.<br><a href="https://developers.google.com/search/docs/crawling-indexing/robots-meta-tag">developers.google.com/search/docs/crawling-indexing/robots-meta-tag</a>: max-image-preview: none, standard, large; without the rule a default-size preview may be shown.</td></tr><tr><td>Google News and Top stories</td><td><span class="tag info">covered</span></td><td>check --aeo (no-date, no-author); check --profile media|ymyl (about, author, editorial pages)</td><td>Clear dates and bylines, information about authors and the publisher; no application is needed.<br><b>Pending:</b> A news sitemap check (news:publication_date within two days) for media sites.</td><td><a href="https://support.google.com/news/publisher-center/answer/9607025">support.google.com/news/publisher-center/answer/9607025</a> (search snippet only): Publishers are considered for Top stories and the News tab automatically, without applying.<br><a href="https://support.google.com/news/publisher-center/answer/6204050">support.google.com/news/publisher-center/answer/6204050</a> (search snippet only): Google News policies ask for clear dates and bylines and author and publisher information.<br><a href="https://developers.google.com/search/docs/appearance/structured-data/article">developers.google.com/search/docs/appearance/structured-data/article</a>: Article markup has no required properties; author, datePublished, dateModified, headline and image are recommended.</td></tr><tr><td>Google Images and Lens</td><td><span class="tag info">covered</span></td><td>check (img-no-alt, img-alt-filler, img-alt-language, heavy-images, broken-image)</td><td>Images in HTML img elements with descriptive alt text and file names; an image sitemap for images crawlers would not find.<br><b>Pending:</b> CSS background images that carry content (Google does not index them).</td><td><a href="https://developers.google.com/search/docs/appearance/google-images">developers.google.com/search/docs/appearance/google-images</a>: Use HTML img elements, alt text is the most important attribute, image sitemaps, descriptive file names.</td></tr><tr><td>Google Shopping and Merchant Center free listings</td><td><span class="tag info">added in 2.0</span></td><td>check --profile ecommerce|marketplace</td><td>Product pages with Product and Offer markup (price, priceCurrency, availability) or a Merchant Center feed; shipping and returns pages.<br><b>Finding:</b> <code>product-markup-missing</code><br><b>Pending:</b> Return policy and shipping markup (MerchantReturnPolicy, OfferShippingDetails); the feed itself is managed in Merchant Center (out of scope).</td><td><a href="https://developers.google.com/search/docs/appearance/structured-data/product-snippet">developers.google.com/search/docs/appearance/structured-data/product-snippet</a>: Product needs name and one of review, aggregateRating or offers; Offer needs price; priceCurrency and availability recommended.<br><a href="https://developers.google.com/search/docs/appearance/structured-data/merchant-listing">developers.google.com/search/docs/appearance/structured-data/merchant-listing</a>: Merchant listings need Product name, image and offers with price above zero and priceCurrency.</td></tr><tr><td>Google for Jobs and other rich results</td><td><span class="tag warning">pending</span></td><td>check --profile (careers page type); check --aeo (jsonld-broken, jsonld-mismatch, jsonld-faq-invisible)</td><td>Each open position on its own page with JobPosting markup: datePosted, description, hiringOrganization, jobLocation, title; validThrough for postings that expire.<br><b>Pending:</b> A JobPosting required-properties check and expired postings (validThrough in the past) as a freshness finding.</td><td><a href="https://developers.google.com/search/docs/appearance/structured-data/job-posting">developers.google.com/search/docs/appearance/structured-data/job-posting</a>: Required: datePosted, description, hiringOrganization, jobLocation, title.<br><a href="https://developers.google.com/search/docs/appearance/structured-data/search-gallery">developers.google.com/search/docs/appearance/structured-data/search-gallery</a>: The gallery lists Article, Breadcrumb, Event, Job posting, Local business, Product, Software app, Video and other features.</td></tr><tr><td>YouTube and video results</td><td><span class="tag warning">pending</span></td><td>—</td><td>A watch page per video with VideoObject markup and a unique name, description and thumbnail.<br><b>Pending:</b> VideoObject on pages that embed a video as their main content. The YouTube channel itself is out of scope (YouTube Studio).</td><td><a href="https://developers.google.com/search/docs/appearance/video">developers.google.com/search/docs/appearance/video</a>: A watch page's main purpose is to show one video; give each video unique thumbnailUrl, name and description.</td></tr><tr><td>App stores (ASO, app indexing)</td><td><span class="tag info">added in 2.0</span></td><td>check --profile app; entity (app-store, google-play profiles)</td><td>Links to the App Store and Google Play pages; a Smart App Banner meta tag for Safari; support and privacy pages.<br><b>Finding:</b> <code>app-store-link-missing, app-banner-missing</code><br><b>Out of scope:</b> Ranking inside the stores (keywords, screenshots, ratings) is managed in App Store Connect and the Play Console.</td><td><a href="https://developer.apple.com/documentation/webkit/promoting-apps-with-smart-app-banners">developer.apple.com/documentation/webkit/promoting-apps-with-smart-app-banners</a> (search snippet only): The banner is a meta tag named apple-itunes-app with app-id (and optional app-argument) in the page head.<br><a href="https://developers.google.com/search/docs/appearance/structured-data/software-app">developers.google.com/search/docs/appearance/structured-data/software-app</a>: SoftwareApplication rich results need name, offers.price and aggregateRating or review.</td></tr><tr><td>Marketplaces (Amazon, Ozon, Wildberries…)</td><td><span class="tag warning">out of scope</span></td><td>—</td><td>Nothing on the site: listings live in the marketplace's seller console and its own search.<br><b>Out of scope:</b> Marketplace search runs on the marketplace's data, not on the website. A marketplace site of your own is the marketplace profile.</td><td>—</td></tr><tr><td>Reddit, Quora and forums (also as AI-answer sources)</td><td><span class="tag info">covered</span></td><td>cite --import (cited domains, up-for-grabs, --targets); prompts</td><td>Nothing to mark up: the measure is which forum threads AI answers cite for your prompts, and where you are absent.<br><b>Pending:</b> Reading a Reddit or Quora export of brand mentions (would need their APIs or exports; network only behind a flag).</td><td>—</td></tr><tr><td>Social search (TikTok, Instagram, Pinterest)</td><td><span class="tag warning">out of scope</span></td><td>analytics (referrer channels)</td><td>Open Graph tags (checked by no-og) shape the preview when a page is shared.<br><b>Out of scope:</b> Search inside the apps ranks posts, not pages; it is measured in each platform's analytics.</td><td>—</td></tr><tr><td>Review sites (G2, Capterra, Trustpilot)</td><td><span class="tag info">covered</span></td><td>listings; entity --fetch</td><td>A profile on the review sites your buyers read, with the same facts as brand.json; a reviews page on the site.<br><b>Pending:</b> Review counts and ratings over time (needs the vendors' APIs).</td><td>—</td></tr><tr><td>Wikipedia and Wikidata</td><td><span class="tag info">covered</span></td><td>entity (wikidata facts)</td><td>A Wikidata item whose official website and facts match the site.<br><b>Out of scope:</b> Writing a Wikipedia article about yourself: the project's conflict-of-interest rules apply, not a check.</td><td>—</td></tr><tr><td>GitHub, docs and package registries</td><td><span class="tag info">added in 2.0</span></td><td>check --profile devtools (docs, api, changelog page types); listings (developer platforms)</td><td>Open docs and an API reference, linked from the site even when they live on docs. or developers.; a changelog.<br><b>Pending:</b> Checking the README and the package page (npm, PyPI) link back to the site and name the same product.</td><td>—</td></tr><tr><td>Newsletters and podcasts</td><td><span class="tag warning">out of scope</span></td><td>analytics (UTM channels)</td><td>Tagged links (UTM) so the visits are seen in analytics.<br><b>Out of scope:</b> Distribution happens in email and podcast platforms; only the visits reach the site.</td><td>—</td></tr><tr><td>Comparison and affiliate sites</td><td><span class="tag info">covered</span></td><td>cite --import (competitor and comparison pages cited); check --profile saas (comparison page type, comparison-unnamed)</td><td>Your own comparison and alternatives pages that name the rival in the title and H1.<br><b>Finding:</b> <code>comparison-unnamed, pagetype-missing</code></td><td>—</td></tr><tr><td>Product Hunt</td><td><span class="tag info">covered</span></td><td>listings</td><td>A launch page that links to the site; the link is ugc, so it is a mention rather than a vote of trust.</td><td>—</td></tr></tbody></table></div>
+<h2>Business profiles and the page types they expect</h2>
+<p><code>indexgap check --profile saas</code> (or ecommerce, local, media, marketplace, app,
+devtools, ymyl) sorts the built pages into page types and reports each expected type that
+has no page as <a href="checks/pagetype-missing.html"><code>pagetype-missing</code></a>:
+warning for the first column, info for the second. The lists are editorial: what sites of
+that kind usually have, not a ranking factor.</p>
+<div class="scroll"><table><thead><tr><th>Profile</th><th>Business</th>
+<th>Expected (warning)</th><th>Usual (info)</th></tr></thead><tbody><tr><td><code>saas</code></td><td>B2B SaaS</td><td>pricing, docs</td><td>feature, integrations, usecase, comparison, casestudy, trust, changelog, article, about, contact, legal</td></tr><tr><td><code>ecommerce</code></td><td>Online shop</td><td>product, category, policy, contact</td><td>legal, about, faq, reviews, article</td></tr><tr><td><code>local</code></td><td>Local services</td><td>service, contact</td><td>location, about, reviews, pricing, faq, legal</td></tr><tr><td><code>media</code></td><td>Publisher or blog</td><td>article, about</td><td>contact, author, editorial, legal</td></tr><tr><td><code>marketplace</code></td><td>Marketplace or classifieds</td><td>category, product, legal</td><td>docs, pricing, trust, about, contact, faq</td></tr><tr><td><code>app</code></td><td>Mobile app website</td><td>download, legal</td><td>docs, feature, pricing, contact, changelog, article</td></tr><tr><td><code>devtools</code></td><td>Developer tools and APIs</td><td>docs, api</td><td>pricing, changelog, integrations, comparison, article, trust, legal</td></tr><tr><td><code>ymyl</code></td><td>Finance, health, law (YMYL)</td><td>about, author, contact</td><td>editorial, legal, article</td></tr></tbody>
+</table></div>
+<h2>How a page type is recognised</h2>
+<p>By words in the URL path in English, Russian, German, French, Spanish, Portuguese,
+Italian, Turkish, Japanese, Chinese and Korean, by schema.org types in the JSON-LD, by the
+title and H1 for comparisons, and by links to a subdomain of the same site (docs., help.,
+developers.) or to an app store. Inside a blog or news section a page is an article (and a
+comparison, if it is one), never a pricing page. Closed, redirected and empty pages do not
+count. The vocabulary is <code>indexgap/data/page_types.json</code>.</p>
+<div class="scroll"><table><thead><tr><th>Type</th><th>Meaning</th><th>Some URL words</th>
+<th>schema.org</th></tr></thead><tbody><tr><td><code>pricing</code></td><td>pricing</td><td>pricing, prices, price, plans, plans-and-pricing, plans-pricing, цены, цена…</td><td>—</td></tr><tr><td><code>comparison</code></td><td>comparisons and alternatives</td><td>vs, versus, compare, comparison, comparisons, alternative, alternatives, сравнение…</td><td>—</td></tr><tr><td><code>integrations</code></td><td>integrations</td><td>integrations, integration, connectors, интеграции, интеграция, integrationen, intégrations, integraciones…</td><td>—</td></tr><tr><td><code>usecase</code></td><td>use cases and industries</td><td>use-cases, use-case, usecases, solutions, industries, industry, сценарии, решения…</td><td>—</td></tr><tr><td><code>docs</code></td><td>docs and help centre</td><td>docs, documentation, doc, help, help-center, helpcenter, help-centre, support…</td><td>techarticle</td></tr><tr><td><code>api</code></td><td>API reference</td><td>api, api-reference, api-docs, reference, sdk, sdks, endpoints, graphql…</td><td>apireference</td></tr><tr><td><code>changelog</code></td><td>changelog</td><td>changelog, change-log, release-notes, releases, whats-new, what-s-new, история-изменений, что-нового…</td><td>—</td></tr><tr><td><code>article</code></td><td>blog and articles</td><td>blog, news, articles, article, posts, post, journal, magazine…</td><td>article, blogposting, newsarticle, reportage, analysisnewsarticle, opinionnewsarticle, reviewnewsarticle, backgroundnewsarticle</td></tr><tr><td><code>feature</code></td><td>product and features</td><td>features, feature, product, platform, how-it-works, tour, возможности, функции…</td><td>softwareapplication, webapplication</td></tr><tr><td><code>product</code></td><td>product pages</td><td>products, product, p, item, items, sku, dp, товар…</td><td>product, productgroup, individualproduct, productmodel</td></tr><tr><td><code>category</code></td><td>categories and catalogue</td><td>category, categories, collections, collection, catalog, catalogue, shop, каталог…</td><td>collectionpage, offercatalog</td></tr><tr><td><code>casestudy</code></td><td>case studies and customers</td><td>case-studies, case-study, customers, customer-stories, success-stories, кейсы, кейс, клиенты…</td><td>—</td></tr><tr><td><code>trust</code></td><td>security, trust and compliance</td><td>security, trust, trust-center, trust-centre, compliance, gdpr, soc2, soc-2…</td><td>—</td></tr><tr><td><code>about</code></td><td>about</td><td>about, about-us, company, our-story, mission, о-нас, о-компании, компания…</td><td>aboutpage</td></tr><tr><td><code>contact</code></td><td>contact</td><td>contact, contacts, contact-us, contact-sales, get-in-touch, контакты, связаться, kontakt…</td><td>contactpage</td></tr><tr><td><code>careers</code></td><td>careers</td><td>careers, jobs, career, join-us, work-with-us, вакансии, карьера, karriere…</td><td>jobposting</td></tr><tr><td><code>legal</code></td><td>legal pages</td><td>terms, tos, terms-of-service, terms-of-use, terms-and-conditions, privacy, privacy-policy, legal…</td><td>—</td></tr><tr><td><code>policy</code></td><td>shipping and returns</td><td>shipping, delivery, returns, return-policy, refund, refunds, refund-policy, exchanges…</td><td>merchantreturnpolicy, offershippingdetails</td></tr><tr><td><code>service</code></td><td>services</td><td>services, service, our-services, услуги, услуга, leistungen, dienstleistungen, prestations…</td><td>service</td></tr><tr><td><code>location</code></td><td>locations and service area</td><td>locations, location, branches, stores, store-locator, find-us, directions, service-area…</td><td>—</td></tr><tr><td><code>author</code></td><td>authors and experts</td><td>author, authors, contributors, writers, experts, editors, reviewers, автор…</td><td>profilepage</td></tr><tr><td><code>editorial</code></td><td>editorial policy</td><td>editorial-policy, editorial-guidelines, editorial-standards, ethics, corrections, fact-checking, medical-review, review-process…</td><td>—</td></tr><tr><td><code>reviews</code></td><td>reviews and testimonials</td><td>reviews, testimonials, отзывы, bewertungen, erfahrungen, avis, temoignages, témoignages…</td><td>—</td></tr><tr><td><code>faq</code></td><td>FAQ</td><td>faq, faqs, questions, вопросы, вопрос-ответ, чаво, häufige-fragen, haeufige-fragen…</td><td>faqpage</td></tr><tr><td><code>download</code></td><td>app download page</td><td>download, downloads, app, apps, get-the-app, mobile, ios, android…</td><td>mobileapplication</td></tr><tr><td><code>templates</code></td><td>templates and examples</td><td>templates, template, examples, gallery, шаблоны, шаблон, vorlagen, modeles…</td><td>—</td></tr></tbody></table></div>
+<h2>Query intent and demand without a page</h2>
+<p><code>indexgap ctr-gap gsc.csv --dir ./public</code> sorts the exported queries into the
+intent classes below (by explicit words, in the same eleven languages) and prints the
+classes that have at least 20 impressions and no page of a type that
+serves them. It is a hint from the words of the queries, not a traffic forecast.</p>
+<div class="scroll"><table><thead><tr><th>Intent</th><th>Example</th><th>Served by</th></tr>
+</thead><tbody><tr><td><code>informational</code></td><td>what is product analytics</td><td>article, docs, faq</td></tr><tr><td><code>howto</code></td><td>how to set up lumenly alerts</td><td>docs, article, faq</td></tr><tr><td><code>comparison</code></td><td>lumenly vs keystone</td><td>comparison</td></tr><tr><td><code>alternatives</code></td><td>keystone alternatives</td><td>comparison</td></tr><tr><td><code>best</code></td><td>best analytics tool for startups</td><td>comparison, article</td></tr><tr><td><code>pricing</code></td><td>lumenly pricing</td><td>pricing</td></tr><tr><td><code>integrations</code></td><td>lumenly slack integration</td><td>integrations</td></tr><tr><td><code>usecase</code></td><td>analytics for agencies</td><td>usecase</td></tr><tr><td><code>templates</code></td><td>dashboard template</td><td>templates</td></tr><tr><td><code>transactional</code></td><td>buy lumenly lamp</td><td>pricing, product, category, service, download</td></tr><tr><td><code>navigational</code></td><td>lumenly login</td><td>(not reported)</td></tr></tbody></table></div>
+
+<footer>
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-04">2026-12-04</time>,
+  for indexgap 2.0.0.</p>
+  <p>indexgap 2.0.0 — quality control for programmatic SEO pipelines.
+  Python 3.9+, standard library only. MIT.
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
+  <p>This site is generated from the package's own check registry by
+  <code>tools/build_docs.py</code>, so it cannot drift from the code it documents.</p>
+</footer>
+</div>
+</body>
+</html>

@@ -10,6 +10,10 @@ description: >
 
 # What to fix so AI recommends the brand
 
+No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
+or install it once with `pipx install indexgap`. From a checkout:
+`PYTHONPATH=<path> python3 -m indexgap …`.
+
 The input is an `indexgap cite` result with `recommended` and `loss` filled in
 (step 5 of the `indexgap-cite` skill), plus `targets.csv` and any
 `ai-fact-wrong` findings if there are some. Do not start without the labels:

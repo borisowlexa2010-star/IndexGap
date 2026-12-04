@@ -2,9 +2,16 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/ai-crawler-blocked.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/ai-fact-wrong.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/ai-never-crawled.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/aio-present.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/answer-long.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/answer-preamble.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/answer-short.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/app-banner-missing.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/app-store-link-missing.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/baidu-not-verified.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/baiduspider-blocked.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/bot-blocked-cdn.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/brief-left.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/broken-image.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/broken-link.html</loc></url>
@@ -12,13 +19,29 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/canonical-form.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/check-by-eye.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/cited-not-named.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/cn-blocked-asset.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/cn-host-risk.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/comparison-unnamed.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/content-signal-blocks-ai-answers.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/content-signal-blocks-search.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/ctr-below-curve.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/dataset-unbound.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/deep.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/description-length.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/discover-image-preview.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-archive-gap.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-doorway.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-lang-change.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-parked.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-pbn.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-spam-terms.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/domain-topic-low.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/duplicate-description.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/duplicate-risk.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/duplicate-title.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/entity-fact-mismatch.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/fact-drift.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/google-ai-language-unconfirmed.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/heavy-html.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/heavy-images.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/hreflang-bad-code.html</loc></url>
@@ -37,7 +60,9 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/img-alt-filler.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/img-alt-language.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/img-no-alt.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/index-uncovered.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/index.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/indexnow-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/js-shell.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/jsonld-broken.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/jsonld-faq-invisible.html</loc></url>
@@ -46,11 +71,18 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/lang-script-mismatch.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/lang-text-mismatch.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/lastmod-fake.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/link-spike.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/llm-leftover.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/localbusiness-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/long-paragraph.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/low-uniqueness.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/many-h1.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/maps-link-untagged.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/maps-listing-missing.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/markdown-leftover.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/market-engine-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/microdata-mismatch.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/mixed-script-word.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/mojibake.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/near-duplicate.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/new-finding.html</loc></url>
@@ -60,9 +92,11 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-description.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-h1.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-headings.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-measure.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-og.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-question-headings.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-robots.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-source-field.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-structure.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-title.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-viewport.html</loc></url>
@@ -70,6 +104,7 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/noindex.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/nosnippet-added.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/nosnippet.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/not-in-common-crawl.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/orphan.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/own-page-dependence.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/page-closed.html</loc></url>
@@ -77,7 +112,10 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/page-redirected.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/page-removed.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/pages-added.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/pagetype-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/price-not-text.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/pricing-opaque.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/product-markup-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/prompt-branded-in-discovery.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/prompt-category-leak.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/prompt-dup.html</loc></url>
@@ -91,6 +129,7 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/same-opening.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/similar.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/source-note.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/spam-anchors.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/stale-closed.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/stale-event-part.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/stale-event.html</loc></url>
@@ -111,19 +150,40 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/up-for-grabs.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/vague-anchor.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/wrong-link-form.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/yandex-additional-blocked.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/zh-hreflang-missing.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/analytics.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/brief.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/check.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/cite.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/crawlers.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/diff.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/engines.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/entity.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/fetch.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/index.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/indexnow.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/init.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/integrations.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/listings.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/mcp.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/notify.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/portfolio.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/profiles.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/prompts.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/sitemap.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/skills.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/status.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/guide-traffic-gaps.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/guide.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/index.html</loc></url>
 </urlset>

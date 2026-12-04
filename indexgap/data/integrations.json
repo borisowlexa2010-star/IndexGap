@@ -1,0 +1,208 @@
+{
+  "source": "Official API documentation of each service, checked on the date below: platform.openai.com/docs/api-reference/models, docs.mistral.ai/api, api-docs.deepseek.com, docs.anthropic.com/en/api/models-list, aistudio.yandex.ru/docs/en/ai-studio/api/Models/listModels, docs.perplexity.ai/api-reference/models-get, ai.google.dev/api/models, docs.x.ai, alibabacloud.com/help/en/model-studio/list-models, yandex.ru/dev/webmaster/doc, developers.cloudflare.com/api, api-dashboard.search.brave.com (Search and Answers), ziyuan.baidu.com, indexnow.org/documentation, learn.microsoft.com/bingwebmaster (getting-access, api-protocols; see data/bing.json)",
+  "date": "2026-12-04",
+  "_comment": "Two lists. group (ai, index, cdn, markets, other) is what the user wants to do, for integrations setup; cost is free, free_tier or paid. `cite` adds the key page and the free check to providers that indexgap/cite.py PROVIDERS already declares (a provider missing here is still listed, without a link). `integrations` are the other services; an entry whose variable a cite provider also reads is merged into that provider instead of being listed twice. free_check is a request that costs nothing; null means the only check is a paid or quota-spending one, and --send skips it.",
+  "cite": {
+    "perplexity": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://www.perplexity.ai/account/api/keys",
+      "free_check": {"method": "GET", "url": "https://api.perplexity.ai/v1/models", "auth": "bearer", "expect": ["data"]},
+      "date": "2026-12-04"
+    },
+    "openai": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://platform.openai.com/api-keys",
+      "free_check": {"method": "GET", "url": "https://api.openai.com/v1/models", "auth": "bearer", "expect": ["data"]},
+      "date": "2026-12-04"
+    },
+    "gemini": {
+      "group": "ai",
+      "cost": "free_tier",
+      "docs_url": "https://aistudio.google.com/apikey",
+      "free_check": {"method": "GET", "url": "https://generativelanguage.googleapis.com/v1beta/models", "auth": "header", "header": "x-goog-api-key", "expect": ["models"]},
+      "date": "2026-12-04"
+    },
+    "xai": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://console.x.ai/",
+      "free_check": {"method": "GET", "url": "https://api.x.ai/v1/models", "auth": "bearer", "expect": ["data"]},
+      "date": "2026-12-04"
+    },
+    "deepseek": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://platform.deepseek.com/api_keys",
+      "free_check": {"method": "GET", "url": "https://api.deepseek.com/models", "auth": "bearer", "expect": ["data"]},
+      "date": "2026-12-04"
+    },
+    "qwen": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://www.alibabacloud.com/help/en/model-studio/get-api-key",
+      "free_check": {"method": "GET", "url": "https://dashscope-intl.aliyuncs.com/api/v1/models", "auth": "bearer", "expect": ["output", "data"]},
+      "date": "2026-12-04"
+    },
+    "glm": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://open.bigmodel.cn/usercenter/apikeys",
+      "free_check": null,
+      "date": "2026-12-04"
+    },
+    "doubao": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://console.volcengine.com/ark/region:ark+cn-beijing/apiKey",
+      "free_check": null,
+      "date": "2026-12-04"
+    },
+    "mistral": {
+      "group": "ai",
+      "cost": "free_tier",
+      "docs_url": "https://console.mistral.ai/api-keys",
+      "free_check": {"method": "GET", "url": "https://api.mistral.ai/v1/models", "auth": "bearer", "expect": ["data"]},
+      "date": "2026-12-04"
+    },
+    "brave-answers": {
+      "docs_url": "https://api-dashboard.search.brave.com/app/keys",
+      "free_check": null,
+      "date": "2026-12-04"
+    },
+    "yandex": {
+      "group": "ai",
+      "cost": "paid",
+      "docs_url": "https://yandex.cloud/en/docs/iam/operations/authentication/manage-api-keys",
+      "free_check": {"method": "GET", "url": "https://ai.api.cloud.yandex.net/v1/models", "auth": "api-key", "env_headers": {"x-project": ["YANDEX_FOLDER_ID"]}, "expect": ["data"]},
+      "date": "2026-12-04"
+    }
+  },
+  "integrations": [
+    {
+      "name": "brave",
+      "group": "ai",
+      "cost": "paid",
+      "title": "Brave Search API",
+      "env": ["BRAVE_API_KEY"],
+      "host": "api.search.brave.com",
+      "docs_url": "https://api-dashboard.search.brave.com/app/keys",
+      "what_for": {"ru": "поиск Brave в замере цитируемости: indexgap cite --provider brave",
+                   "en": "Brave search in the citation measurement: indexgap cite --provider brave"},
+      "without": {"ru": "cite не спросит Brave Search",
+                  "en": "cite will not ask Brave Search"},
+      "free_check": null,
+      "paid_hint": "indexgap cite --provider brave --prompt \"...\" --runs 1 --send",
+      "date": "2026-12-04"
+    },
+    {
+      "name": "anthropic",
+      "group": "ai",
+      "cost": "paid",
+      "title": "Claude (Anthropic API)",
+      "env": ["ANTHROPIC_API_KEY"],
+      "host": "api.anthropic.com",
+      "docs_url": "https://console.anthropic.com/settings/keys",
+      "what_for": {"ru": "Claude в замере цитируемости: indexgap cite",
+                   "en": "Claude in the citation measurement: indexgap cite"},
+      "without": {"ru": "cite не спросит Claude",
+                  "en": "cite will not ask Claude"},
+      "free_check": {"method": "GET", "url": "https://api.anthropic.com/v1/models", "auth": "header", "header": "x-api-key", "headers": {"anthropic-version": "2026-10-21"}, "expect": ["data"]},
+      "date": "2026-12-04"
+    },
+    {
+      "name": "baidu",
+      "group": "markets",
+      "cost": "free",
+      "title": "Baidu link push",
+      "env": ["BAIDU_PUSH_TOKEN"],
+      "host": "data.zz.baidu.com",
+      "docs_url": "https://ziyuan.baidu.com/linksubmit/index",
+      "what_for": {"ru": "сообщить Baidu о новых страницах: Baidu не участвует в IndexNow",
+                   "en": "tell Baidu about new pages: Baidu does not take part in IndexNow"},
+      "without": {"ru": "Baidu узнаёт о страницах только сам, по sitemap и ссылкам",
+                  "en": "Baidu finds pages only on its own, through the sitemap and links"},
+      "free_check": null,
+      "date": "2026-12-04"
+    },
+    {
+      "name": "yandex-webmaster",
+      "group": "index",
+      "cost": "free",
+      "title": "Yandex Webmaster API",
+      "env": ["YANDEX_WEBMASTER_TOKEN"],
+      "host": "api.webmaster.yandex.net",
+      "docs_url": "https://yandex.ru/dev/webmaster/doc/en/",
+      "what_for": {"ru": "отправить страницы на переобход в Яндекс Вебмастере",
+                   "en": "send pages for recrawl in Yandex Webmaster"},
+      "without": {"ru": "переобход только через IndexNow или вручную в интерфейсе Вебмастера",
+                  "en": "recrawl only through IndexNow or by hand in the Webmaster interface"},
+      "free_check": {"method": "GET", "url": "https://api.webmaster.yandex.net/v4/user", "auth": "oauth", "expect": ["user_id"]},
+      "date": "2026-12-04"
+    },
+    {
+      "name": "cloudflare",
+      "group": "cdn",
+      "cost": "free",
+      "title": "Cloudflare API",
+      "env": ["CLOUDFLARE_API_TOKEN"],
+      "host": "api.cloudflare.com",
+      "docs_url": "https://dash.cloudflare.com/profile/api-tokens",
+      "what_for": {"ru": "настройки Cloudflare для ботов ИИ-поиска и краулеров",
+                   "en": "Cloudflare settings for AI search bots and crawlers"},
+      "without": {"ru": "настройки Cloudflare видны только снаружи, по ответам сайта",
+                  "en": "Cloudflare settings are seen only from outside, through the site's responses"},
+      "free_check": {"method": "GET", "url": "https://api.cloudflare.com/client/v4/user/tokens/verify", "auth": "bearer", "expect": ["result"]},
+      "date": "2026-12-04"
+    },
+    {
+      "name": "bing-webmaster",
+      "title": "Bing Webmaster API",
+      "env": ["BING_WEBMASTER_API_KEY"],
+      "host": "ssl.bing.com",
+      "docs_url": "https://learn.microsoft.com/en-us/bingwebmaster/getting-access",
+      "what_for": {"ru": "запросы, страницы и ошибки обхода из консоли Bing (indexgap bing pull) и отправка адресов в URL Submission API (indexgap bing submit)",
+                   "en": "queries, pages and crawl errors from Bing's console (indexgap bing pull) and sending URLs to the URL Submission API (indexgap bing submit)"},
+      "without": {"ru": "данные Bing только выгрузкой из интерфейса; о новых страницах Bing узнаёт через IndexNow",
+                  "en": "Bing data only as an export from the interface; Bing learns about new pages through IndexNow"},
+      "free_check": {"method": "GET", "url": "https://ssl.bing.com/webmaster/api.svc/json/GetUserSites", "auth": "query", "param": "apikey", "expect": ["d"]},
+      "date": "2026-12-04"
+    },
+    {
+      "name": "indexnow",
+      "group": "index",
+      "cost": "free",
+      "title": "IndexNow",
+      "env": [],
+      "host": "api.indexnow.org",
+      "docs_url": "https://www.indexnow.org/documentation, learn.microsoft.com/bingwebmaster (getting-access, api-protocols; see data/bing.json)",
+      "what_for": {"ru": "сообщить Bing, Яндексу, Seznam, Naver и другим участникам о новых и изменённых страницах: indexgap notify",
+                   "en": "tell Bing, Yandex, Seznam, Naver and the other participants about new and changed pages: indexgap notify"},
+      "without": {"ru": "ключ не из окружения: indexgap indexnow setup создаёт его для каждого проекта, записывает в indexgap.json и кладёт файл ключа в корень сайта",
+                  "en": "the key does not come from the environment: indexgap indexnow setup makes one per project, records it in indexgap.json and writes the key file to the site root"},
+      "free_check": {"method": "GET", "url": "https://www.indexnow.org/searchengines.json", "auth": "none", "expect": []},
+      "date": "2026-12-04"
+    },
+    {
+      "name": "indexnow-key",
+      "group": "index",
+      "cost": "free",
+      "title": "IndexNow key",
+      "env": ["INDEXNOW_KEY"],
+      "host": "api.indexnow.org",
+      "docs_url": "https://www.indexnow.org/documentation",
+      "what_for": {"ru": "indexgap notify без --key: ключ берётся из хранилища ключей или окружения",
+                   "en": "indexgap notify without --key: the key comes from the key store or the environment"},
+      "without": {"ru": "notify нужен флаг --key; ключ придумывают сами (indexgap init --key) и кладут файлом в корень сайта",
+                  "en": "notify needs the --key flag; you make the key up yourself (indexgap init --key) and put it as a file in the site root"},
+      "free_check": null,
+      "local_check": {"pattern": "^[A-Za-z0-9-]{8,128}$",
+                      "ok": {"ru": "формат ключа верный; поисковик сверит его с файлом /<ключ>.txt на сайте",
+                             "en": "the key format is right; the search engine checks it against the /<key>.txt file on the site"},
+                      "bad": {"ru": "это не ключ IndexNow: нужно 8–128 символов из латиницы, цифр и дефиса",
+                              "en": "this is not an IndexNow key: it takes 8–128 Latin letters, digits and hyphens"}},
+      "date": "2026-12-04"
+    }
+  ]
+}

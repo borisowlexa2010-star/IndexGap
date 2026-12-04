@@ -60,11 +60,40 @@ def _front_matter(text: str) -> tuple:
     return fields, text[match.end():]
 
 
+def folder_via(path: str) -> str:
+    """
+    Способ сбора по умолчанию для каталога ответов: `app_paste`, если каталог
+    не говорит иного. Говорить он может двумя способами: словом `browser`
+    в имени (`answers-browser/`, `answers_browser-s2/`) или файлом `meta.json`
+    в корне каталога с полем `collected_via`. Шапка ответа сильнее обоих.
+    """
+    from .core import read_text
+    meta = os.path.join(path, "meta.json")
+    if os.path.isfile(meta):
+        text, _ = read_text(meta)
+        try:
+            data = json.loads(text)
+        except ValueError:
+            data = None
+        via = str((data or {}).get("collected_via") or "").lower() \
+            if isinstance(data, dict) else ""
+        if not isinstance(data, dict) or (via and via not in VIA):
+            raise SourceError(tr("{a0}: collected_via — одно из {a1}, а стоит «{a2}»",
+                                 a0=meta, a1=", ".join(VIA), a2=via or text.strip()[:40]))
+        if via:
+            return via
+    name = _SAMPLE_DIR.sub("", os.path.basename(os.path.normpath(path)).lower())
+    if "browser" in re.split(r"[-_.\s]+", name):
+        return "browser"
+    return "app_paste"
+
+
 def _markdown(path: str) -> list:
     from .core import read_text
     name = os.path.basename(os.path.normpath(path))
     found = _SAMPLE_DIR.search(name)
     sample = int(found.group(1)) if found else 1
+    default = folder_via(path)
     out, skipped = [], []
     for engine in sorted(os.listdir(path)):
         folder = os.path.join(path, engine)
@@ -80,7 +109,7 @@ def _markdown(path: str) -> list:
             # и разбор шапки не должны зависеть от системы.
             text = text.replace("\r\n", "\n").replace("\r", "\n")
             fields, body = _front_matter(text)
-            via = (fields.get("collected_via") or "app_paste").lower()
+            via = (fields.get("collected_via") or default).lower()
             if via not in VIA:
                 raise SourceError(tr("{a0}: collected_via — одно из {a1}, а стоит «{a2}»",
                                      a0=os.path.join(folder, fname), a1=", ".join(VIA), a2=via))
@@ -156,12 +185,36 @@ def _canonry(data: dict, path: str) -> list:
     return out
 
 
+def default_via(data: dict) -> str:
+    """
+    Способ сбора для ответа без поля `collected_via` — JSON прежних версий.
+
+    Замер `cite --send` знает только API. Разбор `cite --import` хранит
+    на верхнем уровне список способов: если способ один, он и есть ответ;
+    если его нет вовсе, ответы туда попадали из приложения руками.
+    """
+    top = data.get("collected_via")
+    if isinstance(top, str) and top in VIA:
+        return top
+    if isinstance(top, list):
+        known = [v for v in top if v in VIA]
+        if len(known) == 1:
+            return known[0]
+    if data.get("schema") == SCHEMA:
+        return "app_paste"
+    return "api"
+
+
 def _own(data: dict, path: str) -> list:
     out = []
+    fallback = default_via(data)
     for item in data.get("answers") or []:
         if not isinstance(item, dict):
             continue
-        via = item.get("collected_via") or data.get("collected_via") or "api"
+        via = item.get("collected_via") or fallback
+        if via not in VIA:
+            raise SourceError(tr("{a0}: collected_via — одно из {a1}, а стоит «{a2}»",
+                                 a0=path, a1=", ".join(VIA), a2=via))
         entry = {"engine": str(item.get("engine") or item.get("provider") or ""),
                  "id": str(item.get("id") or ""), "prompt": str(item.get("prompt") or ""),
                  "sample": int(item.get("sample") or 1), "collected_via": via,

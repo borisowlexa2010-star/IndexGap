@@ -33,7 +33,7 @@ from collections import Counter, defaultdict, deque
 from . import hreflang
 from .core import EMPTY_MOUNT, INERT, NOT_LIVE, SourceError, drop_spans, is_dense
 from .core import drop_markup_attributes
-from .core import ALWAYS_SKIP, tokenize, url_key
+from .core import ALWAYS_SKIP, fold, tokenize, url_key
 from urllib.parse import unquote, urlsplit
 from .publish import indexable
 from .settings import display_width, text_volume
@@ -1826,9 +1826,12 @@ def technical_issues(pages: list, cfg: dict = None, language: str = "",
         # Невидимые знаки не делают заголовок другим: «Berlin&#8203;:» на
         # экране то же, что «Berlin:».
         if p.title:
-            titles[(language, _INVISIBLE.sub("", p.title).strip().lower())].append(p.url)
+            # «İSTANBUL» и «İstanbul» — один заголовок: `lower()` оставлял у «i»
+            # комбинируемую точку, а турецкое «I» читал как «i», а не «ı».
+            titles[(language, fold(_INVISIBLE.sub("", p.title).strip(), language))].append(p.url)
         if p.description:
-            descriptions[(language, _INVISIBLE.sub("", p.description).strip().lower())].append(p.url)
+            descriptions[(language, fold(_INVISIBLE.sub("", p.description).strip(),
+                                         language))].append(p.url)
 
     for p in pages:
         for note in p.notes:
@@ -1949,6 +1952,7 @@ LEVEL_ORDER = {"critical": 0, "warning": 1, "info": 2}
 # пакета оказывалась в самом низу списка.
 CODE_WEIGHT = {
     "stale-event": 0, "stale-event-part": 21, "translations-parked": 1, "unsupported-number": 1, "still-draft": 2, "brief-left": 3, "unfilled-slot": 2, "llm-leftover": 3, "mojibake": 4,
+    "mixed-script-word": 12, "markdown-leftover": 13,
     "noindex": 3, "noindex-group": 2, "nosnippet": 4, "canonical-elsewhere": 5,
     "hreflang-static-cluster": 4, "hreflang-canonical-conflict": 5,
     "hreflang-no-self": 5, "hreflang-no-return": 6, "hreflang-in-body": 6,
@@ -1959,20 +1963,77 @@ CODE_WEIGHT = {
     "template-skeleton": 10, "same-opening": 11, "thin": 12,
     "no-title": 13, "no-h1": 14, "duplicate-title": 15, "deep": 16,
     "similar": 17, "duplicate-risk": 10, "broken-link": 17, "broken-image": 17, "redirect-home": 16, "wrong-link-form": 17, "canonical-form": 17, "source-note": 18, "check-by-eye": 19, "stale-closed": 30,
-    "price-not-text": 9, "lastmod-fake": 18,
+    "price-not-text": 9, "lastmod-fake": 18, "no-source-field": 30,
+    "yandex-additional-blocked": 9, "market-engine-missing": 8,
+    # Покрытие индексов (`indexgap engines`).
+    "index-uncovered": 8, "no-measure": 25,
+    "indexnow-missing": 8,
+    "google-ai-language-unconfirmed": 25,
+    # Китай и Baidu (`doctor --market CN`).
+    "baiduspider-blocked": 5, "cn-blocked-asset": 10, "zh-hreflang-missing": 12,
+    "cn-host-risk": 18, "baidu-not-verified": 19,
+    # Домен перед покупкой (`indexgap domain-check`).
+    "domain-spam-terms": 3, "domain-doorway": 3, "spam-anchors": 3, "domain-pbn": 6,
+    "link-spike": 8, "domain-lang-change": 10, "domain-topic-low": 10, "domain-parked": 20,
+    "domain-archive-gap": 25,
+    # Боты: `doctor --probe-bots`, `indexgap crawlers --import`.
+    "bot-blocked-cdn": 6, "ai-never-crawled": 24,
     # Замер ИИ-ответов (`indexgap prompts`, `indexgap cite --import`).
     "ai-fact-wrong": 4, "prompt-branded-in-discovery": 6, "prompt-category-leak": 18,
     "prompt-words-imbalance": 19, "prompt-few": 20, "prompt-dup": 21,
     "cited-not-named": 18, "up-for-grabs": 20, "untracked-competitor": 22,
     "own-page-dependence": 30,
+    # CTR по выгрузке показов (`indexgap ctr-gap`).
+    "ctr-below-curve": 15, "aio-present": 30,
+    # Сущность бренда вне сайта (`indexgap entity`, `cite --common-crawl`).
+    "entity-fact-mismatch": 12, "not-in-common-crawl": 16,
+    # Доступ к сайту целиком: robots.txt, Content-Signal, пустой HTML. Такая
+    # находка закрывает всё остальное, поэтому стоит в самом верху списка.
+    "robots-blocks-all": 1, "content-signal-blocks-search": 2, "js-shell": 2,
+    "ai-crawler-blocked": 3, "content-signal-blocks-ai-answers": 4,
+    "robots-unreadable": 4, "no-robots": 16, "robots-no-sitemap": 17,
+    # Сравнение двух сборок (`indexgap diff`).
+    "page-removed": 2, "page-closed": 3, "nosnippet-added": 5, "page-redirected": 6,
+    "new-finding": 8, "text-shrunk": 9, "template-change": 10,
+    "page-opened": 30, "pages-added": 30,
+    # Проверка чисел по датасету покрыла не все страницы.
+    "dataset-unbound": 6,
+    # Разметка и ответ для ИИ-поиска (`check --aeo`).
+    "jsonld-broken": 9, "jsonld-faq-invisible": 10, "no-answer": 12,
+    "answer-preamble": 18, "jsonld-no-type": 20, "no-date": 23, "no-author": 25,
+    "answer-short": 26, "answer-long": 26, "long-paragraph": 26,
+    "no-question-headings": 27, "no-structure": 27,
+    # Заголовки, описания и вид в выдаче.
+    "no-headings": 14, "no-description": 14, "title-short": 15, "many-h1": 18,
+    "duplicate-description": 18, "title-long": 20, "title-h1-mismatch": 21,
+    "description-length": 22, "no-og": 26, "vague-anchor": 25,
+    # Картинки.
+    "heavy-images": 16, "img-no-alt": 22, "img-alt-filler": 24, "img-alt-language": 24,
+    # Карты (`indexgap maps`).
+    "maps-listing-missing": 14, "maps-link-untagged": 26,
+    # Типы страниц для профиля бизнеса (`check --profile saas` и др.).
+    "product-markup-missing": 11, "pagetype-missing": 12, "app-store-link-missing": 12,
+    "localbusiness-missing": 13, "comparison-unnamed": 20, "pricing-opaque": 24,
+    "app-banner-missing": 26, "discover-image-preview": 27,
 }
+
+# Вес кода, которого нет в `CODE_WEIGHT`: самый лёгкий. Раньше в одном месте
+# стояло 50, в другом 99, и у 44 кодов веса не было вовсе — `robots-blocks-all`
+# сортировался после мелочей. Теперь у каждого кода пакета есть вес
+# (tests/test_registry.py), а этот — только для чужих и будущих кодов.
+DEFAULT_WEIGHT = 99
+
+
+def weight(code: str) -> int:
+    """Важность кода находки внутри уровня: меньше — важнее. Единая точка для сортировки."""
+    return CODE_WEIGHT.get(code, DEFAULT_WEIGHT)
 
 
 # Находки, которые и должны встречаться массово: это их природа, а не шаблон.
 NOT_TEMPLATE_WIDE = {"near-duplicate", "similar", "duplicate-risk", "js-shell", "unsupported-number",
                      "translations-parked", "noindex-group",
                      "stale-event", "still-draft", "brief-left",
-                     "hreflang-no-return", "hreflang-unknown-target"}
+                     "hreflang-no-return", "hreflang-unknown-target", "ai-never-crawled"}
 
 
 class TemplateNote(str):
@@ -2095,7 +2156,7 @@ def _severity(level: str, code: str) -> float:
     """Тяжесть одной находки, 0–1: см. `template_risk`."""
     if level not in ("critical", "warning"):
         return 0.0
-    hard = 1.0 - min(CODE_WEIGHT.get(code, 50), 20) / 40
+    hard = 1.0 - min(weight(code), 20) / 40
     return hard if level == "critical" else 0.3 * hard
 
 
@@ -2113,7 +2174,7 @@ def template_risk(issues: list, pages: list, min_pages: int = RISK_MIN_PAGES) ->
         внимание:   0.3 × то же самое           от 0.3 до 0.15
         мелочь:     0
 
-    Код без веса считается весом 50, то есть самым лёгким. Страница весит
+    Код без веса считается весом `DEFAULT_WEIGHT`, то есть самым лёгким. Страница весит
     по своей самой тяжёлой находке — сто мелочей на одной странице не делают
     её опаснее одной закрытой от индекса. Риск шаблона — средняя тяжесть по
     его страницам × 100, округлённая: доля задетых страниц входит в него сама.
@@ -2179,7 +2240,7 @@ def template_risk(issues: list, pages: list, min_pages: int = RISK_MIN_PAGES) ->
 
 def sort_issues(issues: list) -> list:
     return sorted(issues, key=lambda i: (LEVEL_ORDER.get(i[0], 3),
-                                         CODE_WEIGHT.get(i[2], 50), i[2], i[1]))
+                                         weight(i[2]), i[2], i[1]))
 
 
 def _clusters(edges: list) -> list:

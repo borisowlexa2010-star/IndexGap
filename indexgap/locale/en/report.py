@@ -179,6 +179,10 @@ MESSAGES = {
         "A template slot was left unfilled — `{{city}}`, `%CITY%`, `undefined`, `NaN`, an empty place in the title, or lorem ipsum. Readers and search engines see the generator's seam. It is fixed in the data or the template, not on the page.",
     "В тексте остался ответ модели вместо текста страницы: «As an AI language model…», «Certainly! Here is…». Такую страницу видно сразу, и её нельзя публиковать.":
         "The model's reply was left in place of the page text: “As an AI language model…”, “Certainly! Here is…”. Such a page is obvious at a glance and must not be published.",
+    "В слове стоят буквы другого алфавита, похожие на свои: латинская «c» в «cтоимость», кириллическая «а» в «lаmp». Глазом не видно, а поиск такое слово не находит, и экранный диктор читает его по буквам.":
+        "A word contains look-alike letters from another alphabet: a Latin “c” in a Russian word, a Cyrillic “a” in an English word. The eye does not see it, but search does not find such a word and a screen reader spells it out letter by letter.",
+    "В HTML осталась разметка Markdown — «**жирный**», «## Заголовок», «[текст](адрес)»: текст вставили из ответа модели или редактора как есть, и читатель видит звёздочки и решётки.":
+        "Markdown left in the HTML — “**bold**”, “## Heading”, “[text](address)”: the text was pasted from a model's reply or an editor as is, and readers see asterisks and hashes.",
     "Часть текста прочитана не в той кодировке: «CafÃ©», «â€™». Обычно это данные, сохранённые в UTF-8 и прочитанные как Latin-1 где-то в конвейере.":
         "Part of the text was read in the wrong encoding: “CafÃ©”, “â€™”. Usually it is data saved as UTF-8 and read as Latin-1 somewhere in the pipeline.",
     "robots.txt не пускает поисковик на эту страницу: она есть в сборке и, скорее всего, в sitemap, но текст её прочитан не будет.":
@@ -442,4 +446,13 @@ MESSAGES = {
     '<h2>Стек и как его видят боты</h2>': '<h2>The stack and how bots see it</h2>',
     '<div class="scroll"><table><thead><tr><th>боты</th><th>JavaScript</th><th>что увидят здесь</th></tr></thead><tbody>':
         '<div class="scroll"><table><thead><tr><th>bots</th><th>JavaScript</th><th>what they will see here</th></tr></thead><tbody>',
+    'Строка Content-Signal в robots.txt просит не строить по сайту поисковый индекс (search=no).':
+        'A Content-Signal line in robots.txt asks not to build a search index from the site (search=no).',
+    'Строка Content-Signal в robots.txt просит не брать материалы сайта в ответы ИИ (ai-input=no).':
+        "A Content-Signal line in robots.txt asks not to use the site's content in AI answers (ai-input=no).",
+    '<h2>robots.txt на сайте</h2>':
+        '<h2>robots.txt on the site</h2>',
+    "На языке части страниц сайта пакет не может подтвердить ИИ-ответы Google (AI Overviews, AI Mode).":
+        "For the language of some of the site's pages the package cannot confirm Google's AI "
+        "answers (AI Overviews, AI Mode).",
 }

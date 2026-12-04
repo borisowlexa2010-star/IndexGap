@@ -53,6 +53,154 @@ def request(url: str, **kwargs):
     headers.setdefault("User-Agent", USER_AGENT)
     return urllib.request.Request(url, headers=headers, **kwargs)
 
+
+def strip_www(host: str) -> str:
+    """`www.x.io` → `x.io`. Не `lstrip("www.")`: тот съедал бы `wise.com` до `ise.com`."""
+    return host[4:] if host.startswith("www.") else host
+
+
+_SCHEME = re.compile(r"^[a-z][a-z0-9+.-]*://")
+
+
+def bare_host(value: str) -> str:
+    """
+    Голый хост: `https://www.x.io:8443/a?b`, `user@X.io.` и `X.io` — это `x.io`.
+
+    Без схемы, пути, запроса, якоря, учётной записи, порта, точки в конце и
+    ведущего `www.`; нижний регистр. Один на пакет: раньше то же самое было
+    записано в prompts, cite, analytics, crawlers и maps.
+    """
+    value = (value or "").strip().lower()
+    value = _SCHEME.sub("", value)
+    value = value.lstrip("/").split("/")[0].split("?")[0].split("#")[0]
+    value = value.split("@")[-1].split(":")[0].rstrip(".")
+    return strip_www(value)
+
+
+def is_html_file(page) -> bool:
+    """Страница собрана из файла .html/.htm (а не из Markdown)."""
+    return (getattr(page, "path", "") or "").lower().endswith((".html", ".htm"))
+
+
+class LazyPattern:
+    """
+    Регулярное выражение, которое компилируется при первом использовании.
+
+    Длинные классы символов (письменности Азии, кракозябры, вердикты панелей
+    на десяти языках) компилируются по миллисекунде и больше, а нужны далеко
+    не каждой команде: `indexgap --help` платил за них при импорте. Методы
+    (`search`, `findall`, `sub`…) после первого вызова берутся у настоящего
+    выражения напрямую, без лишнего слоя.
+    """
+
+    def __init__(self, pattern: str, flags: int = 0):
+        self._source = (pattern, flags)
+
+    @property
+    def compiled(self):
+        return _compile(*self._source)
+
+    def __getattr__(self, name):
+        if name.startswith("__") or name == "_source":
+            raise AttributeError(name)
+        value = getattr(_compile(*self._source), name)
+        if callable(value):
+            # Следующий вызов найдёт метод в __dict__ и сюда не придёт.
+            self.__dict__[name] = value
+        return value
+
+    def __repr__(self):
+        return f"LazyPattern({self._source[0]!r}, {self._source[1]})"
+
+
+@functools.lru_cache(maxsize=None)
+def _compile(pattern: str, flags: int):
+    return re.compile(pattern, flags)
+
+
+def lazy_re(pattern: str, flags: int = 0) -> LazyPattern:
+    """`re.compile`, отложенный до первого поиска (см. LazyPattern)."""
+    return LazyPattern(pattern, flags)
+
+
+@functools.lru_cache(maxsize=None)
+def _stay_handler():
+    import urllib.request
+
+    class Stay(urllib.request.HTTPRedirectHandler):
+        """Редирект не выполняется сам: куда идти, решает вызывающий."""
+
+        def redirect_request(self, *args, **kwargs):
+            return None
+
+    return Stay
+
+
+def no_redirect_opener():
+    """
+    Opener, который не ходит по редиректам: 301/302 приходят как HTTPError.
+
+    Один на пакет: раньше один и тот же обработчик был написан трижды (fetch,
+    doctor, publish). Редирект на POST urllib превратил бы в GET, а пройденный
+    301 выдал бы конечную страницу за живой исходный адрес.
+    """
+    import urllib.request
+    return urllib.request.build_opener(_stay_handler())
+
+
+def api_text(url: str, payload=None, headers: dict = None, method: str = None,
+             timeout: int = 30) -> str:
+    """
+    Текст ответа API: тело запроса — JSON (`payload`), представляется именем
+    пакета. HTTPError и сетевые ошибки поднимаются как есть — их разбирает
+    вызывающий (`cite.ask`, `brave.search`). Общий для `cite._post`,
+    `cite._post_stream` и `brave._get`.
+    """
+    import urllib.request
+    data = None if payload is None else json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(url, data=data, method=method)
+    req.add_header("User-Agent", USER_AGENT)
+    if data is not None:
+        req.add_header("Content-Type", "application/json")
+    for key, value in (headers or {}).items():
+        req.add_header(key, value)
+    with urllib.request.urlopen(req, timeout=timeout) as response:
+        return response.read().decode("utf-8", "replace")
+
+
+def json_request(method: str, url: str, opener, headers: dict = None, body=None,
+                 timeout: int = 30) -> tuple:
+    """
+    (код, JSON ответа или None) одного запроса к API веб-мастера.
+
+    Общий транспорт Bing и Яндекса: тело — JSON, ответ с ошибкой (4xx/5xx)
+    читается так же, как успешный, пустой или не-JSON ответ — None.
+    `opener(req, timeout)` открывает запрос; вызывающий передаёт
+    `publish._open` — без следования редиректам, как отправка IndexNow.
+    Сетевые ошибки (нет соединения) поднимаются как есть.
+    """
+    import urllib.error
+    import urllib.request
+    data = json.dumps(body).encode("utf-8") if body is not None else None
+    all_headers = {"Content-Type": "application/json; charset=utf-8", "User-Agent": USER_AGENT}
+    all_headers.update(headers or {})
+    req = urllib.request.Request(url, data=data, method=method, headers=all_headers)
+    try:
+        with opener(req, timeout) as resp:
+            raw = resp.read()
+            status = resp.status
+    except urllib.error.HTTPError as error:
+        try:
+            raw = error.read()
+        except Exception:                      # noqa: BLE001
+            raw = b""
+        status = error.code
+    try:
+        payload = json.loads(raw.decode("utf-8")) if raw else None
+    except (ValueError, UnicodeDecodeError):
+        payload = None
+    return status, payload
+
 # Содержимое этих тегов не является текстом страницы и не содержит ссылок,
 # по которым ходит краулер. `template` и `noscript` тоже: ссылка внутри
 # шаблона не существует, пока её не отрендерит скрипт.
@@ -219,7 +367,7 @@ _CJK = "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
 _MARKS = ("\u0300-\u036f\u0591-\u05c7\u064b-\u065f\u0670\u06d6-\u06ed"
           "\u0900-\u0963\u0966-\u0dff\u0e00-\u0eff\u0f00-\u0fff\u1000-\u109f"
           "\u1780-\u17ff\u200c\u200d")
-_TOKEN = re.compile(f"[{_CJK}]|(?:(?![{_CJK}])[\\w{_MARKS}])+", re.UNICODE)
+_TOKEN = lazy_re(f"[{_CJK}]|(?:(?![{_CJK}])[\\w{_MARKS}])+", re.UNICODE)
 
 
 def tokenize(text: str) -> list:
@@ -229,7 +377,35 @@ def tokenize(text: str) -> list:
     «словом», и две одинаковые китайские страницы не сравнивались вовсе.
     """
     # Слова интернируются: словарь сайта мал, а копий слов — миллионы.
-    return list(map(sys.intern, _TOKEN.findall((text or "").lower())))
+    return list(map(sys.intern, _TOKEN.findall(fold(text))))
+
+
+# Языки, где у «i» две пары: I/ı и İ/i. `str.lower()` знает только одну.
+DOTLESS_I = {"tr", "az", "crh", "gag"}
+
+
+def fold(text: str, lang: str = "") -> str:
+    """
+    Строчные буквы для сравнения слов. `"İstanbul".lower()` даёт «i» с
+    комбинируемой точкой — два знака, и «İstanbul» не совпадало с
+    «istanbul». Точка снимается для любого языка; для турецкого и
+    азербайджанского (`lang`) «I» — это «ı», а не «i»: «KAPI» — «kapı».
+    """
+    text = text or ""
+    if lang and re.split(r"[-_]", lang.strip().lower())[0] in DOTLESS_I:
+        text = text.replace("I", "ı").replace("İ", "i")
+    return text.lower().replace("i̇", "i")
+
+
+# Конец предложения в разных письменностях: точка, ?, !, многоточие; арабский
+# и урдийский вопрос и точка (؟ ۔), деванагари и бенгали (। ॥), бирманский (။),
+# эфиопский (። ፧), армянский (։), греческий вопрос (;), кхмерский (។ ៕),
+# тибетский (།). После них идёт пробел, как после латинской точки.
+SENTENCE_STOPS = ".!?…؟۔।॥။።፧։;។៕།"
+# Китайские и японские знаки: пробела после них нет.
+WIDE_STOPS = "。！？｡"
+# Граница предложений: стоп-знак и пробел — или широкий знак без пробела.
+SENTENCE_SPLIT = re.compile(f"(?<=[{re.escape(SENTENCE_STOPS)}])\\s+|(?<=[{WIDE_STOPS}])\\s*")
 
 
 def is_dense(words: list) -> bool:
@@ -575,9 +751,7 @@ def _key_host(parts) -> str:
     for scheme, port in (("https", ":443"), ("http", ":80")):
         if host.endswith(port) and (not parts.scheme or parts.scheme == scheme):
             host = host[: -len(port)]
-    if host.startswith("www."):
-        host = host[4:]
-    return host
+    return strip_www(host)
 
 
 @functools.lru_cache(maxsize=1 << 18)
@@ -798,6 +972,118 @@ def _cyrillic_or_latin(data: bytes) -> str:
 
 
 
+def write_file(path: str, data, private: bool = False, make_dirs: bool = False) -> str:
+    """
+    Атомарная запись файла: временный файл рядом (O_EXCL), затем `os.replace`.
+
+    Прерванный прогон не оставляет полфайла, а символическая ссылка на месте
+    файла заменяется, а не пишется насквозь: ссылка `report.html → ~/.bashrc`,
+    подложенная в каталог отчётов, раньше получала отчёт в свою цель.
+    Права заменённого файла сохраняются; новый файл — по umask, а с `private`
+    — 0600 (выгрузки Search Console, логи, ответы ИИ). `data` — str или bytes.
+    """
+    import stat
+    path = os.fspath(path)
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    if make_dirs:
+        os.makedirs(directory, exist_ok=True)
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    mode = None
+    try:
+        st = os.lstat(path)
+        if stat.S_ISREG(st.st_mode):
+            mode = stat.S_IMODE(st.st_mode)
+    except OSError:
+        pass
+    if private:
+        mode = 0o600 if mode is None else mode & 0o700
+    base = os.path.basename(path)
+    for attempt in range(100):
+        tmp = os.path.join(directory, f".{base}.{os.getpid()}.{attempt}.tmp")
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+                         0o600 if private else 0o666)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise OSError(tr("{a0}: не создать временный файл рядом", a0=path))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        if mode is not None and os.name != "nt":
+            os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return path
+
+
+# Ячейка CSV, которую Excel, LibreOffice и Google Таблицы выполнят как формулу.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_cell(value):
+    """
+    Текст, начинающийся с `=`, `+`, `-`, `@`, — с апострофом впереди.
+
+    Строки CSV приходят с чужих сайтов и из логов: User-Agent, адрес, запрос из
+    Search Console. `=HYPERLINK(…)` в такой ячейке таблица выполнила бы при
+    открытии файла. Числа (`-3`, `+1.5`) остаются числами.
+    """
+    if not isinstance(value, str) or not value.startswith(_FORMULA_START):
+        return value
+    try:
+        float(value.replace(",", "."))
+        return value
+    except ValueError:
+        return "'" + value
+
+
+def write_dicts(path: str, fields, rows, make_dirs: bool = False) -> None:
+    """
+    CSV из словарей: заголовок `fields`, UTF-8, недостающее поле — пусто,
+    лишние ключи строки не пишутся. Один на пакет вместо шести DictWriter.
+    Запись атомарная, ячейки-формулы обезврежены (`csv_cell`).
+    """
+    import csv
+    import io
+    fields = list(fields)
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows({k: csv_cell(v) for k, v in row.items()} for row in rows)
+    write_file(path, buffer.getvalue(), make_dirs=make_dirs)
+
+
+def read_json_object(path: str, strict: bool = False):
+    """
+    JSON-объект из файла (UTF-8, BOM допустим — Блокнот его ставит).
+
+    Не читается, не JSON или не объект: None — или, со `strict`, SourceError
+    словами. Один помощник вместо дюжины одинаковых `try: json.load…`.
+    """
+    try:
+        with open(path, "r", encoding="utf-8-sig") as fh:
+            data = json.load(fh)
+    except (OSError, ValueError, RecursionError) as exc:
+        if strict:
+            raise SourceError(tr("Не удалось прочитать {a0}: {a1}", a0=path, a1=exc))
+        return None
+    if not isinstance(data, dict):
+        if strict:
+            raise SourceError(tr("{a0}: ожидался объект верхнего уровня.", a0=path))
+        return None
+    return data
+
+
 def read_text(path: str) -> tuple:
     """
     Читает текстовый файл, определяя кодировку. Возвращает (текст, кодировка).
@@ -866,12 +1152,6 @@ def read_text(path: str) -> tuple:
             continue
     raise SourceError(
         tr("{a0}: не удалось определить кодировку. Пересохрани файл в UTF-8.", a0=path))
-
-
-def open_text(path: str):
-    """Обёртка для построчного чтения (CSV): подбирает кодировку заранее."""
-    text, encoding = read_text(path)
-    return text, encoding
 
 
 # ── HTML ──────────────────────────────────────────────────────────────────────
@@ -2018,24 +2298,69 @@ SLOT_TEMPLATE = re.compile(
     # {city}: но не \frac{a}{b}, x^{n} и не {1, 2, 3}
     # {city}: не меньше двух знаков — `{C}` и `{x}` это множества и переменные
     # в математике (evan-moon.github.io), а не поля шаблона.
-    r"|(?<![\w\\^_{}$])\{[A-Za-z_][\w.]{1,40}\}(?!\})"
+    # Имя поля бывает и не латинское — `{город}`, `{şehir}`, `{城市}`; перед
+    # скобкой может стоять иероглиф («送到{city}»): пробелов там нет.
+    r"|(?<![A-Za-z0-9_\\^{}$])\{(?!\d)[\w" + _MARKS + r"][\w." + _MARKS + r"]{1,40}\}(?!\})"
     r"|(?<![\w%])%[A-Z][A-Z0-9_]{1,30}%(?![\w%])")     # %CITY%
 SLOT_LEFTOVER = re.compile(r"\[object Object\]|\$\s?NaN\b|\bNaN\s?%|[$€£₽]\s?undefined\b")
 SLOT_LOREM = re.compile(r"\blorem ipsum\b", re.I)
 SLOT_BRACKET = re.compile(r"\[([A-Za-zА-Яа-яЁё_][\w ]{0,30})\]")
+# Ответ модели, вставленный вместо текста: отказ «как языковая модель»,
+# вежливое «Конечно! Вот…», «надеюсь, это поможет», ссылка на дату обучения
+# и заготовка «[Insert product name]». Фразы — те, что в человеческом тексте
+# страницы не стоят: «конечно» без восклицания, «модель» как предмет текста и
+# японское «お役に立てれば幸いです» (обычная деловая вежливость) не ловятся.
 LLM_PHRASES = re.compile(
     r"\bas an ai(?: language)? model\b|\bas a large language model\b"
-    r"|\b(?:certainly|sure)! here(?: is|'s)\b|\bi hope this helps\b"
+    r"|\b(?:certainly|sure|absolutely|of course)! here(?: is|'s| are)\b|\bi hope this helps\b"
+    # «Here is the revised version of our policy» пишут и люди: ловится только
+    # версия текста, которую модель предлагает автору.
+    r"|\bhere(?: is|'s) (?:a|the|your) (?:revised|rewritten|refined|polished|improved) "
+    r"version of (?:the|your|this) (?:text|article|paragraph|description|content|copy)\b"
     r"|\bhere is a rewritten\b|\bi cannot fulfill\b"
-    r"|как языковая модель|как ии-модель|конечно! вот\b|надеюсь, это поможет", re.I)
+    r"|\bas of my (?:last |latest )?(?:knowledge|training)(?: data)?(?: update| cutoff)?\b"
+    r"|\bmy (?:knowledge|training) cut-?off\b"
+    r"|\[(?:insert|your|add|enter) [^\[\]\n]{1,40}\]"
+    r"|как языковая модель|как ии-модель|как модель искусственного интеллекта"
+    r"|конечно! вот\b|вот (?:переписанный|исправленный|улучшенный) (?:вариант|текст)"
+    r"|надеюсь, это поможет|\[(?:вставьте|укажите|ваш[а-я]*) [^\[\]\n]{1,40}\]"
+    r"|як мовна модель|звісно! ось\b|сподіваюся, це допоможе"
+    r"|\bals (?:ki-)?sprachmodell\b|\bals künstliche intelligenz\b"
+    r"|\b(?:natürlich|gerne|klar)! hier ist\b|\bich hoffe, das hilft\b"
+    r"|\ben tant que (?:modèle de langage|ia|intelligence artificielle)\b"
+    r"|\b(?:bien sûr|certainement)\s?! voici\b|\bj'espère que cela (?:vous |t')?aide"
+    r"|\bcomo (?:un |una |um |uma )?(?:modelo de (?:lenguaje|ia|linguagem)|inteligencia artificial)\b"
+    r"|¡(?:claro|por supuesto)! aquí\b|\bclaro! aqui (?:está|estão)\b"
+    r"|\bespero que (?:esto|isso|isto) (?:te |le |o |a )?ajud|\bespero que esto (?:te |le )?ayude"
+    r"|\bcome (?:un )?modello (?:di linguaggio|linguistico)\b|\bcerto! ecco\b"
+    r"|\bjako model językowy\b|\boczywiście! oto\b"
+    r"|\byapay zeka (?:dil )?modeli olarak\b|\belbette! [iİ]şte\b"
+    r"|بصفتي (?:نموذج|نموذجًا|نموذجا) (?:لغوي|لغويًا|لغويا|ذكاء اصطناعي)|كنموذج لغوي|بالتأكيد! إليك"
+    r"|(?:एआई|AI) भाषा मॉडल के रूप में|ज़रूर! यह रहा"
+    r"|作[为為]一[个個]?(?:AI|人工智能|人工智慧)?(?:语言|語言)?模型|当然！以下是|當然！以下是"
+    r"|AI(?:言語)?モデルとして|言語モデルとして|もちろんです！以下"
+    r"|(?:AI|인공지능) 언어 모델로서|물론입니다! 다음은", re.I)
 _WINDOWS_ENV = {"APPDATA", "LOCALAPPDATA", "USERPROFILE", "TEMP", "TMP", "PROGRAMFILES",
                 "PROGRAMDATA", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "PATH", "PATHEXT",
                 "HOMEPATH", "HOMEDRIVE", "COMPUTERNAME", "USERNAME", "USERDOMAIN", "COMSPEC",
                 "ALLUSERSPROFILE", "PUBLIC", "OS", "PROCESSOR_ARCHITECTURE", "ERRORLEVEL",
                 "CD", "DATE", "TIME", "RANDOM", "JAVA_HOME", "PYTHONPATH"}
-_LLM_HINTS = ("language model", "as an ai", "certainly!", "sure!", "hope this helps",
-              "rewritten", "cannot fulfill", "языковая модель", "ии-модель", "конечно!",
-              "надеюсь, это поможет")
+_LLM_HINTS = ("model", "модел", "моделі", "modèle", "modelo", "modello", "modeli", "نموذج",
+              "मॉडल", "模型", "モデル", "모델", "! here", "!here", "hope this helps", "rewritten",
+              "revised", "refined", "polished", "improved", "cannot fulfill", "knowledge",
+              "training", "[insert", "[your", "[add", "[enter", "конечно!",
+              "вот переписан", "вот исправлен", "вот улучшен", "надеюсь, это поможет",
+              "[вставьте", "[укажите", "[ваш", "звісно!", "сподіваюся", "sprachmodell",
+              "künstliche", "! hier ist", "hoffe, das hilft", "en tant que", "! voici",
+              "espère", "inteligencia", "! aquí", "! aqui", "espero que", "! ecco",
+              "! oto", "elbette!", "بالتأكيد", "ज़रूर!", "当然！", "當然！", "もちろんです！",
+              "물론입니다!")
+# Как cp1252 показывает второй и третий байт UTF-8 (0x80–0xBF); байты, которых
+# в cp1252 нет, браузер показывает управляющими знаками C1. Без неразрывного
+# пробела и мягкого переноса — они бывают и в обычном тексте.
+_CP1252_CONT = ("\u0080-\u009f\u00a1-\u00ac\u00ae-\u00bf\u20ac\u201a\u0192\u201e\u2020"
+                "\u2021\u02c6\u2030\u0160\u2039\u0152\u017d\u2022\u2013\u2014\u02dc\u2122"
+                "\u0161\u203a\u0153\u017e\u0178")
 # Вторые байты UTF-8 0x80–0xBF в cp1251: «Аренда» → «РђСЂРµРЅРґР°». Пара
 # «Р/С + знак» встречается и в обычном тексте («ТАСС»), поэтому нужны две
 # подряд. Неразрывный пробел и мягкий перенос из набора убраны.
@@ -2045,7 +2370,7 @@ _CP1251_TAIL = ("\u0402\u0403\u201a\u0453\u201e\u2026\u2020\u2021\u20ac\u2030\u0
                 "\u00a6\u00a7\u0401\u00a9\u0404\u00ab\u00ac\u00ae\u0407\u00b0\u00b1\u0406"
                 "\u0456\u0491\u00b5\u00b6\u00b7\u0451\u2116\u0454\u00bb\u0458\u0405\u0455"
                 "\u0457")
-MOJIBAKE = re.compile(r"â€[\u0080-\u00bf\u2018-\u201e\u2122\u0153\u02dc]|Ã[\u0080-\u00bf]"
+MOJIBAKE = lazy_re(r"â€[\u0080-\u00bf\u2018-\u201e\u2122\u0153\u02dc]|Ã[\u0080-\u00bf]"
                       # «Ã„rzte», «Ãœbersicht», «Ã‰tudiants»: cp1252 кладёт эти
                       # вторые байты выше U+00FF. Кавычки и многоточие — только
                       # перед буквой: «AMANHÃ”» — португальский текст в кавычках.
@@ -2053,7 +2378,60 @@ MOJIBAKE = re.compile(r"â€[\u0080-\u00bf\u2018-\u201e\u2122\u0153\u02dc]|Ã[\
                       r"\u017d\u2022\u2013\u2014\u02dc\u2122\u0161\u203a\u0153\u017e\u0178]"
                       r"|[ÃÅ][\u2018\u2019\u201c\u201d\u2026](?=[^\W\d_])"
                       r"|Ð[\u0080-\u00bf]Ð|Ñ[\u0080-\u008f]"
-                      r"|(?:[РС][" + _CP1251_TAIL + r"]){2}")
+                      r"|(?:[РС][" + _CP1251_TAIL + r"]){2}"
+                      # Польский, турецкий, чешский: «Å‚», «Å›», «ÄŸ», «Ä…».
+                      # Кавычка и многоточие — только перед буквой, как выше.
+                      r"|[ÄÅ][" + _CP1252_CONT + r"]"
+                      r"|[ÄÅ][\u2018\u2019\u201c\u201d\u2026\u00ab\u00bb](?=[^\W\d_])"
+                      # Трёхбайтные знаки — иероглифы, кана, хангыль, деванагари:
+                      # «è¿™æ¬¾», «ã\x81“ã\x81®», «à¤¯à¤¹». Две подряд: одна «é»…»
+                      # бывает и во французской типографике.
+                      r"|(?:[\u00e0-\u00ef][" + _CP1252_CONT + r"\u00a0\u00ab\u00bb"
+                      r"\u2018\u2019\u201c\u201d\u2026]{2}){2}"
+                      # Арабица и греческий: «Ø§Ù„», «Î±Î»» — тоже две подряд.
+                      r"|(?:[\u00ce\u00cf\u00d8-\u00db][" + _CP1252_CONT
+                      + r"\u00a0\u00ab\u00bb\u2018\u2019\u201c\u201d\u2026]){2}")
+_MOJIBAKE_HINTS = ("ã", "â€", "ð", "ñ", "å", "ä", "à", "á", "â", "æ", "ç", "è", "é", "ê",
+                   "ë", "ì", "í", "î", "ï", "ø", "ù", "ú", "û", "рѕ", "рµ", "р°", "рё",
+                   "с‚", "сђ")
+
+# Буква чужого алфавита внутри слова: латинская «c» в «cтоимость», кириллическая
+# «а» в «lаmp». Глазом не видно, а поиск слова не находит и диктор читает его по
+# буквам. Судим только слово, где чужие буквы — все до одной двойники букв
+# основного алфавита: «Lumenlyевский», «iPhone-совместимый» и «USB-кабель» —
+# не ошибка, а склейка или дефис.
+_LATIN = "A-Za-z\u00c0-\u024f"
+_OTHER = "\u0370-\u03ff\u0400-\u04ff"
+HOMOGLYPH_WORD = re.compile(
+    r"[^\W\d_]*(?:[" + _LATIN + r"][^\W\d_]*[" + _OTHER + r"]|[" + _OTHER + r"][^\W\d_]*["
+    + _LATIN + r"])[^\W\d_]*")
+_MIXED_HINT = re.compile(r"[" + _LATIN + r"][^\W\d_]*[" + _OTHER + r"]|[" + _OTHER
+                         + r"][^\W\d_]*[" + _LATIN + r"]")
+_LATIN_TWINS = set("aceopxyijsABCEHIJKMOPSTXY")
+_CYRILLIC_TWINS = set("аеорсхуіјѕАВЕНІЈКМОРСТХУЅ")
+_GREEK_TWINS = set("αοριντυκΑΒΕΖΗΙΚΜΝΟΡΤΥΧ")
+
+
+def _homoglyph(word: str) -> bool:
+    latin = [c for c in word if c.isascii() or "\u00c0" <= c <= "\u024f"]
+    cyrillic = [c for c in word if "\u0400" <= c <= "\u04ff"]
+    greek = [c for c in word if "\u0370" <= c <= "\u03ff"]
+    if len(word) < 3 or (cyrillic and greek):
+        return False
+    other, twins = (cyrillic, _CYRILLIC_TWINS) if cyrillic else (greek, _GREEK_TWINS)
+    if len(other) > len(latin):
+        return len(latin) <= 2 and all(c in _LATIN_TWINS for c in latin) and bool(cyrillic)
+    return len(other) <= 2 and all(c in twins for c in other)
+
+
+# Разметка Markdown, оставшаяся в HTML: ответ модели вставили в редактор как
+# есть. Жирный `**…**`, заголовок `## …` в начале куска текста и ссылка
+# `[текст](адрес)`. Не ловятся сноски «*» и «**», «C#», `#хештег`, пароль
+# «********» и всё, что внутри <code> и <pre> (их в видимом тексте нет).
+MARKDOWN_LEFTOVER = re.compile(
+    r"(?<![*A-Za-z0-9])\*\*(?=[^\s*])[^*\n]{1,120}?(?<=[^\s*])\*\*(?![*A-Za-z0-9])"
+    r"|(?:^|(?<=\s))#{2,6}[ \u00a0]+(?=[^\W\d_])[^#\n]{0,60}"
+    r"|\[[^\[\]\n]{1,100}\]\((?:https?://|/|\.{1,2}/|#)[^\s()]{0,300}\)")
 
 
 def visible_text(raw: str) -> str:
@@ -2076,16 +2454,22 @@ def find_slots(text: str, markdown: bool = False) -> list:
     kinds = [("leftover", SLOT_LEFTOVER, ("[object", "nan", "undefined")),
              ("lorem", SLOT_LOREM, ("lorem",)),
              ("llm", LLM_PHRASES, _LLM_HINTS),
-             ("mojibake", MOJIBAKE, ("ã", "â€", "ð", "ñ", "å", "рѕ", "рµ", "р°", "рё",
-                                     "с‚", "сђ"))]
+             ("mojibake", MOJIBAKE, _MOJIBAKE_HINTS),
+             ("homoglyph", HOMOGLYPH_WORD, None)]
     if not markdown:
         kinds.insert(0, ("template", SLOT_TEMPLATE, ("{", "%")))
         kinds.append(("bracket", SLOT_BRACKET, ("[",)))
+        kinds.append(("markdown", MARKDOWN_LEFTOVER, ("**", "##", "](")))
     for kind, pattern, hints in kinds:
-        if not any(h in lowered for h in hints):
+        if hints is None:
+            if not _MIXED_HINT.search(text):
+                continue
+        elif not any(h in lowered for h in hints):
             continue
         samples = []
         for m in pattern.finditer(text):
+            if kind == "homoglyph" and not _homoglyph(m.group(0)):
+                continue
             if kind == "mojibake":
                 sample = text[max(0, m.start() - 6):m.end() + 4].strip()
             elif kind == "llm":
@@ -4189,7 +4573,7 @@ _DYNAMIC_ROUTE = re.compile(r"(^|/)\[[^/\[\]]+\]\.html?$", re.I)
 # Коды и `200.html` (запасной вход SPA у Nuxt, SvelteKit, Surge) — служебные
 # только в корне сборки или в корне языка: `status/404/` в глубине — обычная
 # страница, если на неё ссылаются.
-_TOP_ERROR = re.compile(
+_TOP_ERROR = lazy_re(
     r"^(?:[a-z]{2,3}(?:[-_][a-z0-9]{2,8})*/)?"
     r"(40[134]|50[0-4x]|200|offline|not-found)(\.html?|/index\.html?)$", re.I)
 
@@ -4256,17 +4640,11 @@ def save_manifest(path: str, data: dict) -> None:
     Сбой на середине оставлял битый JSON, который читался как пустой,
     и вся история lastmod терялась.
     """
-    directory = os.path.dirname(os.path.abspath(path)) or "."
-    os.makedirs(directory, exist_ok=True)
     # Имя временного файла своё у каждого процесса: два одновременных прогона
     # с общим именем отнимали файл друг у друга прямо перед переименованием.
-    tmp = os.path.join(directory, f".{os.path.basename(path)}.{os.getpid()}.tmp")
     # `_broken` — служебный флаг чтения, наружу он не пишется. Остальные
     # служебные ключи (например список созданных шардов) сохраняются:
     # без них пакет не знает, какие файлы он вправе убирать за собой.
     payload = {k: v for k, v in data.items() if k != "_broken"}
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, indent=2, sort_keys=True)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    write_file(path, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+               make_dirs=True)

@@ -32,8 +32,8 @@ directly only when they are the source themselves: Markdown written from
 1. `indexgap init` in the project root writes `indexgap.json`; after that plain `indexgap check` is enough.
 2. Show the person what `init` guessed: pages directory, site address, profile, dataset. Ask them to confirm.
 3. The pages directory is the one the site serves as `/`. Getting it wrong produces "every page is an orphan".
-4. The profile (`catalog`, `events`, `ugc`, `product`) changes thresholds and switches checks off — the person confirms it too.
-5. No `indexgap` command: `pipx install indexgap`; from a checkout, `pipx install -e <path>` or `PYTHONPATH=<path> python3 -m indexgap`.
+4. The profile (`catalog`, `events`, `ugc`, `product`) changes thresholds and switches checks off — the person confirms it too. For a business site with a blog and landing pages choose the business profile instead (`saas`, `ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`): `check --profile saas` also reports the page types the business is expected to have and does not (`pagetype-missing`). `init` does not guess these; ask.
+5. No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv), or install it once with `pipx install indexgap`; from a checkout, `PYTHONPATH=<path> python3 -m indexgap`.
 
 ## Running it
 
@@ -84,6 +84,7 @@ by one.
 | `unfilled-slot` | an unfilled slot: `{{city}}`, `{city}`, `%CITY%`, `undefined`, `NaN`, `[City]` (when it is a dataset column), lorem ipsum — critical; an empty place in a title or heading — warning | find where the generator got the empty value |
 | `llm-leftover` | a model's reply instead of text: a refusal, "As an AI language model", "Certainly! Here is" | regenerate the page, fix the prompt |
 | `mojibake` | UTF-8 read as Latin-1: `CafÃ©`, `Weâ€™re` | find the pipeline step that lost the encoding |
+| `mixed-script-word`, `markdown-leftover` | a look-alike letter of another alphabet inside a word (a Latin `c` in a Russian word); `**bold**`, `## Heading` or `[text](address)` left in the HTML | retype the word in one layout; render the Markdown before publishing |
 | `check-by-eye` | numbers with words that are not in the data, one line per page | read them yourself: some are ordinary phrasing, some are invention |
 | `brief-left`, `still-draft` | the page is unfinished | finish it; this is not cosmetic |
 | `noindex` | the page is closed to indexing | remove it if the template did that by mistake |
@@ -186,7 +187,7 @@ indexgap check --out indexgap-baseline.json                # once; commit the fi
 indexgap check --baseline indexgap-baseline.json --strict  # fails only on new critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v1.22.0` with `root`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v2.0.0` with `root`,
 `site`, and optional `baseline` and `args`.
 
 ## Before a deploy

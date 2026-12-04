@@ -12,6 +12,10 @@ description: >
 
 # Портфель
 
+Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv)
+или поставь один раз — `pipx install indexgap`. Из исходников —
+`PYTHONPATH=<путь> python3 -m indexgap …`.
+
 ```bash
 indexgap portfolio projects.json --reports ./reports
 ```
@@ -47,8 +51,10 @@ indexgap portfolio projects.json --reports ./reports
 * `sitemap` — добавляет шаг воронки «сгенерировано → sitemap»;
 * `out` — путь HTML-отчёта этого проекта;
 * `freshness` — для `events`: `{"grace_days": 14, "min_dated_share": 0.3}`;
-* `indexed` — список `источник=файл`; читается, но прогон портфеля его пока
-  не использует. Воронку до индекса строй `indexgap doctor` по проекту.
+* `indexed` — список `источник=файл`: выгрузки консолей для колонки
+  «индексы зелёные/всего». Воронку до индекса строй `indexgap doctor` по проекту;
+* `markets`, `doctor`, `cite`, `visits`, `logs` — рынки и факты для той же
+  колонки (`indexgap engines`, скилл `indexgap-engines`).
 
 Ошибка одного проекта не роняет прогон: она попадает в отчёт отдельной
 строкой, остальные считаются дальше.

@@ -16,8 +16,9 @@ description: >
 indexgap plan keywords.csv --keyword keyword
 ```
 
-Если команды нет: `pipx install indexgap`; из исходников —
-`pipx install -e <путь>` или `PYTHONPATH=<путь> python3 -m indexgap plan …`.
+Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv)
+или поставь один раз — `pipx install indexgap`. Из исходников —
+`PYTHONPATH=<путь> python3 -m indexgap …`.
 
 Показывает, сколько строк дойдёт до генерации и что отброшено: точные дубли,
 коллизии slug, одинаковые интенты. Номер строки в отчёте — как в файле,
@@ -109,3 +110,16 @@ indexgap plan keywords.csv --keyword keyword --out-dir content \
 Пустое значение колонки в шаблоне — это ошибка записи, а не «файл в корень»:
 такие строки пропускаются с объяснением. Выйти за пределы `--out-dir`
 шаблон не может.
+
+## Если есть коннекторы
+
+IndexGap сам не ставит и не вызывает MCP-серверы: ты берёшь данные через
+коннектор, сохраняешь файлом (CSV или JSON — поля как в ответе) и передаёшь
+команде. Какой коннектор для какого шага и что сверено: `indexgap integrations
+--connectors`. Ничего не скрейпь вместо выгрузки: нет выгрузки — так и скажи.
+Неофициальный сервер получает ключ человека — без ревью его кода не предлагай.
+
+* Какой бы трекер или сервис ключей ни был у человека (Ahrefs Keywords
+  Explorer, Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so, Topvisor),
+  выгрузи ключи в CSV с колонкой `keyword` и передай: `indexgap plan keys.csv
+  --keyword keyword`. Позиции и оценки трафика `plan` не нужны.

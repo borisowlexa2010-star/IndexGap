@@ -22,6 +22,7 @@ from types import SimpleNamespace
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write_index as write
 from indexgap import checks, cli
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -190,13 +191,6 @@ class DuplicateRisk(unittest.TestCase):
         found = checks.duplicate_risk(pairs, checks.CONFIG)
         self.assertIn("2 страниц(ы) этого шаблона порог уже перешли", found[0][3])
         self.assertEqual(len(found[0][3].subject), 6)
-
-
-def write(folder, rel, html):
-    path = os.path.join(folder, rel, "index.html")
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(html)
 
 
 def doc(lang, head="", body="", words="text"):

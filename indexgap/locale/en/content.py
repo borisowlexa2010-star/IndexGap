@@ -9,6 +9,12 @@ MESSAGES = {
         "the model's reply was left instead of the page text: “{a0}”",
     "текст в неверной кодировке: «{a0}» — файл сохранён в одной кодировке, а прочитан в другой":
         "text in the wrong encoding: “{a0}” — saved in one encoding and read in another",
+    "в словах буквы другого алфавита, похожие на свои: {a0} — поиск такое слово не найдёт":
+        "words with look-alike letters from another alphabet: {a0} — search will not find "
+        "such a word",
+    "в тексте осталась разметка Markdown: «{a0}» — читатель видит звёздочки и решётки вместо оформления":
+        "Markdown left in the text: “{a0}” — readers see asterisks and hashes instead of "
+        "formatting",
     "сверка с датасетом покрыла {a0} из {a1} страниц — числа остальных не проверялись. Свяжи страницы со строками: колонка slug или url в датасете, `keyword:` во фронтматтере или <meta name=\"keyword\"> в шаблоне":
         "the dataset check covered {a0} of {a1} pages — the numbers of the rest were not "
         "checked. Bind pages to rows: a slug or url column in the dataset, `keyword:` in "

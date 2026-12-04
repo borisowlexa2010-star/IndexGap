@@ -38,7 +38,6 @@ import io
 import json
 import os
 import re
-import zipfile
 
 from . import core
 from .core import SourceError, read_text
@@ -243,6 +242,7 @@ def _read_xlsx(path: str) -> list:
     пакет на него просто ругался «распакуй сам». Человек, который не
     программирует, на этом и заканчивал.
     """
+    import zipfile
     try:
         with zipfile.ZipFile(path) as book:
             names = book.namelist()
@@ -372,6 +372,7 @@ def read_table(path: str) -> tuple:
     Порядок проверок идёт от подписи файла к расширению, а не наоборот:
     выгрузку из Ahrefs люди регулярно сохраняют как `.csv`, будучи xlsx.
     """
+    import zipfile
     if not os.path.exists(path):
         raise SourceError(tr("Файл не найден: {a0}", a0=path))
     if os.path.isdir(path):
@@ -486,6 +487,7 @@ def _read_zip_tables(path: str) -> list:
     поэтому нужный лист выбирается по содержимому: тот, где больше всего
     похожих на адреса ячеек. Лист запросов адресов не содержит и проигрывает.
     """
+    import zipfile
     best, best_score = None, 0
     try:
         with zipfile.ZipFile(path) as archive:
@@ -548,6 +550,7 @@ def zip_issue(path: str) -> str:
     строка в соседнем Metadata.csv, и без неё список отвергнутых страниц
     читался как доказательство индекса.
     """
+    import zipfile
     try:
         with zipfile.ZipFile(path) as archive:
             if any(n.startswith("xl/") for n in archive.namelist()):
@@ -765,3 +768,48 @@ def index_grade(names: list) -> str:
     if kinds == {THIRDPARTY}:
         return tr("Известно стороннему сервису (не индекс поисковика)")
     return tr("Есть хотя бы в одном источнике")
+
+
+# ── частотность: откуда брать спрос (справочно) ──────────────────────────────
+#
+# Пакет частотность не скачивает: семантика приходит готовым файлом (`plan`),
+# в том числе выгрузкой Wordstat. Справка нужна, чтобы назвать рабочий путь:
+# методы Wordstat в API Директа с 18.10.2026 не отвечают, замена — Wordstat
+# в Yandex Cloud Search API. Цена и лимиты — `indexgap/data/yandex.json`,
+# с датой: они меняются чаще, чем код.
+
+def wordstat() -> dict:
+    """Справка о Wordstat в Yandex Cloud Search API: цена, лимиты, дата."""
+    from . import refdata
+    return refdata.load("yandex.json")["wordstat"]
+
+
+def wordstat_note() -> str:
+    from . import refdata
+    info = wordstat()
+    limits = info.get("limits") or {}
+    return tr("частотность для Яндекса — {a0}: {a1}, не больше {a2} запросов в час и {a3} в "
+              "сутки (данные {a4}; {a5})",
+              a0=info.get("title", "Wordstat"), a1=refdata.text(info.get("price_note")),
+              a2=limits.get("per_hour", "?"), a3=limits.get("per_day", "?"),
+              a4=info.get("date", ""), a5=info.get("docs", ""))
+
+
+def direct_api_error(status) -> str:
+    """
+    Понятные слова для ошибки API Директа при запросе частотности.
+
+    Код 509 у методов Wordstat — не перегрузка, которую можно переждать:
+    методы выключены, и повтор ничего не даст.
+    """
+    from . import refdata
+    moved = (wordstat().get("direct_api") or {})
+    try:
+        code = int(status)
+    except (TypeError, ValueError):
+        return ""
+    if code != int(moved.get("http_status") or 509):
+        return ""
+    return tr("API Директа ответил {a0}: {a1}. Повтор не поможет — бери частотность из {a2} "
+              "({a3})", a0=code, a1=refdata.text(moved.get("note")),
+              a2=wordstat().get("title", "Wordstat"), a3=wordstat().get("docs", ""))

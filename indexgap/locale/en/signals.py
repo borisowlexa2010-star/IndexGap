@@ -55,4 +55,21 @@ MESSAGES = {
     "хангыль": "Hangul",
     "японская кана": "Japanese kana",
     "китайские иероглифы": "Chinese characters",
+    "страница объявляет lang=«{a0}», а текст написан {a1} иероглифами — "
+    "похоже, версию для этого региона не адаптировали":
+        "the page declares lang=\"{a0}\", but the text is written in {a1} Chinese "
+        "characters: the version for this region looks unadapted",
+    "упрощёнными": "Simplified",
+    "традиционными": "Traditional",
+    "гурмукхи": "Gurmukhi script",
+    "письмо ория": "Odia script",
+    "тибетское письмо": "Tibetan script",
+    "старомонгольское письмо": "traditional Mongolian script",
+    "тана": "Thaana script",
+    "сирийское письмо": "Syriac script",
+    "нко": "N'Ko script",
+    "письмо чероки": "Cherokee script",
+    "канадское слоговое письмо": "Canadian syllabics",
+    "ол-чики": "Ol Chiki script",
+    "тифинаг": "Tifinagh script",
 }

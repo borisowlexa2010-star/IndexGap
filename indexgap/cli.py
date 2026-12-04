@@ -20,6 +20,7 @@
 from __future__ import annotations
 
 import argparse
+import importlib
 import json
 import os
 import re
@@ -28,17 +29,95 @@ import sys
 from collections import Counter, defaultdict
 from urllib.parse import urlsplit
 
-from . import (aeo, argparse_ru, checks, cite, content, crawlers, doctor, engines, fetch, freshness, generate,
-               history,
-               install, portfolio, profiles, publish, repair, report, settings,
-               sources, stacks)
-from . import diff as diffs
+from . import argparse_ru
 from . import i18n
-from . import prompts as prompts_mod
-from .i18n import tr
-from .subject import subject_of
+from .i18n import N_, tr
 from .core import (SourceError, check_site_url, default_jobs, load_manifest, load_pages,
-                   save_manifest, url_key)
+                   read_json_object, save_manifest, url_key, write_file)
+
+
+class _LazyModule:
+    """
+    Модуль пакета, который загружается при первом обращении.
+
+    Раньше cli.py импортировал полсотни модулей сразу, и `indexgap --help`
+    платил за разбор HTML, регулярные выражения проверок и urllib, которые ему
+    не нужны. Заместитель стоит под тем же именем (`aeo`, `checks`…): первое
+    обращение к атрибуту загружает модуль и подменяет им себя в пространстве
+    имён cli, так что дальше код работает с настоящим модулем, а `cli.aeo`
+    снаружи — тот же модуль, что `indexgap.aeo`.
+    """
+
+    __slots__ = ("_alias", "_name")
+
+    def __init__(self, alias: str, name: str):
+        object.__setattr__(self, "_alias", alias)
+        object.__setattr__(self, "_name", name)
+
+    def _load(self):
+        module = importlib.import_module(f"{__package__}.{self._name}")
+        globals()[self._alias] = module
+        return module
+
+    def __getattr__(self, attr):
+        return getattr(self._load(), attr)
+
+    def __setattr__(self, attr, value):
+        setattr(self._load(), attr, value)
+
+    def __delattr__(self, attr):
+        delattr(self._load(), attr)
+
+    def __repr__(self):
+        return f"<lazy module {__package__}.{self._name}>"
+
+
+aeo = _LazyModule("aeo", "aeo")
+ai_browsers = _LazyModule("ai_browsers", "ai_browsers")
+ai_languages = _LazyModule("ai_languages", "ai_languages")
+analytics = _LazyModule("analytics", "analytics")
+bing_webmaster = _LazyModule("bing_webmaster", "bing_webmaster")
+brave = _LazyModule("brave", "brave")
+checks = _LazyModule("checks", "checks")
+china = _LazyModule("china", "china")
+cite = _LazyModule("cite", "cite")
+content = _LazyModule("content", "content")
+crawl_import = _LazyModule("crawl_import", "crawl_import")
+crawlers = _LazyModule("crawlers", "crawlers")
+ctr_gap = _LazyModule("ctr_gap", "ctr_gap")
+doctor = _LazyModule("doctor", "doctor")
+domaincheck = _LazyModule("domaincheck", "domaincheck")
+engines = _LazyModule("engines", "engines")
+engines_map = _LazyModule("engines_map", "engines_map")
+entity = _LazyModule("entity", "entity")
+fetch = _LazyModule("fetch", "fetch")
+freshness = _LazyModule("freshness", "freshness")
+indexnow = _LazyModule("indexnow", "indexnow")
+generate = _LazyModule("generate", "generate")
+history = _LazyModule("history", "history")
+install = _LazyModule("install", "install")
+listings = _LazyModule("listings", "listings")
+markets = _LazyModule("markets", "markets")
+portfolio = _LazyModule("portfolio", "portfolio")
+profiles = _LazyModule("profiles", "profiles")
+publish = _LazyModule("publish", "publish")
+repair = _LazyModule("repair", "repair")
+report = _LazyModule("report", "report")
+settings = _LazyModule("settings", "settings")
+sources = _LazyModule("sources", "sources")
+stacks = _LazyModule("stacks", "stacks")
+yandex_webmaster = _LazyModule("yandex_webmaster", "yandex_webmaster")
+gsc = _LazyModule("gsc", "gsc")
+diffs = _LazyModule("diffs", "diff")
+pagetypes = _LazyModule("pagetypes", "pagetypes")
+keystore = _LazyModule("keystore", "keys")
+prompts_mod = _LazyModule("prompts_mod", "prompts")
+
+
+def subject_of(*args, **kwargs):
+    from .subject import subject_of as real
+    return real(*args, **kwargs)
+
 
 MANIFEST = ".indexgap-manifest.json"
 
@@ -59,6 +138,9 @@ def _setup_output():
 
 
 PROJECT_FILES = ("indexgap.json", ".indexgap.json")
+# Команды, которые читают ключи: им `--env-file` и после имени команды.
+# До команды (`indexgap --env-file .env …`) флаг принимает любая.
+KEY_COMMANDS = ("cite", "notify", "doctor", "integrations")
 
 
 def apply_project_defaults(args) -> str:
@@ -129,7 +211,42 @@ def apply_project_defaults(args) -> str:
     # недостижимость молча не считались.
     if hasattr(args, "home") and not args.home and data.get("home"):
         args.home = data["home"]
+    _use_config_env_file(data, base)
     return path
+
+
+def _use_config_env_file(data: dict, base: str) -> None:
+    """
+    `"env_file": ".env"` в indexgap.json — явное согласие читать ключи из
+    файла проекта. Без этой строки (или `--env-file`) `.env` не читается.
+    """
+    env_file = data.get("env_file") if isinstance(data, dict) else None
+    if isinstance(env_file, str) and env_file.strip():
+        env_file = env_file.strip()
+        keystore.use_project_file(env_file if os.path.isabs(env_file)
+                                  else os.path.join(base, env_file))
+
+
+def _activate_env_file(args) -> None:
+    """Файл ключей проекта до запуска команды: флаг, иначе indexgap.json рядом."""
+    keystore.reset()
+    given = getattr(args, "env_file", "") or ""
+    if given:
+        if not os.path.isfile(given):
+            raise SourceError(tr("--env-file {a0}: такого файла нет", a0=given))
+        keystore.use_project_file(given, explicit=True)
+        return
+    explicit = getattr(args, "config", "") or ""
+    candidates = [explicit] if explicit else [os.path.join(os.getcwd(), name)
+                                              for name in PROJECT_FILES]
+    for candidate in candidates:
+        if not os.path.isfile(candidate):
+            continue
+        data = read_json_object(candidate)
+        if data is None:
+            return
+        _use_config_env_file(data, os.path.dirname(os.path.abspath(candidate)))
+        return
 
 
 def _load(args):
@@ -380,8 +497,9 @@ def _write_json(path, payload):
         # `schema` меняется, только когда меняется смысл полей: по нему CI
         # узнаёт, что разбирать ответ надо иначе. Версия пакета — для людей.
         payload = {JSON_MARK: __version__, "schema": JSON_SCHEMA, **payload}
-    with open(check_json_path(path), "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, indent=2, default=str)
+    text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
+    # Текст ошибки провайдера в результате мог унести ключ: на диск — без него.
+    write_file(check_json_path(path), keystore.mask_report(text))
 
 
 def report_pair(out: str) -> tuple:
@@ -421,13 +539,9 @@ def load_baseline(path: str) -> list:
         raise SourceError(tr(
             "Базовой линии {a0} нет. Её делают обычным прогоном:\n"
             "    indexgap check --out {a0}\n    и коммитят вместе с проектом.", a0=path))
-    try:
-        # utf-8-sig: базу, пересохранённую в Блокноте, открывает с BOM.
-        with open(path, "r", encoding="utf-8-sig") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        data = None
-    if (not isinstance(data, dict) or JSON_MARK not in data
+    # utf-8-sig: базу, пересохранённую в Блокноте, открывает с BOM.
+    data = read_json_object(path)
+    if (data is None or JSON_MARK not in data
             or not isinstance(data.get("issues"), list)):
         raise SourceError(tr(
             "{a0} — не данные прогона indexgap check. Базовой линией служит JSON, "
@@ -454,7 +568,8 @@ def load_baseline(path: str) -> list:
 # «открыли OAI-SearchBot, закрыли PerplexityBot» выглядело как «ничего нового».
 _SUBJECT_CODES = {"ai-crawler-blocked", "broken-link", "broken-image", "wrong-link-form", "hub-missing-links", "unfilled-slot",
                   "near-duplicate", "similar", "canonical-elsewhere", "duplicate-title",
-                  "duplicate-description", "translations-parked", "heavy-images"}
+                  "duplicate-description", "translations-parked", "heavy-images",
+                  "pagetype-missing"}
 # Предмет этих находок есть только в поле `subject`: из текста его не вынуть,
 # и база без поля сравнивается, как раньше, без предмета.
 _GIVEN_ONLY = {"translations-parked"}
@@ -489,10 +604,16 @@ AEO_CODES = frozenset({
     "jsonld-faq-invisible", "jsonld-mismatch", "jsonld-no-type", "long-paragraph",
     "microdata-mismatch", "no-answer", "no-author", "no-date", "no-question-headings",
     "no-robots", "no-structure", "robots-blocks-all", "robots-blocks-page",
-    "price-not-text", "robots-no-sitemap", "robots-unreadable"})
+    "price-not-text", "robots-no-sitemap", "robots-unreadable",
+    "yandex-additional-blocked",
+    "content-signal-blocks-search", "content-signal-blocks-ai-answers"})
+# `check --forms`: без флага формы не разбираются, и пропажа находки — не починка.
+FORMS_CODES = frozenset({"no-source-field"})
+# Профиль бизнеса (saas, ecommerce…): без него типы страниц не проверяются.
+PAGETYPE_CODES = pagetypes.CODES
 CONTENT_CODES = FACT_CODES | frozenset({
-    "brief-left", "llm-leftover", "mojibake", "same-opening", "still-draft",
-    "template-skeleton", "unfilled-slot", "vague-anchor"})
+    "brief-left", "llm-leftover", "markdown-leftover", "mixed-script-word", "mojibake",
+    "same-opening", "still-draft", "template-skeleton", "unfilled-slot", "vague-anchor"})
 
 
 def baseline_coverage(path: str, old: list) -> dict:
@@ -501,16 +622,13 @@ def baseline_coverage(path: str, old: list) -> dict:
     сама база. В базе до 1.25 поля `coverage` нет: сверка фактов тогда была,
     если среди находок есть её коды.
     """
-    try:
-        with open(path, "r", encoding="utf-8-sig") as fh:
-            got = json.load(fh).get("coverage")
-    except (OSError, ValueError, AttributeError):
-        got = None
+    got = (read_json_object(path) or {}).get("coverage")
     got = dict(got) if isinstance(got, dict) else {}
     if not isinstance(got.get("facts"), bool):
         got["facts"] = any(i.get("code") in FACT_CODES for i in old)
     # База до 1.29 этих полей не хранит: проверка шла, если есть её коды.
-    for name, codes in (("aeo", AEO_CODES), ("content", CONTENT_CODES)):
+    for name, codes in (("aeo", AEO_CODES), ("content", CONTENT_CODES),
+                        ("pagetypes", PAGETYPE_CODES)):
         if not isinstance(got.get(name), bool):
             got[name] = any(i.get("code") in codes for i in old)
     return got
@@ -655,11 +773,7 @@ def compare_baseline(issues: list, old: list, accepted: list = None,
 
 def baseline_method(path: str) -> str:
     """Каким методом база искала дубли: попарно или LSH (с 1.10 в JSON)."""
-    try:
-        with open(path, "r", encoding="utf-8-sig") as fh:
-            got = json.load(fh).get("duplicate_method")
-    except (OSError, ValueError, AttributeError):
-        got = None
+    got = (read_json_object(path) or {}).get("duplicate_method")
     return got if isinstance(got, str) else ""
 
 
@@ -711,6 +825,55 @@ def _print_baseline(path: str, diff: dict) -> None:
 
 
 # ── команды ───────────────────────────────────────────────────────────────────
+
+def _default_sitemap(args) -> None:
+    """Без --sitemap — sitemap.xml сборки, если он там есть: сверять есть с чем."""
+    if getattr(args, "sitemap", None) or not getattr(args, "root", ""):
+        return
+    found = os.path.join(args.root, "sitemap.xml")
+    if os.path.isfile(found):
+        args.sitemap = [found]
+        print(tr("sitemap: {a0} — из сборки; другой задаётся --sitemap", a0=found))
+
+
+def _project_file(args) -> str:
+    """indexgap.json без побочных эффектов: --config, затем текущий каталог."""
+    explicit = getattr(args, "config", "") or ""
+    if explicit:
+        return explicit if os.path.isfile(explicit) else ""
+    for name in PROJECT_FILES:
+        candidate = os.path.join(os.getcwd(), name)
+        if os.path.isfile(candidate):
+            return candidate
+    return ""
+
+
+def _default_brand(args, required: bool = True) -> str:
+    """
+    --brand по умолчанию: поле "brand" в indexgap.json (путь к brand.json или
+    название), затем brand.json рядом с indexgap.json или в текущем каталоге.
+    Найденное записывается в args.brand; не нашлось и `required` — ошибка словами.
+    """
+    if getattr(args, "brand", ""):
+        return args.brand
+    path = _project_file(args)
+    base = os.path.dirname(os.path.abspath(path)) if path else os.getcwd()
+    found = ""
+    value = _config_data(path).get("brand") if path else None
+    if isinstance(value, str) and value.strip():
+        value = value.strip()
+        candidate = value if os.path.isabs(value) else os.path.join(base, value)
+        found = candidate if os.path.isfile(candidate) else value
+    elif os.path.isfile(os.path.join(base, "brand.json")):
+        found = os.path.join(base, "brand.json")
+    if found:
+        print(tr("Бренд: {a0} — по умолчанию; другой задаётся --brand", a0=found))
+    elif required:
+        raise SourceError(tr("Нужен бренд: --brand brand.json (или название). По умолчанию "
+                             "берётся \"brand\" из indexgap.json или brand.json рядом с ним."))
+    args.brand = found
+    return found
+
 
 def _sitemaps(args) -> dict:
     """Sitemap читается один раз за команду: по сети это запросы, а не файл."""
@@ -862,6 +1025,15 @@ def _analyse(args, pages=None, show_stack=False):
         if fresh["note"]:
             notes.append(fresh["note"])
 
+    if project.get("_page_types"):
+        # Профиль бизнеса: какие типы страниц есть и каких сайт такого типа обычно не лишён.
+        found = pagetypes.run(pages, project["_profile"], project["_page_types"],
+                              site=args.site or "")
+        analysis["issues"] += found["issues"]
+        analysis["page_types"] = {"found": found["found"], "missing": found["missing"],
+                                  "external": found["external"]}
+        print(pagetypes.summary(found, project["_page_types"]))
+
     aeo_result = None
     if not args.no_aeo:
         if robots_path is None:
@@ -876,8 +1048,11 @@ def _analyse(args, pages=None, show_stack=False):
         if base and not args.robots:
             aeo_result["issues"] = [i for i in aeo_result["issues"] if i[2] != "no-robots"]
         analysis["issues"] += aeo_result["issues"]
+        notes += aeo.content_signal_notes(aeo_result["robots"])
 
     analysis["issues"] += _lastmod_issues(args)
+    if getattr(args, "forms", False):
+        analysis["issues"] += analytics.check_forms(pages)
     analysis["issues"] = checks.collapse_closed_groups(analysis["issues"], pages)
     _note_stack_fix(stack, analysis["issues"], notes)
     if not getattr(args, "sitemap", None):
@@ -1063,14 +1238,17 @@ def cmd_check(args):
                              templates=got["templates"], segments=segments)
     json_path = report_pair(args.out)[1]
     coverage = {"facts": bool(content_result and content_result.get("facts_checked")),
-                "aeo": aeo_result is not None, "content": content_result is not None}
+                "aeo": aeo_result is not None, "content": content_result is not None,
+                "forms": bool(getattr(args, "forms", False)),
+                "pagetypes": bool(got["project"].get("_page_types"))}
     diff = None
     if baseline is not None:
         facts_off = bool(coverage_before.get("facts") and not coverage["facts"])
         unchecked, off = set(FACT_CODES if facts_off else ()), []
         # Проверка выключена в этом прогоне, а в базе шла (или база старая и
         # не записала, что шло): её находки не проверены, а не исправлены.
-        for name, codes in (("aeo", AEO_CODES), ("content", CONTENT_CODES)):
+        for name, codes in (("aeo", AEO_CODES), ("content", CONTENT_CODES),
+                            ("forms", FORMS_CODES), ("pagetypes", PAGETYPE_CODES)):
             if coverage_before.get(name, True) and not coverage[name]:
                 unchecked |= codes
                 off.append(name)
@@ -1114,6 +1292,7 @@ def cmd_check(args):
         "robots": (aeo_result or {}).get("robots"),
         "templates": got["templates"],
         "stack": got["stack"],
+        **({"page_types": analysis["page_types"]} if analysis.get("page_types") else {}),
         **({"baseline": dict(path=args.baseline, **diff)} if baseline is not None else {}),
     })
 
@@ -1163,8 +1342,7 @@ def _print_first_things(issues, stack=None):
             + (tr(" и ещё {a0}", a0=len(warned) - 4) if len(warned) > 4 else "")))
     if not counts:
         return
-    site = sorted((c for c in counts if c in SITE_LEVEL),
-                  key=lambda c: checks.CODE_WEIGHT.get(c, 99))
+    site = sorted((c for c in counts if c in SITE_LEVEL), key=checks.weight)
     rest = [c for c, _ in counts.most_common() if c not in SITE_LEVEL]
     import textwrap
     print(tr("Чинить в этом порядке:"))
@@ -1464,12 +1642,8 @@ def _warn_open_criticals(urls: list) -> None:
     path = "indexgap-check.json"
     if not urls or not os.path.isfile(path):
         return
-    try:
-        with open(path, "r", encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError, RecursionError):
-        return
-    if not isinstance(data, dict) or JSON_MARK not in data:
+    data = read_json_object(path)
+    if data is None or JSON_MARK not in data:
         return
     sending = {url_key(u) for u in urls}
     bad = [i for i in data.get("issues") or [] if isinstance(i, dict)
@@ -1483,7 +1657,13 @@ def _warn_open_criticals(urls: list) -> None:
 def cmd_notify(args):
     config_path = apply_project_defaults(args)
     pages = _load(args)
-    key = publish.check_key(args.key)
+    given = args.key or _config_key(config_path) or keystore.get(publish.KEY_ENV)
+    if not given:
+        raise SourceError(tr("Нет ключа IndexNow: передай --key, запиши его в indexgap.json "
+                             "(`indexgap indexnow setup`) или сохрани один раз — "
+                             "`indexgap integrations set {a0}` (или переменная окружения "
+                             "{a0}).", a0=publish.KEY_ENV))
+    key = publish.check_key(given)
     manifest_path = _manifest_path(args, config_path)
     first_run = not os.path.isfile(manifest_path)
     if first_run and args.send and not args.first:
@@ -1492,6 +1672,11 @@ def cmd_notify(args):
             "отправил бы сайт целиком.\n    Если это и есть первая отправка — добавь "
             "--first. Если манифест потерялся (чистая сборка в CI) — верни его: "
             "повторно слать весь сайт при каждом деплое нельзя.", a0=manifest_path))
+    yandex = getattr(args, "yandex_recrawl", False)
+    if yandex and args.send and not yandex_webmaster.token():
+        # До IndexNow: иначе половина отправки ушла бы, а вторая упала на ключе.
+        raise SourceError(tr("--yandex-recrawl --send: нужен OAuth-токен Яндекс Вебмастера "
+                             "в переменной окружения {a0}.", a0=yandex_webmaster.token_env()))
     if first_run:
         _first_run_note(manifest_path)
     manifest = load_manifest(manifest_path)
@@ -1547,6 +1732,10 @@ def cmd_notify(args):
             print(f"  {url}")
         if len(urls) > 20:
             print(tr("  … и ещё {a0}", a0=len(urls) - 20))
+        if yandex:
+            print(tr("Яндекс Вебмастер, переобход: {a0} URL встали бы в очередь. Бесплатно; "
+                     "сколько примет — решит суточная квота сайта, её прочитаю из API при "
+                     "--send (токен — {a1}).", a0=len(urls), a1=yandex_webmaster.token_env()))
         print(tr("Это пробный прогон: {a0} URL готовы к отправке. Чтобы отправить — добавь --send.", a0=len(urls)))
         print(tr("  Порядок: сначала деплой — и проверь, что изменённая страница и файл "
                  "ключа уже открываются на сайте, — потом --send. Отправленное "
@@ -1557,12 +1746,257 @@ def cmd_notify(args):
     if accepted:
         save_manifest(manifest_path,
                       publish.mark_notified(manifest, pages, accepted))
+    if yandex and not _yandex_recrawl(urls, args.site):
+        return 1
     if len(accepted) == len(urls):
         print(tr("Принято, ключ ещё проверяется (202). Очередь очищена.")
               if outcome.get("pending") else tr("Отправлено, очередь очищена."))
         return 0
     print(tr("Принято {a0} из {a1}. Принятые отмечены и повторно не поедут; остальные останутся в очереди.", a0=len(accepted), a1=len(urls)))
     return 1
+
+
+def _yandex_recrawl(urls: list, site: str) -> bool:
+    """
+    Очередь переобхода Яндекс Вебмастера после IndexNow. Возвращает False,
+    если что-то не ушло из-за ошибки (не из-за квоты: остаток квоты — норма).
+    """
+    result = yandex_webmaster.submit(urls, site, dry_run=False)
+    quota = result.get("quota") or {}
+    if quota:
+        print(tr("Яндекс Вебмастер, переобход: суточная квота {a0}, осталось {a1}",
+                 a0=quota.get("daily_quota"), a1=quota.get("quota_remainder")))
+    for row in result["results"]:
+        if row.get("error"):
+            print(f"  ! {row['url']}: {row['error']}")
+    print(tr("  в очередь переобхода: {a0} из {a1}", a0=len(result["sent"]), a1=len(urls)))
+    if result.get("stopped"):
+        print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+        return False
+    if result["left"]:
+        print(tr("  не поместились в квоту: {a0} — Яндекс узнает о них через IndexNow, "
+                 "в очередь Вебмастера они не встанут повторно", a0=len(result["left"])))
+    return True
+
+
+# ── IndexNow по портфелю и Bing Webmaster API ─────────────────────────────────
+
+def _config_key(config_path: str) -> str:
+    """Ключ IndexNow из раздела "indexnow" в indexgap.json — или пусто."""
+    if not config_path:
+        return ""
+    try:
+        return str(indexnow.section(indexnow.read_json(config_path)).get("key") or "")
+    except SourceError:
+        return ""
+
+
+def _single_project(args) -> dict:
+    """Проект из indexgap.json (--config, текущий каталог и выше) и флагов."""
+    args.root = getattr(args, "root", "") or ""
+    path = apply_project_defaults(args)
+    if not path and not args.site:
+        raise SourceError(tr("indexgap.json не найден. Запусти `indexgap init` в проекте или "
+                             "укажи --config путь/к/indexgap.json."))
+    name = os.path.basename(os.path.dirname(os.path.abspath(path))) if path else args.site
+    return {"name": name, "site": args.site or "", "root": args.root or "",
+            "config": path, "sitemap": getattr(args, "sitemap", "") or "",
+            "key": getattr(args, "key", "") or ""}
+
+
+def _projects(args) -> list:
+    if args.portfolio:
+        return indexnow.projects_from_portfolio(args.portfolio)
+    return [_single_project(args)]
+
+
+def _read_url_list(path: str) -> list:
+    from .core import read_text
+    if not os.path.isfile(path):
+        raise SourceError(tr("Файла {a0} нет.", a0=path))
+    text, _ = read_text(path)
+    return [line.strip() for line in text.splitlines()
+            if line.strip() and not line.strip().startswith("#")]
+
+
+def _setup_one(project: dict, args) -> int:
+    name = project["name"]
+    if not project["config"]:
+        print(tr("  - {a0}: indexgap.json не найден — запусти в проекте `indexgap init`, "
+                 "потом setup", a0=name))
+        return 1
+    single = not args.portfolio
+    result = indexnow.setup(project["config"], key_dir=args.key_dir if single else "",
+                            rotate=args.rotate, sitemap=args.sitemap if single else "")
+    if result["status"] == "no_dir":
+        print(tr("  - {a0}: не знаю, где корень публикации (нет public/ или static/ рядом с "
+                 "indexgap.json) — укажи --key-dir или \"indexnow\": {{\"key_dir\": …}}",
+                 a0=name))
+        return 1
+    words = {
+        "created": tr("ключ создан"),
+        "kept": tr("уже настроен, не тронут"),
+        "repaired": tr("файл ключа восстановлен"),
+        "rotated": tr("выдан новый ключ"),
+    }
+    print(f"  + {name}: {words[result['status']]}")
+    print(tr("      ключ: {a0}", a0=result["key"]))
+    print(tr("      файл: {a0}", a0=result["key_file"]))
+    if project.get("site"):
+        print(tr("      после деплоя должен открываться: {a0}/{a1}.txt",
+                 a0=project["site"].rstrip("/"), a1=result["key"]))
+    return 0
+
+
+def _print_push(result: dict, send: bool) -> int:
+    since = result.get("since") or ""
+    origin = {"log": tr("из журнала"), "flag": tr("из --since")}.get(result.get("since_from"), "")
+    head = tr("{a0}: изменившихся адресов {a1}", a0=result["name"], a1=len(result["urls"]))
+    if since:
+        head += tr(" (с {a0}, {a1})", a0=since, a1=origin or "--since")
+    print(head)
+    for note in result.get("notes") or ():
+        print(f"  · {note}")
+    outcome = result.get("outcome")
+    if not outcome:
+        return 0
+    for row in outcome["results"]:
+        line = tr("  батч {a0}: {a1}", a0=row.get("batch"), a1=row.get("status"))
+        if row.get("error"):
+            line += f" — {row['error']}"
+        print(line)
+    if not send:
+        for url in result["urls"][:10]:
+            print(f"    {url}")
+        if len(result["urls"]) > 10:
+            print(tr("    … и ещё {a0}", a0=len(result["urls"]) - 10))
+        return 0
+    accepted = len(outcome["accepted"])
+    print(tr("  принято {a0} из {a1}; ответ записан в {a2}", a0=accepted,
+             a1=len(result["urls"]), a2=result["log"]))
+    return 0 if accepted == len(result["urls"]) else 1
+
+
+def cmd_indexnow(args):
+    if args.action == "setup":
+        if args.portfolio and args.key_dir:
+            raise SourceError(tr("--key-dir у каждого проекта свой: с --portfolio он берётся из "
+                                 "\"indexnow\".key_dir в indexgap.json проекта или из public/ "
+                                 "и static/ рядом с ним."))
+        projects = _projects(args)
+        print(tr("IndexNow: ключ, файл ключа и запись в indexgap.json. Сеть не трогается."))
+        failed = sum(_setup_one(p, args) for p in projects)
+        print(tr("\nДальше: задеплой (файл ключа должен открываться на сайте), затем\n"
+                 "  indexgap indexnow push --changed            — пробный прогон\n"
+                 "  indexgap indexnow push --changed --send     — отправка"))
+        return 1 if failed else 0
+
+    if not args.changed and not args.urls:
+        raise SourceError(tr("Что отправлять? --changed — изменившиеся адреса (по lastmod "
+                             "sitemap или git diff), --urls файл — готовый список."))
+    explicit = _read_url_list(args.urls) if args.urls else None
+    projects = _projects(args)
+    if explicit is not None and len(projects) > 1:
+        raise SourceError(tr("--urls — список одного сайта; с --portfolio используй --changed."))
+    code, total = 0, 0
+    for project in projects:
+        try:
+            result = indexnow.push(project, send=args.send, source=args.source,
+                                   since=args.since, first=args.first, fetch=args.fetch,
+                                   urls=explicit)
+        except SourceError as exc:
+            if not args.portfolio:
+                raise
+            print(f"! {exc}")
+            code = 1
+            continue
+        total += len(result["urls"])
+        code = max(code, _print_push(result, args.send))
+    if not args.send:
+        print(tr("\nЭто пробный прогон: {a0} URL готовы к отправке на {a1}. Чтобы отправить — "
+                 "добавь --send. Сначала деплой, потом --send.",
+                 a0=total, a1=publish.INDEXNOW_ENDPOINT))
+    return code
+
+
+def _changed_for_bing(project: dict, args) -> list:
+    """Изменившиеся адреса для `bing submit --changed` — тем же путём, что у IndexNow."""
+    if args.source == "git":
+        return indexnow.from_git(project.get("root") or ".", project["site"], args.since)["urls"]
+    config = project.get("config") or ""
+    sitemap = args.sitemap
+    if not sitemap and config:
+        own = indexnow.section(indexnow.read_json(config))
+        sitemap = indexnow._resolve(os.path.dirname(os.path.abspath(config)),
+                                    str(own.get("sitemap") or ""))
+    if not sitemap:
+        raise SourceError(tr("--changed: нужен --sitemap или \"indexnow\": {\"sitemap\": …} "
+                             "в indexgap.json."))
+    since = args.since or indexnow.last_push(indexnow.log_path(config, project.get("root")),
+                                             project["site"])
+    return indexnow.from_sitemap(sitemap, since, project["site"], fetch=args.fetch)["urls"]
+
+
+def cmd_bing(args):
+    project = _single_project(args)
+    site = project["site"]
+    if not site:
+        raise SourceError(tr("Нужен адрес сайта: --site https://example.com или site в "
+                             "indexgap.json."))
+    if args.action == "pull":
+        print(tr("Bing Webmaster API: запросы, страницы и ошибки обхода для {a0}. Запросы "
+                 "бесплатны; ключ — {a1}.", a0=site, a1=bing_webmaster.key_env()))
+        result = bing_webmaster.pull(site, args.out_dir)
+        if result["stopped"]:
+            print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+            return 1
+        labels = {"queries": tr("запросы"), "pages": tr("страницы"),
+                  "crawl": tr("ошибки обхода")}
+        for name, path in result["files"].items():
+            print(tr("  {a0}: {a1} строк → {a2}", a0=labels[name], a1=result["rows"][name],
+                     a2=path))
+        for error in result["errors"]:
+            print(f"  ! {error}")
+        print(tr("  Отчёт Copilot / AI Performance через API не отдаётся и здесь не "
+                 "поддерживается: формат выгрузки ещё не подтверждён образцом."))
+        return 1 if result["errors"] else 0
+
+    if args.urls:
+        urls = _read_url_list(args.urls)
+    elif args.changed:
+        urls = _changed_for_bing(project, args)
+    else:
+        raise SourceError(tr("Что отправлять? --urls файл со списком или --changed — адреса с "
+                             "lastmod sitemap не раньше --since."))
+    host = (urlsplit(site).hostname or "").lower()
+    foreign = [u for u in urls if (urlsplit(u).hostname or "").lower() != host]
+    if foreign:
+        urls = [u for u in urls if u not in set(foreign)]
+        print(tr("  {a0} адрес(ов) не с {a1} пропущено", a0=len(foreign), a1=host))
+    result = bing_webmaster.submit(urls, site, dry_run=not args.send)
+    if not args.send:
+        print(tr("Bing URL Submission API: {a0} URL, батчей по {a1}: {a2}. Бесплатно; "
+                 "расходует суточную квоту сайта — её прочитаю из API при --send (ключ — "
+                 "{a3}). Обычно хватает IndexNow: этот путь — запасной.",
+                 a0=len(urls), a1=bing_webmaster.batch_limit(), a2=result["batches"],
+                 a3=bing_webmaster.key_env()))
+        for url in urls[:10]:
+            print(f"    {url}")
+        if len(urls) > 10:
+            print(tr("    … и ещё {a0}", a0=len(urls) - 10))
+        return 0
+    quota = result.get("quota") or {}
+    if quota:
+        print(tr("Bing: квота на сегодня {a0}, на месяц {a1}", a0=quota.get("daily"),
+                 a1=quota.get("monthly")))
+    print(tr("  отправлено {a0} из {a1}", a0=len(result["sent"]), a1=len(urls)))
+    if result["stopped"]:
+        print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+        return 1
+    if result["left"]:
+        print(tr("  не поместились в квоту: {a0} — Bing узнает о них через IndexNow",
+                 a0=len(result["left"])))
+    return 0
 
 
 def cmd_doctor(args):
@@ -1585,9 +2019,11 @@ def cmd_doctor(args):
         previous = history.latest(history_dir)
         baseline_label = (previous or {}).get("_path", "")
     config_path = apply_project_defaults(args)
+    _default_sitemap(args)
     pages = _load(args)
     _sitemap_hreflang(args, pages)
     project = settings.resolve(args.root, pages, explicit=args.config or config_path)
+    cn = _china_market(args, project)
     stack = stacks.detect(args.root, pages, project.get("checks"))
     _print_stack(stack)
     # Та же достижимость, что у check: ссылки закрытых в robots.txt страниц
@@ -1639,10 +2075,34 @@ def cmd_doctor(args):
     if probe_bots and not urlsplit(args.site or "").netloc:
         raise SourceError(tr("--probe-bots открывает главную сайта — нужен --site с "
                              "полным адресом, например --site https://example.com"))
+    probe_robots = getattr(args, "probe_robots", False)
+    if probe_robots and not urlsplit(args.site or "").netloc:
+        raise SourceError(tr("--probe-robots читает robots.txt сайта — нужен --site с "
+                             "полным адресом, например --site https://example.com"))
     if (sitemap_urls is None and not by_engine and not by_source and not cited
-            and not logs and not rejected and not probe_bots):
+            and not logs and not rejected and not probe_bots and not cn
+            and not probe_robots):
         raise SourceError(
             tr("Нужен хотя бы --sitemap, --indexed, --logs или --probe-bots, иначе сверять не с чем.\n    --sitemap ./public/sitemap.xml\n    --indexed google=gsc.csv --indexed bing=bing.csv\n    --logs /var/log/nginx/access.log"))
+
+    market_codes, market_bad = markets.parse(project.get("markets"))
+    if market_bad:
+        notes.append(markets.unknown_note(market_bad))
+    market_layer = (markets.layer(market_codes, by_engine=by_engine, cited=cited)
+                    if market_codes else None)
+    if market_layer and market_layer["issues"]:
+        analysis["issues"] = checks.sort_issues(analysis["issues"] + market_layer["issues"])
+    if config_path:
+        # Проект с indexgap.json — проект, а не разовый прогон: у него должен
+        # быть свой ключ IndexNow и файл ключа в сборке.
+        missing = indexnow.finding(indexnow.read_json(config_path), config_path, args.root)
+        if missing:
+            analysis["issues"] = checks.sort_issues(analysis["issues"] + missing)
+    # Языки страниц против языков AI Overviews и AI Mode: есть ли на языке
+    # сайта ИИ-ответы Google вообще.
+    ai_langs = ai_languages.coverage(pages)
+    if ai_langs["issues"]:
+        analysis["issues"] = checks.sort_issues(analysis["issues"] + ai_langs["issues"])
 
     funnel_result = doctor.funnel(pages, sitemap_urls, None,
                                   by_engine=by_engine, by_source=by_source,
@@ -1670,8 +2130,42 @@ def cmd_doctor(args):
     _print_sitemap_detail(funnel_result)
     _print_segments(segments)
     _print_crawlers(crawl, ai_seg)
+    browser_agents = (logs or {}).get("ai_agents")
+    for line in ai_browsers.lines(browser_agents):
+        print(line)
+    referrals = (logs or {}).get("ai_referrals")
+    _print_ai_referrals(referrals)
+    map_referrals = (logs or {}).get("map_referrals")
+    _print_map_referrals(map_referrals)
     probe = crawlers.probe_bots(args.site) if probe_bots else None
     _print_probe(probe)
+    if probe and probe.get("blocked"):
+        analysis["issues"] = checks.sort_issues(analysis["issues"]
+                                                + crawlers.blocked_issues(probe))
+    exit_code = 0
+    china_result = None
+    if cn:
+        china_result = china.check(pages, robots=robots, root=args.root, probe=probe,
+                                   issues=analysis["issues"])
+        upgraded = china_result.pop("js_shell")
+        china_result["shells"] = len(upgraded)
+        analysis["issues"] = checks.sort_issues(
+            china.replace_js_shell(analysis["issues"], upgraded) + china_result["issues"])
+        notes += china_result["notes"]
+        _print_china(china_result)
+        china_result["push"] = _baidu_push(args, pages, robots)
+        _print_demand()
+        if china_result["push"].get("failed"):
+            exit_code = 1
+        china_result["issues"] = _serialize_issues(china_result["issues"])
+    else:
+        zh = sum(1 for p in pages if china.is_zh(p))
+        if zh:
+            print(tr("\nКитайских страниц (zh-*): {a0}. Проверки готовности к Baidu — "
+                     "doctor --market CN", a0=zh))
+    robots_probe = (crawlers.probe_robots(args.site, robots_path or "")
+                    if probe_robots else None)
+    _print_robots_probe(robots_probe)
 
     if cross:
         print(tr("\nСравнение поисковиков:"))
@@ -1684,6 +2178,8 @@ def cmd_doctor(args):
         print(f"\n  ! {note}")
 
     _print_citations(funnel_result)
+    markets.print_layer(market_layer)
+    ai_languages.print_block(ai_langs)
     foreign = doctor.foreign_urls(funnel_result, args.site)
     _print_foreign(foreign)
     live = None
@@ -1739,7 +2235,8 @@ def cmd_doctor(args):
                         site=args.site, cross=cross, notes=notes,
                         title=tr("Разбор потерь"), segments=segments,
                         crawl=crawl, ai_segments=ai_seg,
-                        trend=trend, baseline=baseline_label, probe=probe, stack=stack)
+                        trend=trend, baseline=baseline_label, probe=probe, stack=stack,
+                        robots_probe=robots_probe)
     json_path = report_pair(args.out)[1]
     _write_json(json_path, {"site": args.site, "funnel": funnel_result,
                             "stack": stack,
@@ -1747,8 +2244,17 @@ def cmd_doctor(args):
                             "segments": segments,
                             **({"baseline": dict(path=baseline_label, **trend)} if trend else {}),
                             "ai_crawlers": crawl or None, "ai_segments": ai_seg,
+                            "ai_referrals": referrals,
+                            "map_referrals": map_referrals,
+                            "ai_browser_agents": browser_agents,
                             "foreign": foreign, "live": live, "near_page_one": near,
                             "bot_probe": probe,
+                            **({"markets": {k: v for k, v in market_layer.items()
+                                            if k != "issues"}} if market_layer else {}),
+                            **({"china": china_result} if china_result is not None else {}),
+                            "robots_probe": robots_probe,
+                            "google_ai_languages": {k: v for k, v in ai_langs.items()
+                                                    if k != "issues"},
                             "notes": notes,
                             # HTML отсылает «полный список — в JSON»: он здесь.
                             "issues": _serialize_issues(analysis.get("issues") or [])})
@@ -1757,7 +2263,96 @@ def cmd_doctor(args):
         saved = history.save(history_dir, run)
         print(tr("История: {a0} — график {a1}", a0=saved, a1=history.render(history_dir, args.site or "")))
     print(tr("Проверки текста здесь не запускались — это делает `indexgap check`."))
-    return 0
+    return exit_code
+
+
+def _china_market(args, project: dict) -> bool:
+    """
+    Рынок CN — из `--market` или из `"markets"` в indexgap.json. Ключ для
+    `--send` проверяется до работы: узнать о нём после всего прогона обидно.
+    """
+    given = china.markets(getattr(args, "market", None))
+    for code in sorted(given - set(china.MARKETS_SUPPORTED)):
+        print(tr("--market {a0}: отдельных проверок для этого рынка в doctor нет, "
+                 "есть только для CN", a0=code))
+    cn = "CN" in (given | china.markets(None, project.get("markets")))
+    if getattr(args, "send", False):
+        if not cn:
+            raise SourceError(tr("--send в doctor отправляет китайские страницы в Baidu "
+                                 "и работает только вместе с --market CN"))
+        if not china.push_site(args.site or ""):
+            raise SourceError(tr("для отправки в Baidu нужен --site с полным адресом, "
+                                 "например --site https://example.com"))
+        if not keystore.get(china.TOKEN_ENV):
+            raise SourceError(tr("для --send нужен ключ Baidu link push в переменной "
+                                 "окружения {a0}: Baidu Search Resource Platform → "
+                                 "普通收录 → API提交", a0=china.TOKEN_ENV))
+    return cn
+
+
+def _print_china(result: dict) -> None:
+    """Блок «Китай и Baidu»: что мешает, без обещаний позиций."""
+    print(tr("\nКитай и Baidu (--market CN): китайских страниц {a0}, из них для "
+             "материка (zh-CN, zh-Hans, zh) — {a1}", a0=result["zh"], a1=result["mainland"]))
+    by_code = {}
+    for issue in result["issues"]:
+        by_code.setdefault(issue[2], []).append(issue)
+    for code, found in sorted(by_code.items(), key=lambda kv: (checks.LEVEL_ORDER.get(kv[1][0][0], 3),
+                                                           checks.weight(kv[0]))):
+        print(f"  ! {code} ({len(found)}): {found[0][3]}")
+    if result.get("shells"):
+        print(tr("  ! js-shell на страницах для материка: {a0} — для Baidu это важнее, "
+                 "Baiduspider исполняет JavaScript хуже Googlebot", a0=result["shells"]))
+    if not by_code and not result.get("shells"):
+        print(tr("  Препятствий для Baidu не найдено."))
+    if not result.get("probed"):
+        print(tr("  Хостинг не проверялся: заголовки ответа читаются только вместе с "
+                 "--probe-bots (он ходит в сеть)."))
+
+
+def _print_demand() -> None:
+    import textwrap
+    for line in textwrap.wrap(tr(china.DEMAND_NOTE), width=74, break_on_hyphens=False):
+        print(f"  {line}")
+
+
+def _baidu_push(args, pages: list, robots) -> dict:
+    """
+    Baidu link push: без --send — сколько адресов ушло бы, с ним — отправка.
+    Baidu в IndexNow не участвует, `indexgap notify` до него не доходит.
+    """
+    urls = china.push_urls(pages, robots, args.site or "")
+    out = {"urls": len(urls), "sent": False}
+    if not urls:
+        print(tr("  Baidu push: отправлять нечего — открытых для Baiduspider "
+                 "китайских страниц нет."))
+        return out
+    site = china.push_site(args.site or "")
+    if not getattr(args, "send", False):
+        print(tr("  Baidu push, пробный прогон: {a0} URL ушли бы в Baidu — бесплатно, в "
+                 "пределах суточной квоты сайта. Отправить — --send, ключ в {a1}.",
+                 a0=len(urls), a1=china.TOKEN_ENV))
+        for url in urls[:5]:
+            print(f"    {url}")
+        if len(urls) > 5:
+            print(tr("    … и ещё {a0}", a0=len(urls) - 5))
+        if not site:
+            print(tr("    Для отправки нужен --site с полным адресом."))
+        return out
+    outcome = china.submit_baidu(urls, site, keystore.get(china.TOKEN_ENV),
+                                 dry_run=False)
+    for r in outcome["results"]:
+        line = tr("  Baidu push, батч {a0}: {a1}", a0=r.get("batch"), a1=r.get("status"))
+        if r.get("error"):
+            line += f" — {r['error']}"
+        print(line)
+    accepted = outcome["accepted"]
+    out.update(sent=True, accepted=len(accepted), remain=outcome.get("remain"),
+               results=outcome["results"], failed=len(accepted) < len(urls))
+    print(tr("  Baidu принял {a0} из {a1}; осталось квоты на сегодня: {a2}",
+             a0=len(accepted), a1=len(urls),
+             a2="—" if outcome.get("remain") is None else outcome["remain"]))
+    return out
 
 
 def _print_stack(stack: dict) -> None:
@@ -1796,6 +2391,26 @@ def _print_probe(probe) -> None:
         mark = "!" if row["verdict"] in ("blocked", "differs") else " "
         print(f"{mark} {row['name']:<16} {status(row):<24} {tr(crawlers.PROBE_VERDICT[row['verdict']])}")
     print(f"  ! {probe['caveat']}")
+
+
+def _print_robots_probe(probe) -> None:
+    """robots.txt хоста против robots.txt сборки: разница и находки по Content-Signal."""
+    if not probe:
+        return
+    print(tr("\nrobots.txt на сайте ({a0}):", a0=probe["url"]))
+    for line in probe.get("summary") or ():
+        print(f"  {line}")
+    for sign, rows in (("+", probe["added"]), ("-", probe["removed"])):
+        for row in rows[:12]:
+            print(f"    {sign} {row}")
+        if len(rows) > 12:
+            print(tr("    … ещё {a0} — все в JSON", a0=len(rows) - 12))
+    for level, _where, code, message in probe["issues"]:
+        print(f"  {'!!' if level == 'critical' else '! '} [{code}] {message}")
+    for note in probe["notes"]:
+        print(f"  · {note}")
+    if probe["warning"]:
+        print(f"  ! {probe['warning']}")
 
 
 def cmd_fetch(args):
@@ -1914,6 +2529,11 @@ def _print_crawlers(crawl: dict, ai_seg: dict = None, limit: int = 12) -> None:
     if not crawl:
         return
     print(tr("\nБоты по логам ({a0} строк):", a0=crawl["lines"]))
+    period = crawl.get("period")
+    if period:
+        print(tr("  период лога: {a0} — {a1} (UTC)",
+                 a0=period["first"].replace("T", " ")[:16],
+                 a1=period["last"].replace("T", " ")[:16]))
     for row in crawl["bots"][:limit]:
         print(tr("  {a0:<20} {a1:<24} запросов {a2:>6}  страниц {a3:>5} из {a4}{a5}",
                  a0=row["name"], a1=tr(crawlers.PURPOSE_TITLE[row["purpose"]]),
@@ -1959,6 +2579,43 @@ def _print_crawlers(crawl: dict, ai_seg: dict = None, limit: int = 12) -> None:
         elif row["unknown"]:
             print(tr("  {a0}: не проверено {a1} адрес(ов) — оператор не публикует диапазоны",
                      a0=name, a1=row["unknown"]))
+
+
+def _print_ai_referrals(referrals, limit: int = 8) -> None:
+    """Люди, пришедшие из ИИ-ассистентов, — по реферу или utm_source (data/ai_referrers.json)."""
+    if referrals is None:
+        return
+    if not referrals["total"]:
+        print(tr("\nПереходов людей из ИИ-ассистентов по реферу в логах нет. Переходы из "
+                 "приложений (ChatGPT, Алиса) часто приходят без referrer — их ловит поле "
+                 "формы: indexgap analytics --form"))
+        return
+    print(tr("\nЛюди из ИИ-ассистентов (по реферу и utm_source): {a0} переход(ов)",
+             a0=referrals["total"]))
+    for row in referrals["assistants"][:limit]:
+        print(f"  {row['name']:<20} {row['visits']:>6}")
+    if referrals["pages"]:
+        print(tr("  Страницы входа:"))
+        for row in referrals["pages"][:limit]:
+            print(f"  {row['visits']:>6}  {row['path']}")
+    print(tr("  Это нижняя граница: переходы без referrer (приложение ChatGPT, Алиса) "
+             "здесь не видны."))
+
+
+def _print_map_referrals(referrals, limit: int = 8) -> None:
+    """Люди с карт — по реферу веб-карты или utm_source из карточки (data/maps.json)."""
+    if not referrals or not referrals["total"]:
+        return
+    print(tr("\nЛюди с карт (по реферу и utm_source): {a0} переход(ов)", a0=referrals["total"]))
+    for row in referrals["maps"][:limit]:
+        print(f"  {row['name']:<20} {row['visits']:>6}")
+    if referrals["pages"]:
+        print(tr("  Страницы входа:"))
+        for row in referrals["pages"][:limit]:
+            print(f"  {row['visits']:>6}  {row['path']}")
+    print(tr("  Это нижняя граница: приложения карт обычно не передают referrer, а переход "
+             "с google.com/maps без меток выглядит как поиск. Ссылки в карточках размечай "
+             "UTM — indexgap maps --brand brand.json."))
 
 
 def _print_sitemap_detail(funnel_result: dict, limit: int = 10) -> None:
@@ -2304,7 +2961,10 @@ def cmd_portfolio(args):
             print(f"  ✗ {spec['name']}: {result['error'].splitlines()[0]}")
             continue
         counts = result["counts"]
-        print(tr("  · {a0:<20} {a1:>6} стр.  критично {a2:>4}  внимание {a3:>4}  [{a4}]", a0=spec['name'], a1=result['pages'], a2=counts.get('critical', 0), a3=counts.get('warning', 0), a4=result['profile']))
+        line = tr("  · {a0:<20} {a1:>6} стр.  критично {a2:>4}  внимание {a3:>4}  [{a4}]", a0=spec['name'], a1=result['pages'], a2=counts.get('critical', 0), a3=counts.get('warning', 0), a4=result['profile'])
+        if result.get("indexes"):
+            line += tr("  индексы {a0}", a0=engines_map.summary_cell(result["indexes"]))
+        print(line)
 
     patterns = portfolio.common_patterns(results)
     uniques = portfolio.unique_findings(results)
@@ -2372,7 +3032,12 @@ def cmd_cite(args):
     if getattr(args, "against", "") and getattr(args, "baseline", "") and \
             _scored(args.against) + _scored(args.baseline):
         return _cite_against(args)
-    if getattr(args, "facts", False) or getattr(args, "targets", ""):
+    if getattr(args, "brave_site", ""):
+        return _cite_brave_site(args)
+    if getattr(args, "common_crawl", None) is not None:
+        return _cite_common_crawl(args)
+    if getattr(args, "facts", False) or (getattr(args, "targets", "")
+                                         and "brave" not in (args.provider or ())):
         raise SourceError(tr("--facts и --targets работают с ответами: добавь --import answers/ "
                              "(или --import cite.json)"))
     baseline = cite.load_result(args.baseline) if getattr(args, "baseline", "") else None
@@ -2407,28 +3072,57 @@ def cmd_cite(args):
                "    --prompts questions.txt, или --prompt \"…\" несколько раз,\n"
                "    или --dataset keywords.csv, чтобы взять их из семантики."))
 
-    chosen = args.provider or cite.available()
+    # Brave — поисковая выдача, а не ИИ: спрашивается только по имени
+    # (`--provider brave`), а не «всеми, у кого есть ключ».
+    serp = "brave" in (args.provider or ())
+    every = "all" in (args.provider or ())
+    if every:
+        # `--provider all` — все ИИ-провайдеры, у кого есть ключ; остальные
+        # пропускаются одной строкой, а не ошибкой. Brave сюда не входит: это
+        # выдача, а не ответ ИИ, и спрашивается только по имени.
+        chosen = sorted(cite.PROVIDERS)
+    else:
+        chosen = [p for p in (args.provider or cite.available()) if p != "brave"]
     unknown = [p for p in chosen if p not in cite.PROVIDERS]
     if unknown:
         raise SourceError(tr("Неизвестный провайдер: {a0}. Доступны: {a1}",
                              a0=", ".join(unknown),
                              a1=", ".join(sorted(cite.PROVIDERS))))
     ready = [p for p in chosen if p in cite.available()]
-    if not ready:
+    if every and ready:
+        note = cite.skipped_note(chosen)
+        if note:
+            print(note)
+    if not ready and (chosen or not serp):
         print(tr("Ни одного ключа не найдено. Нужен хотя бы один:"), file=sys.stderr)
         for line in cite.missing_keys(chosen):
             print(f"  {line}", file=sys.stderr)
         print(tr("\n  Это единственная часть пакета, которой нужны ключи "
                  "и деньги. Всё остальное работает без них."), file=sys.stderr)
+        print(tr("  Что подключено и где взять ключ: indexgap integrations"), file=sys.stderr)
+        if not serp:
+            return 2
+    if serp and not brave.key():
+        print(tr("Нет ключа Brave Search API: задай {a0}", a0=brave.ENV[0]), file=sys.stderr)
         return 2
 
     calls = len(prompts) * len(ready) * max(1, args.runs)
     print(tr("Домен: {a0}", a0=domain))
-    print(tr("Спросим: {a0}", a0=", ".join(cite.PROVIDERS[p]["title"] for p in ready)))
-    print(tr("Вопросов: {a0}   Прогонов на вопрос: {a1}   Всего вызовов: {a2}",
-             a0=len(prompts), a1=args.runs, a2=calls))
-    for note in cite.notes_for(ready):
-        print(f"  ! {note}")
+    if ready:
+        print(tr("Спросим: {a0}", a0=", ".join(cite.PROVIDERS[p]["title"] for p in ready)))
+        print(tr("Вопросов: {a0}   Прогонов на вопрос: {a1}   Всего вызовов: {a2}",
+                 a0=len(prompts), a1=args.runs, a2=calls))
+        for note in cite.notes_for(ready):
+            print(f"  ! {note}")
+    if serp:
+        meta = brave.info()
+        print(tr("Brave Search API: запросов {a0} (по одному на вопрос, топ-{a1}), около "
+                 "${a2:.3f} — {a3} $ за 1000 запросов, {a4} $ бесплатных кредитов в месяц "
+                 "(цена на {a5})", a0=len(prompts), a1=meta["max_count"],
+                 a2=brave.cost(len(prompts)), a3=meta["price_usd_per_1000"],
+                 a4=meta["monthly_credit_usd"], a5=meta["date"]))
+        print(tr("  ! Brave — поисковая выдача, а не ответ ИИ: в отчёте «позиция в Brave», "
+                 "отдельно от цитирований и рекомендаций."))
 
     # Путь проверяется до платных вызовов: раньше деньги тратились, а потом
     # результат выбрасывался, потому что файл «уже существует».
@@ -2445,38 +3139,48 @@ def cmd_cite(args):
         return 0
 
     done = {"n": 0}
+    total = calls + (len(prompts) if serp else 0)
 
     def step(prompt, provider):
         done["n"] += 1
-        print(f"  {done['n']}/{calls}  {provider}", end="\r", flush=True)
+        print(f"  {done['n']}/{total}  {provider}", end="\r", flush=True)
 
-    result = cite.measure(prompts, domain, args.brand, ready, args.runs,
-                          cfg=(_project_config(project) or {}).get("cite"),
-                          on_step=step)
+    brand_cfg = _cite_brand(args, domain)
+    if ready:
+        result = cite.measure(prompts, domain, brand_cfg["brand"] if args.brand else "",
+                              ready, args.runs,
+                              cfg=(_project_config(project) or {}).get("cite"),
+                              on_step=step)
+    else:
+        result = {"results": [], "errors": [], "domain": brand_cfg["domain"],
+                  "brand": args.brand, "providers": [], "runs": args.runs,
+                  "collected_via": "api", "answers": [], "notes": []}
+    serp_result = brave.measure(prompts, brand_cfg, on_step=step) if serp else None
     print(" " * 40, end="\r")
 
-    by_provider = {}
-    for row in result["results"]:
-        bucket = by_provider.setdefault(row["provider"], [0, 0])
-        bucket[0] += row["cited"]
-        bucket[1] += row["runs"]
-    print(tr("\nДоля прогонов, где домен попал в источники:"))
-    for name in sorted(by_provider):
-        hit, total = by_provider[name]
-        share = hit / total if total else 0
-        print(f"  {cite.PROVIDERS[name]['title']:<18} {hit}/{total}  ({share:.0%})")
-
-    weak = [r for r in result["results"] if r["cited"] == 0]
-    if weak:
-        print(tr("\nВопросы, где не процитировали ни разу: {a0} из {a1}",
-                 a0=len(weak), a1=len(result["results"])))
-        for row in weak[:8]:
-            rivals = ", ".join(h for h, _ in row["top_competitors"][:3])
-            print(f"  · [{row['provider']}] {row['prompt'][:60]}")
-            if rivals:
-                print(tr("      вместо вас: {a0}", a0=rivals))
-    for line in result["errors"][:5]:
-        print(f"  ! {line}")
+    if ready:
+        _print_cite_measure(result)
+        from . import aeo_hosts
+        result["host_types"] = aeo_hosts.breakdown(
+            [[cite._host(u) for u in a.get("urls") or ()] for a in result["answers"]], brand_cfg)
+        print("")
+        for line in aeo_hosts.lines(result["host_types"], "api"):
+            print(line)
+    if serp_result is not None:
+        result["brave"] = serp_result
+        print("")
+        for line in brave.report_lines(serp_result):
+            print(line)
+        if args.targets:
+            from . import aeo_facts
+            rows = aeo_facts.build_targets({"answers": brave.target_answers(serp_result)},
+                                           brand_cfg,
+                                           fetch=aeo_facts.fetch_page if args.fetch else None)
+            for row in rows:
+                row["source"] = "brave"
+            aeo_facts.write_targets(rows, args.targets)
+            serp_result["targets"] = {"path": args.targets, "count": len(rows)}
+            print(tr("Цели: {a0} страниц → {a1}", a0=len(rows), a1=args.targets))
 
     if args.prompts and args.prompts.lower().endswith(".csv"):
         result["prompts_sha256"] = prompts_mod.read_prompts(args.prompts)["sha256"]
@@ -2496,24 +3200,121 @@ def cmd_cite(args):
     return 0
 
 
+def _cite_brand(args, domain: str) -> dict:
+    """
+    Бренд для замера: brand.json (с конкурентами) или просто имя. Домен
+    из --domain дополняет brand.json, где его нет.
+    """
+    value = (args.brand or "").strip()
+    own = prompts_mod.host(re.sub(r"^[a-z][a-z0-9+.-]*://", "", domain or "", flags=re.I))
+    if value and (value.lower().endswith(".json") or os.path.isfile(value)):
+        brand_cfg = prompts_mod.load_brand(value)
+    else:
+        brand_cfg = prompts_mod.normalize_brand({"brand": value or own or "-"}, "--brand")
+    if own and not brand_cfg.get("domain"):
+        brand_cfg["domain"] = own
+    return brand_cfg
+
+
+def _print_cite_measure(result: dict) -> None:
+    """Сводная таблица по провайдерам и вопросы, где не процитировали ни разу."""
+    table = result.get("summary_table") or cite.summary_table(result)
+    print(tr("\nДоля прогонов, где домен попал в источники:"))
+    print(f"  {tr('провайдер'):<18} {tr('способ'):<10} {tr('вопросов'):>9} "
+          f"{tr('цитируют'):>14} {tr('называют'):>14} {tr('ошибок'):>7}")
+    for row in table:
+        title = cite.PROVIDERS.get(row["provider"], {}).get("title", row["provider"])
+        cited = f"{row['cited']}/{row['runs']} ({row['cited_share']:.0%})"
+        named = f"{row['brand_mentions']}/{row['runs']} ({row['mention_share']:.0%})"
+        print(f"  {title:<18} {row['collected_via']:<10} {row['prompts']:>9} {cited:>14} "
+              f"{named:>14} {row['failed']:>7}")
+
+    weak = [r for r in result["results"] if r["cited"] == 0]
+    if weak:
+        print(tr("\nВопросы, где не процитировали ни разу: {a0} из {a1}",
+                 a0=len(weak), a1=len(result["results"])))
+        for row in weak[:8]:
+            rivals = ", ".join(h for h, _ in row["top_competitors"][:3])
+            print(f"  · [{row['provider']}] {row['prompt'][:60]}")
+            if rivals:
+                print(tr("      вместо вас: {a0}", a0=rivals))
+    for line in result["errors"][:5]:
+        print(f"  ! {line}")
+
+
+def _cite_brave_site(args) -> int:
+    """`cite --brave-site домен`: сколько страниц сайта Brave отдаёт по site:."""
+    domain = prompts_mod.host(args.brave_site)
+    if not domain:
+        raise SourceError(tr("--brave-site: нужен домен, например example.com"))
+    meta = brave.info()
+    limit = int(meta["max_offset"]) + 1
+    print(tr("Brave, site:{a0}: до {a1} запросов по {a2} результатов, не больше ${a3:.3f} "
+             "({a4} $ за 1000 запросов, цена на {a5})", a0=domain, a1=limit,
+             a2=meta["max_count"], a3=brave.cost(limit), a4=meta["price_usd_per_1000"],
+             a5=meta["date"]))
+    if not brave.key():
+        print(tr("Нет ключа Brave Search API: задай {a0}", a0=brave.ENV[0]), file=sys.stderr)
+        return 2
+    path = os.path.splitext(args.out)[0] + ".json"
+    if not args.send:
+        print(tr("\nЭто пробный прогон: ничего не отправлено. Чтобы спросить "
+                 "по-настоящему — добавь --send. Вызовы платные, счёт придёт "
+                 "на твои ключи."))
+        return 0
+    check_json_path(path)
+    found = brave.site(domain)
+    for line in brave.site_lines(found):
+        print(line)
+    _write_json(path, {"results": [], "domain": domain, "brave_site": found})
+    print(tr("\nДанные: {a0}", a0=path))
+    return 0
+
+
+def _cite_common_crawl(args) -> int:
+    """`cite --common-crawl`: есть ли домен в последнем индексе Common Crawl."""
+    value = args.common_crawl or getattr(args, "domain", "") or getattr(args, "site", "") or ""
+    domain = prompts_mod.host(value)
+    if not domain:
+        raise SourceError(tr("--common-crawl: нужен домен — --common-crawl example.com, "
+                             "--domain или site в indexgap.json"))
+    from .aeo_facts import fetch_page
+    data = entity.load()
+    print(tr("Common Crawl: {a0} — бесплатные запросы к {a1} (список обходов и последний "
+             "индекс), без ключа", a0=domain, a1=urlsplit(data["common_crawl"]["collinfo"]).netloc))
+    found = entity.common_crawl(domain, fetch_page, data)
+    if found["index"]:
+        print(tr("  индекс: {a0}", a0=found["index"]))
+    if found["status"] == "found":
+        print(tr("  есть: {a0} снимков в выборке, например {a1}",
+                 a0=len(found["captures"]), a1=found["captures"][0]["url"]))
+    elif found["status"] == "?":
+        print(tr("  не проверено: {a0} — это не «нет в индексе», повтори позже "
+                 "(сервер индекса строго ограничивает частоту запросов)", a0=found["why"]))
+    for level, where, code, message in entity.common_crawl_issues(found):
+        print(f"  {level:<8} {code:<22} {where}  {message}")
+    return 0
+
+
+def _scored_data(path: str):
+    """Разбор `cite --import` из файла — или None, если это замер через API."""
+    from .aeo_score import SCHEMA
+    data = read_json_object(path)
+    return data if data is not None and data.get("schema") == SCHEMA else None
+
+
 def _scored(path: str) -> int:
     """1, если это разбор `cite --import`, а не замер через API."""
-    from .aeo_score import SCHEMA
-    try:
-        with open(path, encoding="utf-8") as fh:
-            data = json.load(fh)
-    except (OSError, ValueError):
-        return 0
-    return int(isinstance(data, dict) and data.get("schema") == SCHEMA)
+    return int(_scored_data(path) is not None)
 
 
 def _load_scored(path: str) -> dict:
-    if not _scored(path):
+    data = _scored_data(path)
+    if data is None:
         raise SourceError(tr("{a0}: это не разбор `indexgap cite --import`. Разбор ответов "
                              "сравнивается только с разбором, а замер через API — с замером.",
                              a0=path))
-    with open(path, encoding="utf-8") as fh:
-        return json.load(fh)
+    return data
 
 
 def _cite_against(args) -> int:
@@ -2550,7 +3351,7 @@ def _cite_import(args) -> int:
         raise SourceError(tr("Для разбора ответов нужен набор вопросов: --prompts prompts.csv "
                              "(id, prompt, words, type, persona, country, branded). Без него "
                              "не понять, какой ответ на какой вопрос."))
-    if not args.brand:
+    if not args.brand and not _default_brand(args, required=False):
         raise SourceError(tr("Для разбора ответов нужен бренд: --brand brand.json (или имя)."))
     brand = prompts_mod.load_brand(args.brand)
     if args.domain and not brand.get("domain"):
@@ -2561,8 +3362,11 @@ def _cite_import(args) -> int:
     raw = []
     for path in args.import_:
         loaded = aeo_import.load(path)
+        vias = Counter(a.get("collected_via") for a in loaded["answers"])
         print(tr("{a0}: {a1}, ответов {a2}", a0=path, a1=loaded["format"],
-                 a2=len(loaded["answers"])))
+                 a2=len(loaded["answers"]))
+              + (tr("; способ сбора: {a0}", a0=", ".join(
+                  f"{via} {n}" for via, n in sorted(vias.items()))) if vias else ""))
         for name in loaded["skipped"]:
             print(tr("  ! {a0} лежит вне папки движка и пропущен: нужен answers/<engine>/<id>.md",
                      a0=name))
@@ -2622,8 +3426,7 @@ def _cite_import(args) -> int:
 
     _write_json(out, result)
     md = os.path.splitext(out)[0] + ".md"
-    with open(md, "w", encoding="utf-8") as fh:
-        fh.write(aeo_score.markdown(result))
+    write_file(md, aeo_score.markdown(result))
 
     lines = aeo_score.report_lines(result)
     print("")
@@ -2671,8 +3474,7 @@ def cmd_prompts(args) -> int:
         engines = [e.strip() for e in args.engines.split(",") if e.strip()] \
             or list(prompts_mod.DEFAULT_ENGINES)
         text = prompts_mod.pack(prompt_set, engines)
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        write_file(args.out, text)
         print(tr("Памятка: {a0} — вопросов {a1}", a0=args.out, a1=len(prompt_set["rows"])))
         return 0
     brand = prompts_mod.load_brand(args.brand) if args.brand else None
@@ -2725,16 +3527,669 @@ def _print_cite_compare(diff: dict, limit: int = 10) -> None:
                  a0=len(diff["only_now"]), a1=len(diff["only_before"])))
 
 
-def _project_config(path):
+def _config_data(path: str) -> dict:
+    """
+    indexgap.json как словарь; нет, не читается или не объект — пустой.
+    Кодировку определяет read_text: конфиг бывает и в UTF-16 из Блокнота.
+    """
     if not path:
         return {}
     try:
         from .core import read_text
-        text, _ = read_text(path)
-        data = json.loads(text)
-        return data if isinstance(data, dict) else {}
-    except Exception:                            # noqa: BLE001
+        data = json.loads(read_text(path)[0])
+    except (SourceError, ValueError, RecursionError):
         return {}
+    return data if isinstance(data, dict) else {}
+
+
+_project_config = _config_data
+
+
+def _config_markets(args):
+    """`markets` из indexgap.json: --config, затем текущий каталог и выше."""
+    path = apply_project_defaults(args)
+    if not path:
+        return None, ""
+    return _config_data(path).get("markets"), path
+
+
+def cmd_crawlers(args):
+    """Визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или лога: по индексам."""
+    from .publish import indexable
+    if args.days < 1:
+        raise SourceError(tr("--days — число дней окна, от 1."))
+    if args.root and not args.site:
+        raise SourceError(tr("Каталог сборки задан, а адреса сайта нет: добавь --site "
+                             "https://… — страницы сравниваются с выгрузкой по полным адресам."))
+    data = crawl_import.read(args.fmt, args.files, site=args.site or "")
+    pages, pages_from = None, ""
+    if args.sitemap:
+        sm = doctor.read_sitemaps(args.sitemap)
+        if not sm["urls"] and sm["errors"]:
+            raise SourceError(tr("sitemap не прочитан: {a0}", a0=sm["errors"][0]))
+        pages, pages_from = sm["urls"], "sitemap"
+    elif args.root:
+        site = check_site_url(args.site)
+        loaded, problems = load_pages(args.root, site, jobs=default_jobs())
+        for problem in problems:
+            print(f"  ! {problem}")
+        if not loaded:
+            raise SourceError(tr("В {a0} нет ни одной страницы (.html, .htm, .md, .markdown).",
+                                 a0=args.root))
+        pages, pages_from = [p.url for p in loaded if indexable(p)], "build"
+    result = crawl_import.report(data["rows"], pages, days=args.days)
+    _print_crawler_import(data, result, pages_from)
+    if args.out:
+        crawl_import.write_csv(data["rows"], args.out)
+        print(tr("Общие строки (date, bot, url, status): {a0}", a0=args.out))
+    if args.json:
+        payload = {"format": data["format"], "files": data["files"],
+                   "spoofed": data["spoofed"], "pages_from": pages_from,
+                   **{k: v for k, v in result.items() if k != "issues"},
+                   "issues": _serialize_issues(result["issues"])}
+        _write_json(args.json, payload)
+        print(tr("Данные: {a0}", a0=args.json))
+    return 0
+
+
+def _print_crawler_import(data: dict, result: dict, pages_from: str) -> None:
+    visits = sum(r.get("visits", 1) for r in data["rows"])
+    print(tr("Выгрузка: {a0}; файлов {a1}, визитов известных ботов {a2}",
+             a0=tr(crawl_import.FORMAT_TITLE[data["format"]]), a1=len(data["files"]), a2=visits))
+    for part in data["files"]:
+        if part.get("unread"):
+            print(tr("  ! {a0}: {a1} строк(и) не прочитаны — не тот формат или нет нужных полей",
+                     a0=part["path"], a1=part["unread"]))
+        if part.get("unknown_bots"):
+            print(tr("  ! {a0}: боты не из реестра indexgap/data/bots.json не считаются: {a1}",
+                     a0=part["path"], a1=", ".join(part["unknown_bots"])))
+    if data.get("spoofed"):
+        print(tr("  Ahrefs пометил {a0} запрос(ов) как поддельные (spoofed) — они не считаются.",
+                 a0=data["spoofed"]))
+    if data["format"] == "ahrefs-bot":
+        print(tr("  Строка Ahrefs — сумма запросов бота к странице за период выгрузки, дата — "
+                 "последний запрос; кода ответа в ней нет."))
+    if result["end"]:
+        print(tr("\nВизиты по индексам за {a0} дн.: {a1} — {a2}",
+                 a0=result["days"], a1=result["start"], a2=result["end"]))
+        for row in result["indexes"]:
+            bots = ", ".join(f"{b['name']} {b['visits']}" for b in row["bots"][:3])
+            errors = tr(", с ошибкой {a0}", a0=row["errors"]) if row["errors"] else ""
+            print(tr("  {a0:<12} {a1:>7} визит(ов), {a2:>5} стр.{a3}  ({a4})",
+                     a0=row["index"], a1=row["visits"], a2=row["pages"], a3=errors, a4=bots))
+        if result["no_visits"]:
+            print(tr("  Нет визитов: {a0}", a0=", ".join(result["no_visits"])))
+    if result["undated_visits"]:
+        print(tr("  ! {a0} визит(ов) без даты — в окно они не попали", a0=result["undated_visits"]))
+    never = result["ai_never_crawled"]
+    if never is None:
+        print(tr("\nСписок страниц не задан: с --sitemap или каталогом сборки и --site отчёт "
+                 "назовёт страницы, которых боты ИИ не получали (ai-never-crawled)."))
+        return
+    source = "sitemap" if pages_from == "sitemap" else tr("сборка")
+    print(tr("\nБоты ИИ-поиска и ассистенты по запросу человека не получили ни разу {a0} из "
+             "{a1} страниц ({a2}):", a0=len(never), a1=result["pages"], a2=source))
+    for url in never[:20]:
+        print(f"  ai-never-crawled  {url}")
+    if len(never) > 20:
+        print(tr("  … и ещё {a0} — полный список в --json", a0=len(never) - 20))
+    if not result["ai_visits"]:
+        print(tr("  ! в выгрузке нет ни одного визита бота ИИ-поиска или ассистента — проверь "
+                 "robots.txt, защиту CDN (doctor --probe-bots) и то, что выгрузка их включает"))
+
+
+def cmd_markets(args):
+    value, path = (args.countries, "") if args.countries else _config_markets(args)
+    codes, bad = markets.parse(value)
+    if bad:
+        print(f"  ! {markets.unknown_note(bad)}")
+    if not codes:
+        print(tr("Рынки не заданы: --countries RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
+                 "indexgap.json. Известны: {a0}", a0=", ".join(markets.known())))
+        return 2 if bad else 0
+    data = markets.data()
+    rows = markets.consoles(codes)
+    countries = [markets.country(c) for c in codes]
+    if args.json:
+        print(json.dumps({"source": data.get("source"), "date": data.get("date"),
+                          "threshold": markets.threshold(), "markets": countries,
+                          "consoles": rows, "surfaces": markets.surfaces(),
+                          **({"wordstat": sources.wordstat()} if any(
+                              e["index"] == "yandex" for c in countries
+                              for e in c["engines"]) else {})},
+                         ensure_ascii=False, indent=2))
+        return 0
+    if path:
+        print(tr("Рынки из {a0}: {a1}", a0=path, a1=", ".join(codes)))
+    print(tr("Доли поиска — {a0}; месяц указан у каждой страны. Это справка о том, где "
+             "ищут люди, а не прогноз трафика сайта.", a0=data.get("source", "")))
+    for c in countries:
+        print(f"\n{c['code']} — {c['name']} ({c['date']})")
+        if c.get("note"):
+            print(f"  {'~ ' if c.get('approx') else ''}{c['note']}")
+        for e in c["engines"]:
+            info = markets.index_info(e["index"])
+            console = info.get("console") or tr("своей консоли нет")
+            via = (tr(" (индекс {a0})", a0=info["title"])
+                   if e["index"] != e["engine"] else "")
+            print(f"  {e['title']:<12} {e['label'] + '%':>8}  {console}{via}")
+    required = [r for r in rows if r["required"]]
+    optional = [r for r in rows if not r["required"]]
+    print(tr("\nОбязательные консоли (у индекса от {a0}% поиска хотя бы на одном рынке):",
+             a0=markets.fmt(markets.threshold())))
+    for r in required:
+        where = ", ".join(f"{m['code']} {m['label']}%" for m in r["markets"])
+        print(f"  {r['console']:<32} {where}")
+        print(tr("      {a0} — в doctor: --indexed {a1}=файл", a0=r["url"],
+                 a1=r["export"] or r["index"]))
+    if optional:
+        print(tr("По желанию: {a0}", a0=", ".join(r["console"] for r in optional)))
+    print(tr("\nГде ИИ-ответы берут страницы (поверхность → индекс):"))
+    for group in markets.surfaces():
+        names = ", ".join(s["surface"] + (tr(" (частично)") if s["partial"] else "")
+                          for s in group["surfaces"])
+        print(f"  {group['title']}: {names}")
+        for s in group["surfaces"]:
+            if s["note"]:
+                print(f"      {s['surface']}: {s['note']}")
+    if any(e["index"] == "yandex" for c in countries for e in c["engines"]):
+        print(tr("\nСпрос: {a0}", a0=sources.wordstat_note()))
+    print(tr("\nВ doctor те же рынки задаются полем \"markets\" в indexgap.json: появится "
+             "блок «Не-Google слой» и находка market-engine-missing, если выгрузки нужной "
+             "консоли в прогоне нет."))
+    return 0
+
+
+def cmd_engines(args):
+    """
+    Покрытие индексов: по каждому индексу проекта — зелёный, жёлтый или
+    красный по фактам прогона. Сеть не нужна: читаются только файлы.
+    """
+    if getattr(args, "map", False):
+        return cmd_markets(args)
+    if args.portfolio:
+        return _engines_portfolio(args)
+    path = apply_project_defaults(args)
+    value = args.countries or None
+    if value is None and path:
+        value = _config_data(path).get("markets")
+    codes, bad = markets.parse(value)
+    if bad:
+        print(f"  ! {markets.unknown_note(bad)}")
+    robots = args.robots or (_guess_robots(args) if args.root and os.path.isdir(args.root) else "")
+    ev = engines_map.evidence(indexed=args.indexed, doctor=args.doctor, logs=args.logs,
+                              visits=args.visits, cite=args.cite, robots=robots,
+                              site=args.site or "")
+    result = engines_map.coverage(codes, ev)
+    result["robots"] = robots
+    return _engines_output(args, [dict(result, name=args.site or "")])
+
+
+def _engines_portfolio(args):
+    specs = portfolio.read_portfolio(args.portfolio)
+    results = []
+    for spec in specs:
+        try:
+            result = portfolio.engines_coverage(spec)
+        except SourceError as exc:
+            results.append({"name": spec["name"], "error": str(exc)})
+            continue
+        result["name"] = spec["name"]
+        results.append(result)
+    return _engines_output(args, results)
+
+
+def _engines_output(args, results: list) -> int:
+    if args.json:
+        print(json.dumps({"source": engines_map.data().get("source"),
+                          "date": engines_map.data().get("date"),
+                          "projects": [{k: v for k, v in r.items() if k != "issues"}
+                                       | {"issues": _serialize_issues(r.get("issues") or [])}
+                                       for r in results]},
+                         ensure_ascii=False, indent=2, default=sorted))
+        return 0
+    red = 0
+    for r in results:
+        if r.get("error"):
+            print(f"  ✗ {r['name']}: {r['error'].splitlines()[0]}")
+            continue
+        engines_map.print_table(r, r.get("name") or "")
+        for level, _where, code, message in r["issues"]:
+            print(f"  {'!' if level == 'warning' else '·'} {code}: {message}")
+        red += r["counts"]["red"]
+        print()
+    if not any(r.get("sources") for r in results if not r.get("error")):
+        print(tr("Фактов в прогоне нет: добавь --indexed, --doctor, --logs, --visits или "
+                 "--cite. Без них цвет говорит только о том, чего не известно."))
+    return 1 if (args.strict and red) else 0
+
+
+def cmd_analytics(args) -> int:
+    """Готовые настройки для учёта переходов из ИИ-ассистентов. Ничего не отправляет."""
+    parts = tuple(name for name in ("ga4", "metrika", "form") if getattr(args, name, False)) \
+        or ("ga4", "metrika", "form")
+    lang = args.form_lang or ("ru" if i18n.get_lang() == "ru" else "en")
+    result = analytics.build(parts, form_lang=lang)
+    lines = analytics.render(result)
+    for line in lines:
+        print(line)
+    if args.out:
+        if args.out.lower().endswith(".json"):
+            write_file(args.out, json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+        else:
+            write_file(args.out, "\n".join(lines) + "\n")
+        print(tr("Записано: {a0}", a0=args.out))
+    return 0
+
+
+def cmd_listings(args) -> int:
+    """Чек-лист каталогов. Сеть — только с --fetch и только по адресам из brand.json."""
+    _default_brand(args)
+    brand = prompts_mod.load_brand(args.brand)
+    data = listings.load()
+    only = [g.strip() for g in args.only.split(",") if g.strip()]
+    rows, skipped = listings.checklist(data, only)
+    urls = listings.brand_listings(args.brand)
+    from .aeo_facts import fetch_page
+    result = listings.run(brand, data, rows, urls, fetch=fetch_page if args.fetch else None)
+    low, high = (list(data.get("enough") or (10, 20)) + [10, 20])[:2]
+    print(tr("Каталоги и площадки для «{a0}» (справочник от {a1})",
+             a0=brand["brand"], a1=data.get("date", "")))
+    print(tr("  ! Больше {a0}–{a1} каталогов на домен не нужно: массовую регистрацию в "
+             "низкокачественных каталогах Google относит к ссылочному спаму. Выбирай те, "
+             "где тебя ищут покупатели.", a0=low, a1=high))
+    for group, title in listings.GROUPS:
+        mine = [r for r in result if r["group"] == group]
+        if not mine:
+            continue
+        print(f"\n{tr(title)}")
+        for row in mine:
+            link = tr(listings.LINK.get(row["link"], listings.LINK["unverified"]))
+            if row["checked"]:
+                link += tr(" (проверено {a0})", a0=row["checked"])
+            note = tr(listings.NOTES[row["note"]]) if row["note"] in listings.NOTES else ""
+            state = ""
+            if args.fetch:
+                state = f"[{tr(listings.STATUS[row['status']])}] "
+            print(f"  {state}{row['name']:<28} {link}" + (f"; {note}" if note else "")
+                  + (f"  {row['url']}" if row["url"] else ""))
+            for page in row["pages"]:
+                why = f" — {page['why']}" if page["status"] == "?" and page["why"] else ""
+                print(f"      {tr(listings.STATUS[page['status']])}: {page['url']}{why}")
+    if skipped:
+        print(tr("\nНе предлагаются:"))
+        for entry in skipped:
+            note = tr(listings.NOTES[entry["note"]]) if entry.get("note") in listings.NOTES else ""
+            print(f"  {entry['name']}" + (f" — {note}" if note else ""))
+    if args.fetch and not any(r["listing_urls"] for r in result):
+        print(tr("\nПроверять нечего: в brand.json нет listings — адресов карточек или страниц "
+                 "каталогов, например \"listings\": {\"SaaSHub\": \"https://…\"}."))
+    elif not args.fetch and urls:
+        print(tr("\nАдреса из listings не скачивались: добавь --fetch, чтобы проверить, "
+                 "есть ли на них бренд."))
+    unread = sum(1 for r in result for p in r["pages"] if p["status"] == "?")
+    if unread:
+        print(tr("  Не прочитано страниц: {a0} — это не «нет»: откройте их сами.", a0=unread))
+    print(tr("\nСходятся ли факты о бренде в профилях (Crunchbase, Wikidata, отзывы, карты) — "
+             "indexgap entity."))
+    if args.out:
+        listings.write_csv(result, args.out)
+        print(tr("Чек-лист: {a0}", a0=args.out))
+    return 0
+
+
+def cmd_domain_check(args) -> int:
+    """Домен перед покупкой. Сеть — только с --fetch, только архив Wayback Machine."""
+    data = domaincheck.load()
+    domains = []
+    for value in args.domains:
+        name = domaincheck.normalize_domain(value)
+        if name not in domains:
+            domains.append(name)
+    samples = args.samples or data["samples"]["default"]
+    if not data["samples"]["min"] <= samples <= data["samples"]["max"]:
+        raise SourceError(tr("--samples: от {a0} до {a1}", a0=data["samples"]["min"],
+                             a1=data["samples"]["max"]))
+    for flag, value in (("--from", args.since), ("--to", args.until)):
+        if value and not re.fullmatch(r"\d{4,14}", value):
+            raise SourceError(tr("{a0}: дата цифрами, от ГГГГ до ГГГГММДДччммсс", a0=flag))
+    if args.delay < 0:
+        raise SourceError(tr("--delay: не меньше нуля"))
+    links = {}
+    for entry in args.links or []:
+        name, _, path = entry.rpartition("=") if "=" in entry else ("", "", entry)
+        if name:
+            name = domaincheck.normalize_domain(name)
+        elif len(domains) == 1:
+            name = domains[0]
+        else:
+            raise SourceError(tr("--links для нескольких доменов пишется как ДОМЕН=файл.csv"))
+        if name not in domains:
+            raise SourceError(tr("--links: домена {a0} нет среди проверяемых", a0=name))
+        links[name] = domaincheck.read_links(path)
+    project = domaincheck.project_topic(args.project, args.topic, data["topic"]["terms"])
+    if not project:
+        raise SourceError(tr("Тема проекта пуста: в {a0} нет ни category_words, ни страниц с "
+                             "заголовками. Добавь --topic \"слова темы\".", a0=args.project))
+    if not args.fetch and not args.offline:
+        print(tr("Сеть не трогалась. С --fetch будут запрошены (пауза {a0} с между "
+                 "запросами, User-Agent пакета):", a0=args.delay or data["delay_seconds"]))
+        for name in domains:
+            print(f"  {domaincheck.cdx_url(name, args.since, args.until, data)}")
+            print(tr("    и до {a0} снимков главной в сыром виде (id_)", a0=samples))
+        print(tr("Или --offline с сохранённым ответом CDX (output=json)."))
+        return 0
+    fetcher = None
+    if args.fetch:
+        fetcher = domaincheck.Fetcher(args.delay or data["delay_seconds"], data["timeout_seconds"])
+    results = []
+    for name in domains:
+        snapshots = {}
+        if fetcher is not None:
+            status, body, error = fetcher.get(domaincheck.cdx_url(name, args.since, args.until, data))
+            if status != 200:
+                raise SourceError(tr("CDX API для {a0} не ответил: {a1}", a0=name,
+                                     a1=error or f"HTTP {status}"))
+            rows = domaincheck.parse_cdx(domaincheck.decode(body), name)
+            for row in domaincheck.sample(rows, samples):
+                code, page, _ = fetcher.get(domaincheck.snapshot_url(row, data))
+                if code == 200 and page:
+                    snapshots[row["timestamp"]] = domaincheck.decode(page)
+            if args.save:
+                _save_domain(args.save, name, body, snapshots)
+        else:
+            rows = domaincheck.offline_rows(args.offline, name, len(domains) > 1)
+            snapshots = domaincheck.offline_snapshots(
+                args.snapshots or (args.offline if os.path.isdir(args.offline) else ""), name, rows)
+        results.append(domaincheck.check(name, project, rows, snapshots, links.get(name),
+                                         samples, data))
+    if args.json:
+        print(json.dumps(results, ensure_ascii=False, indent=2))
+        return 0
+    for result in results:
+        _print_domain(result)
+    print(tr("\nПолитика Google: «expired domain abuse» — покупка истёкшего домена, чтобы "
+             "поднять в поиске малополезный контент на его прошлой репутации, — спам. "
+             "Продолжать тему прошлого сайта для людей можно. {a0}", a0=data["policy_url"]))
+    print(tr("Только публичные данные архива: ничего не куплено и никуда не отправлено."))
+    return 0
+
+
+def _save_domain(directory: str, name: str, body: bytes, snapshots: dict) -> None:
+    # Имена безопасны: домен проверен `normalize_domain`, метка времени — цифры.
+    os.makedirs(os.path.join(directory, name), exist_ok=True)
+    write_file(os.path.join(directory, f"{name}.json"), body)
+    for ts, page in snapshots.items():
+        write_file(os.path.join(directory, name, f"{ts}.html"), page)
+
+
+def _print_domain(result: dict) -> None:
+    hist = result["history"]
+    print(f"\n{result['domain']}")
+    if hist["count"]:
+        print(tr("  Архив: {a0} снимков главной (не чаще одного в месяц), с {a1} по {a2}",
+                 a0=hist["count"], a1=hist["first"], a2=hist["last"]))
+        print("    " + ", ".join(f"{y}: {n}" for y, n in hist["years"].items()))
+        for gap in hist["gaps"]:
+            print(tr("    провал {a0} мес.: {a1} → {a2}", a0=gap["months"], a1=gap["from"],
+                     a2=gap["to"]))
+    else:
+        print(tr("  Архив: снимков главной нет"))
+    for snap in result["snapshots"]:
+        if snap["status"] != "ok":
+            print(tr("  {a0}  не прочитан  {a1}", a0=snap["date"], a1=snap["url"]))
+            continue
+        lang = snap["text_lang"] or snap["lang"] or "?"
+        print(f"  {snap['date']}  [{lang}]  {snap['title'][:90] or '—'}")
+        if snap["text"]:
+            print(f"      {snap['text'][:140]}")
+    topic = result["topic"]
+    print(tr("  Совпадение темы с проектом: {a0} ({a1}% веса слов проекта)",
+             a0=tr(domaincheck.TOPIC[topic["level"]]), a1=round(100 * topic["share"])))
+    if result["links"] is None:
+        print(tr("  Ссылки: выгрузки нет (--links) — spam-anchors и link-spike не проверялись"))
+    for finding in result["findings"]:
+        print(f"  [{finding['level']}] {finding['code']}: {finding['message']}")
+    print(tr("  Вердикт: {a0} — {a1}", a0=result["verdict"],
+             a1=tr(domaincheck.VERDICTS[result["verdict"]])))
+    for reason in result["reasons"]:
+        print(f"    • {reason}")
+
+
+def cmd_ctr_gap(args) -> int:
+    """CTR ниже кривой самого сайта. Без сети: только выгрузки и сборка."""
+    import datetime
+    when = None
+    if args.compare:
+        try:
+            when = datetime.date.fromisoformat(args.compare.strip())
+        except ValueError:
+            raise SourceError(tr("--compare {a0}: нужна дата вида 2026-11-03.", a0=args.compare))
+    if args.out:
+        check_json_path(args.out)       # до разбора, а не после него
+    loaded = gsc.load(args.exports)
+    if args.serp:
+        extra = gsc.load(args.serp)
+        for key, value in extra["serp"].items():
+            loaded["serp"][key] = loaded["serp"].get(key, False) or value
+        loaded["tables"] += extra["tables"]
+        loaded["notes"] += extra["notes"]
+    comparison = ctr_gap.compare(loaded["records"], when, args.window) if when else None
+
+    # Текущие title и description — из сборки, как у остальных команд:
+    # --dir и --site или indexgap.json.
+    args.root = args.dir or None
+    apply_project_defaults(args)
+    pages = {}
+    if args.root and os.path.isdir(args.root):
+        pages = {p.key: p for p in _load(args)}
+    elif args.dir:
+        raise SourceError(tr("Каталога {a0} нет. Проверь путь.", a0=args.dir))
+    result = ctr_gap.analyse(loaded, min_impressions=args.min_impressions,
+                             min_rows=args.min_rows, pages=pages, site=args.site or "")
+    for line in ctr_gap.render(result, loaded, comparison):
+        print(line)
+    demand = None
+    if pages:
+        # Спрос без страницы: намерения запросов против типов страниц сборки.
+        demand = pagetypes.demand_without_page(loaded["records"], list(pages.values()),
+                                               site=args.site or "")
+        for line in pagetypes.render_demand(demand):
+            print(line)
+    if not pages:
+        print(tr("\nСборка не передана: title и description в ctr_targets.csv пустые. "
+                 "Добавь --dir ./public --site https://…"))
+    if args.targets:
+        ctr_gap.write_targets(result["targets"], args.targets)
+        print(tr("Цели для правки сниппетов: {a0}", a0=args.targets))
+    if args.out:
+        data = {"curve": result["levels"], "targets": result["targets"],
+                "issues": _serialize_issues(result["issues"]),
+                "curve_ref": result["curve_ref"], "compare": comparison,
+                "demand_without_page": demand,
+                "min_impressions": result["min_impressions"], "min_rows": result["min_rows"],
+                "lost_clicks_note": "model: impressions * (bucket median CTR - CTR)"}
+        # Запросы из Search Console — данные владельца сайта: чужой файл не
+        # затирается, а запись атомарная, как у остальных отчётов.
+        _write_json(args.out, data)
+        print(tr("Записано: {a0}", a0=args.out))
+    return 0
+def cmd_entity(args) -> int:
+    """Профили бренда вне сайта и сверка фактов. Сеть — только с --fetch."""
+    if getattr(args, "common_crawl", None) is not None:
+        if not args.common_crawl:
+            brand_file = _default_brand(args, required=False)
+            domain = (prompts_mod.load_brand(brand_file).get("domain") if brand_file else "")
+            args.common_crawl = (domain[0] if isinstance(domain, (list, tuple)) and domain
+                                 else domain) or ""
+        return _cite_common_crawl(args)
+    _default_brand(args)
+    brand = prompts_mod.load_brand(args.brand)
+    data = entity.load()
+    mine = entity.brand_entity(args.brand, data)
+    from .aeo_facts import fetch_page
+    result = entity.run(brand, data, mine, fetch=fetch_page if args.fetch else None)
+    print(tr("Профили «{a0}» вне сайта (справочник от {a1})",
+             a0=brand["brand"], a1=data.get("date", "")))
+    if mine["facts"]:
+        print(tr("Факты из brand.json: {a0}", a0="; ".join(
+            f"{tr(entity.FACTS[k])}: {', '.join(v)}" for k, v in mine["facts"].items() if v)))
+    else:
+        print(tr("  ! В brand.json нет facts — сверять нечего, кроме названия. Пример: "
+                 "\"facts\": {\"founded\": 2019, \"phone\": \"+1 …\", \"prices\": [\"$29\"]}"))
+    for group, title in entity.GROUPS:
+        mine_rows = [r for r in result["rows"] if r["group"] == group]
+        if not mine_rows:
+            continue
+        print(f"\n{tr(title)}")
+        for row in mine_rows:
+            state = tr(entity.STATUS.get(row["status"], ""))
+            extra = []
+            if row["note"] in entity.NOTES:
+                extra.append(tr(entity.NOTES[row["note"]]))
+            if row["listings"]:
+                extra.append(tr("каталог — в indexgap listings"))
+            if row["markets"]:
+                extra.append(tr("рынки: {a0}", a0=", ".join(row["markets"])))
+            print((f"  [{state}] {row['name']:<26}" + (f" {'; '.join(extra)}" if extra else ""))
+                  .rstrip())
+            for url in row["profile_urls"]:
+                if not row["pages"]:
+                    print(f"      {url}")
+            for page in row["pages"]:
+                why = f" — {page['why']}" if page["status"] == "?" and page["why"] else ""
+                print(f"      {tr(entity.STATUS[page['status']])}: {page['url']}{why}")
+                for fact, state, theirs, ours in page["facts"]:
+                    print(f"        {tr(entity.FACTS[fact])}: {tr(entity.STATUS[state])} "
+                          f"({theirs or '—'} / {ours or '—'})")
+    has_urls = any(r["profile_urls"] for r in result["rows"])
+    if not has_urls:
+        print(tr("\nАдресов профилей в brand.json нет: добавь \"profiles\": {\"crunchbase\": "
+                 "\"https://…\", \"wikidata\": \"Q…\"}, чтобы сверить факты с --fetch."))
+    elif not args.fetch:
+        print(tr("\nПрофили не скачивались: добавь --fetch, чтобы сверить факты на них с "
+                 "brand.json."))
+    unread = sum(1 for r in result["rows"] for p in r["pages"] if p["status"] == "?")
+    if unread:
+        print(tr("  Не прочитано страниц: {a0} — это не расхождение: откройте их сами.",
+                 a0=unread))
+    if result["issues"]:
+        print(tr("\nНаходки:"))
+        for level, where, code, message in result["issues"]:
+            print(f"  {level:<8} {code:<22} {where}  {message}")
+    print(tr("\nКаталоги и обзорные площадки для ссылок и упоминаний — indexgap listings."))
+    if args.out:
+        payload = {"brand": brand["brand"], "date": data.get("date", ""),
+                   "facts": mine["facts"], "profiles": result["rows"],
+                   "findings": [{"level": lv, "url": u, "code": c, "message": m}
+                                for lv, u, c, m in result["issues"]]}
+        _write_json(args.out, payload)
+        print(tr("Записано: {a0}", a0=args.out))
+    return 1 if (args.strict and result["issues"]) else 0
+
+
+def cmd_maps(args) -> int:
+    """Карты по рынкам, карточки из brand.json, NAP с --fetch, выгрузка --perf."""
+    from . import maps as maps_mod
+    value, path = (args.countries, "") if args.countries else _config_markets(args)
+    codes, bad = markets.parse(value)
+    if bad:
+        print(f"  ! {markets.unknown_note(bad)}")
+    data = maps_mod.data()
+    _default_brand(args, required=False)
+    brand = prompts_mod.load_brand(args.brand) if args.brand else None
+    mine = None
+    entity_data = entity.load()
+    if args.brand:
+        mine = maps_mod.brand_maps(args.brand, entity_data)
+    where = (brand or {}).get("domain") or args.brand or "brand.json"
+    if isinstance(where, (list, tuple)):
+        where = where[0] if where else "brand.json"
+    result = maps_mod.check(codes, mine, str(where))
+    fetched = None
+    if args.fetch and mine is not None:
+        from .aeo_facts import fetch_page
+        fetched = maps_mod.fetch_profiles(brand, entity_data, mine, fetch_page)
+        result["issues"] += fetched["issues"]
+    perf = [maps_mod.read_perf(p) for p in args.perf or ()]
+    if args.json or args.out:
+        payload = {"source": data.get("source"), "date": data.get("date"), "markets": codes,
+                   "rows": result["rows"], "perf": perf,
+                   "profiles": (fetched or {}).get("rows") or [],
+                   "findings": [{"level": lv, "url": u, "code": c, "message": m}
+                                for lv, u, c, m in result["issues"]]}
+        if args.json:
+            print(json.dumps(payload, ensure_ascii=False, indent=2))
+            return 1 if (args.strict and result["issues"]) else 0
+        _write_json(args.out, payload)
+    if not codes and not perf:
+        print(tr("Рынки не заданы: --countries RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
+                 "indexgap.json. Известны: {a0}", a0=", ".join(markets.known())))
+    if path and codes:
+        print(tr("Рынки из {a0}: {a1}", a0=path, a1=", ".join(codes)))
+    if codes:
+        print(tr("Карты по рынкам (справочник от {a0}). Это справка о том, где ищут "
+                 "организации, а не прогноз переходов.", a0=data.get("date", "")))
+    for row in result["rows"]:
+        country = markets.country(row["code"])
+        print(f"\n{row['code']} — {country['name']}")
+        for kind in ("key", "also"):
+            for item in row[kind]:
+                state = (f"[{tr(maps_mod.STATE[item['state']])}] "
+                         if item["state"] != "unknown" else "")
+                print(f"  {state}{tr(maps_mod.KIND[kind]):<9} {item['name']:<14} "
+                      f"{item['product']} — {item['why']}")
+    if fetched is not None:
+        print(tr("\nСверка карточек с brand.json (название, индекс, телефон):"))
+        if not fetched["rows"]:
+            print(tr("  Адресов карточек в brand.json нет: добавь \"profiles\": "
+                     "{\"google-maps\": \"https://…\"}."))
+        for row in fetched["rows"]:
+            for page in row["pages"]:
+                why = f" — {page['why']}" if page["status"] == "?" and page["why"] else ""
+                print(f"  [{tr(entity.STATUS[page['status']])}] {row['name']}: "
+                      f"{page['url']}{why}")
+                for fact, state, theirs, ours in page["facts"]:
+                    print(f"      {tr(entity.FACTS[fact])}: {tr(entity.STATUS[state])} "
+                          f"({theirs or '—'} / {ours or '—'})")
+    elif mine is not None and any(mine["profiles"].values()):
+        print(tr("\nКарточки не скачивались: добавь --fetch, чтобы сверить название, индекс "
+                 "и телефон с brand.json."))
+    if perf:
+        print(tr("\nGoogle Business Profile: выгрузка Performance API"))
+        heads = [tr(label) for _key, label, _names in maps_mod.PERF_COLUMNS]
+        print("  " + tr("период") + " " * 18 + "  ".join(f"{h:>15}" for h in heads))
+        for row in perf:
+            span = f"{row['first']}…{row['last']}" if row["first"] else "—"
+            cells = "  ".join(f"{('—' if row[k] is None else row[k]):>15}"
+                              for k, _l, _n in maps_mod.PERF_COLUMNS)
+            print(f"  {span:<24}{cells}  {os.path.basename(row['file'])}")
+        print(tr("  Показы — уникальные пользователи за день (так считает API); звонки — "
+                 "нажатия кнопки, а не состоявшиеся разговоры."))
+    if result["issues"]:
+        print(tr("\nНаходки:"))
+        for level, where_, code, message in result["issues"]:
+            print(f"  {level:<8} {code:<22} {where_}  {message}")
+    if codes and mine is None:
+        print(tr("\nЕсть ли карточки на этих картах, проверит --brand brand.json (поле "
+                 "profiles, как у indexgap entity)."))
+    print(tr("Переходы с карт в GA4 и Метрике — indexgap analytics; в логах — doctor --logs. "
+             "Выгрузки Яндекс Бизнеса, Apple Business Connect и 2ГИС пока не читаются: их "
+             "столбцы не подтверждены."))
+    if args.out:
+        print(tr("Записано: {a0}", a0=args.out))
+    return 1 if (args.strict and result["issues"]) else 0
+
+
+def _profile_business() -> str:
+    """Хвост справки --profile: профили бизнеса с проверкой типов страниц."""
+    return tr("; бизнес: saas, ecommerce, local, media, marketplace, app, devtools, ymyl — "
+              "с проверкой типов страниц")
+
+
+def _profile_help() -> str:
+    return (tr("тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`")
+            + _profile_business())
 
 
 def cmd_profiles(args):
@@ -2752,8 +4207,419 @@ def cmd_profiles(args):
                 values.append(f"{section}.{key} = {value}")
         if values:
             print("      " + ", ".join(values))
+        if profile.get("page_types"):
+            print(tr("      типы страниц: {a0}", a0=", ".join(
+                f"{t}{'!' if level == 'warning' else ''}"
+                for t, level in profile["page_types"].items())))
         print()
     return 0
+
+
+_MARKS = {"ok": "OK", "rejected": "!!", "limited": "~", "network": "?", "unknown": "?",
+          "skipped_paid": "-", "skipped_env": "-", "not_set": "-"}
+
+
+def cmd_integrations(args):
+    """
+    Что подключено из внешних сервисов. Без --send сеть не трогается;
+    значения ключей не печатаются никогда.
+    """
+    from . import integrations as integ
+    action = getattr(args, "action", "") or "list"
+    if action != "list":
+        return {"setup": _integrations_setup, "set": _integrations_set,
+                "unset": _integrations_unset, "where": _integrations_where}[action](args)
+    from . import connectors
+    if getattr(args, "connectors", False):
+        # Только справочник коннекторов: ни ключей, ни сети.
+        block = connectors.summary()
+        if args.json:
+            print(json.dumps(block, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(connectors.lines(block)))
+        return 0
+    result = integ.run(send=args.send, cite_cfg=_cwd_cite_config())
+    result["connectors"] = connectors.summary()
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    keyed = [i for i in result["integrations"] if i["env"]]
+    keyless = [i for i in result["integrations"] if not i["env"]]
+    print(tr("Внешние интеграции. Значения ключей не печатаются; без --send сеть "
+             "не трогается.\n"))
+    for item in keyed:
+        mark = "+" if item["configured"] else " "
+        state = (tr("задана: {a0} ({a1})", a0=item["set"],
+                    a1=tr(integ.SOURCE_TITLES.get(item.get("source"), integ.SOURCE_TITLES["env"])))
+                 if item["configured"]
+                 else tr("не задана: {a0}", a0=tr(" или ").join(item["env"])))
+        print(f"  [{mark}] {item['title']}  —  {state}")
+        print(tr("      для чего: {a0}", a0=item["what_for"]))
+        if item["missing_extra"] and item["configured"]:
+            print(tr("      нужна ещё: {a0}", a0=", ".join(item["missing_extra"])))
+        if not item["configured"]:
+            print(tr("      без неё: {a0}", a0=item["without"]))
+            print(tr("      где взять ключ: {a0}",
+                     a0=item["docs_url"] or tr("см. документацию сервиса")))
+        _print_integration_check(item)
+    if keyless:
+        print(tr("\nБез ключа в окружении:"))
+        for item in keyless:
+            print(f"  ·  {item['title']}  —  {item['what_for']}")
+            print(f"      {item['without']}")
+            if item["docs_url"]:
+                print(tr("      документация: {a0}", a0=item["docs_url"]))
+            _print_integration_check(item)
+    print(tr("\nПодключено: {a0} из {a1}.", a0=result["configured"], a1=result["total"]))
+    if not args.send:
+        print(tr("Проверить ключи живым запросом: indexgap integrations --send — только "
+                 "бесплатные запросы, платные пропускаются."))
+    print(tr("Хранилище ключей: {a0}. Ввести ключи по шагам: indexgap integrations setup; "
+             "откуда какой ключ: indexgap integrations where.", a0=result.get("store", "")))
+    block = result["connectors"]
+    print()
+    print(tr("Коннекторы (MCP) — данные для шагов IndexGap, сам пакет их не вызывает:"))
+    for step in connectors.STEPS:
+        if step in block["steps"]:
+            print(f"  {tr(connectors.STEP_TITLES[step])}: {', '.join(block['steps'][step])}")
+    print(tr("Как подключить каждый и что проверено: indexgap integrations --connectors."))
+    return 0
+
+
+def _cwd_cite_config() -> dict:
+    """Раздел `cite` из indexgap.json текущего каталога: адрес и регион провайдеров."""
+    for name in PROJECT_FILES:
+        data = _project_config(os.path.join(os.getcwd(), name))
+        if data:
+            cite_cfg = data.get("cite")
+            return cite_cfg if isinstance(cite_cfg, dict) else {}
+    return {}
+
+
+def _integration_items():
+    from . import integrations as integ
+    return integ, integ.entries()
+
+
+def _print_check_result(check) -> None:
+    if not check:
+        return
+    print(f"      {_MARKS.get(check['status'], '?')} {check['advice']}")
+    if check.get("hint"):
+        print(tr("        проверить одним платным вопросом: {a0}", a0=check["hint"]))
+
+
+def _variable_for(name: str, items: list) -> str:
+    """NAME — имя переменной или интеграции (`openai` → OPENAI_API_KEY)."""
+    from . import integrations as integ
+    item = integ.find(name, items)
+    if item is not None and name not in item["env"] + item["extra_env"]:
+        if not item["env"]:
+            raise SourceError(tr("{a0}: этой интеграции ключ не нужен", a0=name))
+        return item["env"][0]
+    return keystore.check_name(name)
+
+
+def _read_secret_stdin(name: str) -> str:
+    """Значение из stdin: из пайпа — целиком, в терминале — скрытым вводом."""
+    import getpass
+    if sys.stdin is not None and sys.stdin.isatty():
+        return getpass.getpass(tr("{a0} (ввод скрыт): ", a0=name))
+    raw = sys.stdin.read() if sys.stdin is not None else ""
+    return raw.strip()
+
+
+def _integrations_set(args) -> int:
+    integ, items = _integration_items()
+    if not args.name:
+        raise SourceError(tr("Какой ключ сохранить? indexgap integrations set OPENAI_API_KEY "
+                             "< файл_с_ключом"))
+    name = _variable_for(args.name, items)
+    value = _read_secret_stdin(name)
+    if not value.strip():
+        raise SourceError(tr("{a0}: на вход ничего не пришло. Ключ читается из stdin: "
+                             "printf %s \"$KEY\" | indexgap integrations set {a0}", a0=name))
+    path = keystore.write(name, value, force=args.force)
+    print(tr("Сохранено: {a0} → {a1} (значение не печатается).", a0=name, a1=path))
+    if keystore.lookup(name)[1] in ("env", "project"):
+        print(tr("  Учти: {a0} задана и в {a1} — она сильнее хранилища.",
+                 a0=name, a1=tr(integ.SOURCE_TITLES[keystore.source(name)])))
+    if integ.find(name, items) is None:
+        print(tr("  {a0} пакету пока не известна: её не читает ни одна интеграция.", a0=name))
+    if args.send:
+        _print_check_result(integ.check_one(name, cite_cfg=_cwd_cite_config()))
+    return 0
+
+
+def _integrations_unset(args) -> int:
+    integ, items = _integration_items()
+    if not args.name:
+        raise SourceError(tr("Какой ключ убрать? indexgap integrations unset OPENAI_API_KEY"))
+    name = _variable_for(args.name, items)
+    path = keystore.store_path()
+    if keystore.remove(name, path):
+        print(tr("Убрано из хранилища: {a0} ({a1}).", a0=name, a1=path))
+    else:
+        print(tr("В хранилище {a0} не было: {a1}.", a0=name, a1=path))
+    left = keystore.source(name)
+    if left:
+        print(tr("  {a0} всё ещё задана в {a1}.", a0=name, a1=tr(integ.SOURCE_TITLES[left])))
+    return 0
+
+
+def _integrations_where(args) -> int:
+    """Откуда берётся каждый ключ. Только имена и источники — никогда значения."""
+    integ, items = _integration_items()
+    state = keystore.status()
+    names = []
+    for item in items:
+        for name in item["env"] + item["extra_env"]:
+            if name not in names:
+                names.append(name)
+    found = keystore.sources_map(names)
+    extra = [n for n in sorted(set(keystore.read_file(state["store"])))
+             if n not in names]
+    rows = [{"name": n, "source": found.get(n, ""),
+             "integration": (integ.find(n, items) or {}).get("name", "")} for n in names]
+    rows += [{"name": n, "source": "store", "integration": ""} for n in extra]
+    if args.json:
+        print(json.dumps({**state, "keys": rows}, ensure_ascii=False, indent=2))
+        return 0
+    print(tr("Откуда берутся ключи: окружение → файл проекта → хранилище ключей. "
+             "Значения не печатаются.\n"))
+    print(tr("  хранилище ключей: {a0}", a0=state["store"]) + (
+        "" if state["store_exists"] else tr(" (ещё не создано)")))
+    if state["store_exists"] and state["store_private"] is False:
+        print(tr("    ! читается не только тобой: chmod 600 {a0}", a0=state["store"]))
+    if state["project_file"]:
+        print(tr("  файл проекта: {a0}", a0=state["project_file"]) + (
+            "" if state["project_exists"] else tr(" (файла нет)")))
+    else:
+        print(tr("  файл проекта: не подключён (\"env_file\" в indexgap.json или --env-file)"))
+    print()
+    for row in rows:
+        source = row["source"]
+        label = tr(integ.SOURCE_TITLES[source]) if source else tr("не задана")
+        mark = "+" if source else " "
+        print(f"  [{mark}] {row['name']:<28} {label}")
+    return 0
+
+
+def _integrations_setup(args) -> int:
+    """
+    Ввод ключей по шагам: сгруппировано по цели, ввод скрыт, Enter — пропуск.
+    С `--send` после каждого введённого ключа — та же бесплатная проверка, что
+    у списка. Без него сеть не трогается: правило пакета — сеть только по
+    явному флагу. `--no-check` принимается ради старых скриптов и ничего не меняет.
+    """
+    import getpass
+    integ, items = _integration_items()
+    if sys.stdin is None or not sys.stdin.isatty():
+        raise SourceError(tr("setup спрашивает ключи в терминале. Для скриптов и CI: "
+                             "indexgap integrations set NAME < файл, либо переменные "
+                             "окружения из секретов CI."))
+    path = keystore.store_path()
+    keystore.guard(path, args.force)
+    check = bool(args.send)
+    print(tr("Настройка ключей. Сохраняются в {a0} (права 600, только для тебя). Ввод "
+             "скрыт; Enter — пропустить.", a0=path))
+    if check:
+        print(tr("После ввода ключ проверяется одним бесплатным запросом, где такой есть."))
+    else:
+        print(tr("Ключи не проверяются: сеть — только с --send "
+                 "(indexgap integrations setup --send)."))
+    groups = [args.group] if args.group else list(integ.GROUPS)
+    saved = 0
+    try:
+        for group in groups:
+            members = [i for i in items if i["env"] and i["group"] == group]
+            if not members:
+                continue
+            print("\n== " + tr(integ.GROUP_TITLES[group]) + " ==")
+            for item in members:
+                print(f"\n  {item['title']}  —  {item['what_for']}")
+                print(tr("    цена: {a0}", a0=tr(integ.COSTS.get(item["cost"], integ.COSTS[""]))))
+                print(tr("    где взять ключ: {a0}",
+                         a0=item["docs_url"] or tr("см. документацию сервиса")))
+                wrote = False
+                for name in item["env"][:1] + item["extra_env"]:
+                    where = keystore.source(name)
+                    if where:
+                        print(tr("    {a0} уже задана ({a1}); Enter — оставить как есть",
+                                 a0=name, a1=tr(integ.SOURCE_TITLES[where])))
+                    value = getpass.getpass(f"    {name}: ")
+                    if not value.strip():
+                        continue
+                    keystore.write(name, value, force=args.force, path=path)
+                    saved += 1
+                    wrote = True
+                    print(tr("    сохранено (значение не печатается)"))
+                    if where in ("env", "project"):
+                        print(tr("    учти: {a0} из {a1} сильнее хранилища", a0=name,
+                                 a1=tr(integ.SOURCE_TITLES[where])))
+                if wrote and check:
+                    _print_check_result(integ.check_one(item["name"],
+                                                        cite_cfg=_cwd_cite_config()))
+    except (EOFError, KeyboardInterrupt):
+        print(tr("\nОстановлено. Уже сохранённые ключи остаются."))
+    print(tr("\nСохранено ключей: {a0}. Проверить все: indexgap integrations --send; "
+             "откуда какой: indexgap integrations where.", a0=saved))
+    return 0
+
+
+def _print_integration_check(item: dict) -> None:
+    check = item.get("check")
+    if not check or check["status"] == "not_set":
+        return
+    _print_check_result(check)
+
+
+def _percent(value) -> str:
+    return "—" if value is None else f"{value * 100:+.0f}%"
+
+
+def cmd_timeline(args) -> int:
+    """
+    История публикаций и правок рядом с показами и кликами: что сработало.
+    Сеть не трогается; всё — из git, файлов на диске и выгрузок.
+    """
+    from . import timeline
+    for item in args.sitemap or ():
+        if "://" in item:
+            raise SourceError(tr("--sitemap {a0}: timeline не ходит в сеть — сохрани sitemap "
+                                 "в файл и передай путь к нему", a0=item))
+    _given_files_exist(args)
+    for flag, values in (("--perf", args.perf), ("--cite", args.cite_runs)):
+        for spec in values or ():
+            path = sources.parse_spec(spec)[1] if flag == "--perf" else spec
+            if not os.path.exists(path):
+                raise SourceError(tr("{a0} {a1}: такого файла нет.", a0=flag, a1=path))
+    if args.history and not os.path.isdir(args.history):
+        raise SourceError(tr("--history {a0}: нужна папка истории doctor.", a0=args.history))
+    for out in args.out or ():
+        if not out.lower().endswith((".json", ".csv")):
+            raise SourceError(tr("--out {a0}: имя должно кончаться на .json или .csv",
+                                 a0=out))
+        if out.lower().endswith(".json"):
+            check_json_path(out)
+        elif os.path.exists(out) and not _own_timeline_csv(out):
+            raise SourceError(tr("--out {a0} уже существует и это не таблица timeline.\n    "
+                                 "Перезаписывать чужой файл я не буду — укажи другое имя.",
+                                 a0=out))
+    if args.window < 7 or args.min_lines < 1 or args.never_days < 1:
+        raise SourceError(tr("--window — не меньше 7 дней, --min-lines и --never-days — "
+                             "больше нуля"))
+    apply_project_defaults(args)
+    pages = _load(args)
+    lastmods = None
+    if args.sitemap:
+        lastmods = _sitemaps(args).get("lastmods")
+    result = timeline.build(pages, args.root, args.site, perf_specs=args.perf,
+                            sitemap_lastmods=lastmods, cite_paths=args.cite_runs,
+                            history_dir=args.history,
+                            cfg={"window": args.window, "min_lines": args.min_lines,
+                                 "never_days": args.never_days})
+    _print_timeline(result, args.top)
+    for out in args.out or ():
+        if out.lower().endswith(".json"):
+            _write_json(out, {"timeline": result})
+        else:
+            timeline.write_csv(result, out)
+        print(tr("Записано: {a0}", a0=out))
+    return 0
+
+
+def _own_timeline_csv(path: str) -> bool:
+    from . import timeline
+    try:
+        with open(path, encoding="utf-8", errors="ignore") as fh:
+            return fh.readline().strip() == ",".join(timeline.CSV_FIELDS)
+    except OSError:
+        return False
+
+
+def _print_timeline(result: dict, top: int) -> None:
+    from . import timeline
+    summary = result["summary"]
+    titles = {k or "": tr(v) for k, v in timeline.SOURCE_TITLES.items()}
+    dates = ", ".join(f"{titles.get('' if k == 'unknown' else k, k)} {v}"
+                      for k, v in result["dates_from"].items())
+    print(tr("\nСтраниц: {a0}; дата публикации известна у {a1} ({a2}); существенно "
+             "правились: {a3} (правка — от {a4} строк)",
+             a0=summary["pages"], a1=summary["published_known"], a2=dates,
+             a3=summary["edited"], a4=result["min_lines"]))
+    for name, info in result["engines"].items():
+        print(tr("Данные {a0}: {a1} … {a2}, дней с данными {a3}; адресов не из сборки: {a4}",
+                 a0=name, a1=info["start"], a2=info["end"], a3=info["days_with_data"],
+                 a4=info["urls_not_in_build"]))
+    for note in result["notes"]:
+        print(f"  ! {note}")
+    if not result["engines"]:
+        print(tr("\nРезультатов нет: добавь --perf с выгрузкой «Эффективность → Страницы» "
+                 "(с колонкой даты или по файлу на период), чтобы связать правки с показами."))
+
+    if summary["cohorts"]:
+        measure = summary.get("cohort_measure")
+        if measure:
+            print(tr("\nКогорты по месяцу публикации: доля страниц с {a0} за первые N дней",
+                     a0=tr("кликами") if measure == "clicks" else tr("показами")))
+        else:
+            print(tr("\nОпубликовано по месяцам:"))
+        for entry in summary["cohorts"][-24:]:
+            cells = "  ".join(
+                tr("{a0} дн.: {a1}% из {a2}", a0=age, a1=round(v["share"] * 100),
+                   a2=v["measured"]) for age, v in entry["ages"].items())
+            print(f"  {entry['month']}  {entry['pages']:>5}  {cells}")
+
+    if result["engines"]:
+        site = summary["site"]
+        print(tr("\nВесь сайт ({a0}): клики {a1} → {a2}, показы {a3} → {a4} "
+                 "(прошлые {a5} дней → последние)",
+                 a0=result["engine"], a1=round(site["clicks_previous"]),
+                 a2=round(site["clicks_last"]), a3=round(site["impressions_previous"]),
+                 a4=round(site["impressions_last"]), a5=result["window"]))
+        verdicts = summary["edit_verdicts"]
+        if verdicts:
+            print(tr("Правки, {a0} дней до и после: ", a0=result["window"]) + ", ".join(
+                f"{tr(timeline.VERDICTS[k])} — {v}" for k, v in verdicts.items()))
+        drops = summary["edits_with_drops"]
+        if drops:
+            print(tr("\nПравки, после которых стало хуже, чем у сайта в те же дни:"))
+            for item in drops[:top]:
+                print(tr("  {a0}  {a1}: {a2} ({a3}), весь сайт {a4}",
+                         a0=item["date"], a1=item["url"], a2=_percent(item["change"]),
+                         a3=tr("клики") if item["metric"] == "clicks" else tr("показы"),
+                         a4=_percent(item["site_change"])))
+        decaying = summary["decaying"]
+        if decaying:
+            print(tr("\nУгасающие страницы (был пик, потом два окна подряд ниже): {a0}",
+                     a0=len(decaying)))
+            for item in decaying[:top]:
+                print(tr("  {a0}: пик {a1} показов ({a2}), сейчас {a3}; весь сайт от "
+                         "того пика {a4}",
+                         a0=item["url"], a1=round(item["peak_impressions"]),
+                         a2=item["peak_window"][0], a3=round(item["last_impressions"]),
+                         a4=_percent(item["site_kept"] - 1)))
+        never = summary["never_impressions"]
+        if never:
+            print(tr("\nНи одного показа за {a0}+ дней данных после публикации: {a1}",
+                     a0=result["never_days"], a1=len(never)))
+            for url in never[:top]:
+                print(f"  {url}")
+
+    if summary["sections"]:
+        print(tr("\nРазделы:"))
+        for entry in summary["sections"][:top]:
+            line = tr("  {a0}  страниц {a1}, правились {a2}", a0=entry["section"],
+                      a1=entry["pages"], a2=entry["edited"])
+            if "last" in entry:
+                line += tr("; с результатом {a0}%, {a1} → {a2}, угасают {a3}, "
+                           "без показов {a4}",
+                           a0=round(entry["share_with_results"] * 100),
+                           a1=round(entry["previous"]), a2=round(entry["last"]),
+                           a3=entry["decaying"], a4=entry["never_impressions"])
+            print(line)
+    print(f"\n{result['disclaimer']}")
 
 
 # Находки, которые `diff` уже назвал своими словами: noindex на странице,
@@ -2927,6 +4793,207 @@ def cmd_diff(args):
     return 1 if (summary["critical"] and args.strict) else 0
 
 
+def cmd_skills(args) -> int:
+    """Скиллы пакета: список, установка для любого агента, ZIP для claude.ai."""
+    from . import agent_skills
+    if args.action == "list":
+        skills = agent_skills.catalog()
+        lang = args.lang or i18n.get_lang()
+        if args.json:
+            print(json.dumps([{"name": s["name"], "langs": s["langs"],
+                               "purpose": agent_skills.purpose(
+                                   s["description"].get(lang) or s["description"]["ru"])}
+                              for s in skills], ensure_ascii=False, indent=2))
+            return 0
+        print(tr("Скиллы indexgap ({a0}):\n", a0=len(skills)))
+        for skill in skills:
+            text = skill["description"].get(lang) or skill["description"]["ru"]
+            print(f"  {skill['name']:<22} {','.join(skill['langs']):<6} "
+                  f"{agent_skills.purpose(text)}")
+        print(tr("\nАгенты для install --agent: {a0}", a0=", ".join(agent_skills.AGENTS)))
+        print(tr("Установить: indexgap skills install --global  (или --project <каталог>)"))
+        return 0
+    if args.action == "pack":
+        if not args.out:
+            raise SourceError(tr("pack: укажи каталог для архивов — --out DIR"))
+        made = agent_skills.pack(args.out, lang=args.lang or "en", only=args.only)
+        for path in made:
+            print(f"  {path}")
+        print(tr("\nАрхивов: {a0}. Загрузка в claude.ai и Claude Desktop: Customize → "
+                 "Skills → добавить скилл → выбрать ZIP. Один архив — один скилл.",
+                 a0=len(made)))
+        return 0
+    if args.is_global and args.project:
+        raise SourceError(tr("--global и --project вместе не бывают: выбери одно"))
+    lang = args.lang or i18n.get_lang()
+    agents = []
+    for value in args.agent or ["claude-code"]:
+        agents += [a.strip() for a in value.split(",") if a.strip()]
+    scope = "global" if args.is_global else "project"
+    status_text = {"created": tr("создан"), "updated": tr("обновлён"),
+                   "unchanged": tr("без изменений")}
+    for agent in dict.fromkeys(agents):
+        result = agent_skills.plan(agent, scope, args.project or ".", lang, args.only)
+        if not args.dry_run:
+            agent_skills.write(result)
+        print(tr("{a0} ({a1}): {a2}", a0=tr(result["title"]),
+                 a1=tr("для всех проектов") if scope == "global" else result["root"],
+                 a2=tr("пробный прогон, ничего не записано") if args.dry_run
+                 else tr("установлено")))
+        for item in result["files"]:
+            print(f"  [{status_text[item['status']]}] {item['path']}")
+            if args.dry_run and item.get("block") and item["status"] != "unchanged":
+                print("\n".join("      " + line for line in item["block"].splitlines()))
+        for note in result["notes"]:
+            print(f"  ! {tr(note)}")
+        print(tr("  документация: {a0}", a0=result["docs"]))
+    if not args.is_global and not args.project:
+        print(tr("\nПоставлено в текущий проект. Для всех проектов сразу: "
+                 "indexgap skills install --global"))
+    return 0
+
+
+# ── indexgap без команды: состояние проекта ──────────────────────────────────
+
+# Выгрузки консолей, которые узнаются по имени файла: движок для --indexed.
+_EXPORT_HINTS = (("gsc", "google"), ("search-console", "google"), ("searchconsole", "google"),
+                 ("google", "google"), ("bing", "bing"), ("yandex", "yandex"),
+                 ("webmaster", "yandex"))
+_EXPORT_EXT = (".csv", ".zip", ".xlsx")
+
+
+def _rel(path: str) -> str:
+    """Путь для команды, которую человек скопирует: относительный, если он короче."""
+    try:
+        rel = os.path.relpath(path)
+    except ValueError:                         # другой диск в Windows
+        return _posix(path)
+    return _posix(rel if len(rel) < len(path) else path)
+
+
+def _console_exports(base: str) -> list:
+    """[(движок, путь)] выгрузок консолей рядом с indexgap.json и в exports/."""
+    found = []
+    for folder in (base, os.path.join(base, "exports")):
+        try:
+            names = sorted(os.listdir(folder))
+        except OSError:
+            continue
+        for name in names:
+            low = name.lower()
+            if not low.endswith(_EXPORT_EXT) or not os.path.isfile(os.path.join(folder, name)):
+                continue
+            engine = next((e for hint, e in _EXPORT_HINTS if hint in low), "")
+            if engine:
+                found.append((engine, os.path.join(folder, name)))
+    return found
+
+
+def _status_check(args) -> tuple:
+    """(сводка находок или None, причина, если check не прошёл). Печать проглатывается."""
+    import contextlib
+    import io
+    argv = ["check", args.root, "--site", args.site or ""]
+    if args.config:
+        argv += ["--config", args.config]
+    ns = build_parser().parse_args(argv)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()):
+            got = _analyse(ns)
+    except SourceError as exc:
+        return None, str(exc).strip().splitlines()[0]
+    levels = Counter(i[0] for i in got["analysis"]["issues"])
+    return {"pages": len(got["pages"]), "critical": levels.get("critical", 0),
+            "warning": levels.get("warning", 0)}, ""
+
+
+def cmd_status(args) -> int:
+    """
+    `indexgap` без команды (и `indexgap status`): что уже есть у проекта,
+    быстрая сводка check и две-три следующие команды с готовыми флагами.
+    Сеть не трогается.
+    """
+    args.root = getattr(args, "root", "") or ""
+    args.site = getattr(args, "site", "") or ""
+    args.config = getattr(args, "config", "") or ""
+    path = apply_project_defaults(args)
+    print(tr("indexgap — состояние проекта (без сети)\n"))
+    if not path:
+        print(tr("indexgap.json не найден: проект ещё не настроен."))
+        print(tr("\nДальше:"))
+        print(tr("  indexgap init                      — в корне проекта: indexgap.json и "
+                 "скиллы для агента"))
+        print(tr("  indexgap fetch https://example.com --out-dir ./live   — если сборки нет: "
+                 "скачать живой сайт и проверить его"))
+        print(tr("  indexgap --help                    — все команды по группам"))
+        return 0
+    base = os.path.dirname(os.path.abspath(path))
+    data = _config_data(path)
+    print(tr("Проект: {a0}", a0=_rel(path)))
+    print(tr("  сайт: {a0}", a0=args.site or tr("не задан (\"site\" в indexgap.json)")))
+    print(tr("  страницы: {a0}", a0=_rel(args.root) if args.root
+             else tr("не заданы (\"pages\" в indexgap.json)")))
+    nexts = []
+
+    # check — всегда: он локальный и дешёвый.
+    if args.root and os.path.isdir(args.root):
+        summary, why = _status_check(args)
+    else:
+        summary, why = None, tr("каталога страниц нет")
+    if summary:
+        print(tr("\n  check         страниц {a0}: критичных {a1}, внимание {a2}",
+                 a0=summary["pages"], a1=summary["critical"], a2=summary["warning"]))
+        nexts.append(("indexgap check", tr("полный отчёт и первые три правки")
+                      if summary["critical"] or summary["warning"]
+                      else tr("отчёт и JSON для CI")))
+    else:
+        print(tr("\n  check         не запустился: {a0}", a0=why))
+        nexts.append(("indexgap check", tr("увидеть ошибку целиком")))
+
+    # doctor — когда есть с чем сверять: sitemap сборки или выгрузки консолей.
+    sitemap = os.path.join(args.root, "sitemap.xml") if args.root else ""
+    sitemap = sitemap if sitemap and os.path.isfile(sitemap) else ""
+    exports = _console_exports(base)
+    if sitemap or exports:
+        have = ([_rel(sitemap)] if sitemap else []) + [_rel(p) for _, p in exports]
+        print(tr("  doctor        есть данные: {a0}", a0=", ".join(have)))
+        command = "indexgap doctor" + "".join(
+            f" --indexed {engine}={shlex.quote(_rel(p))}" for engine, p in exports)
+        nexts.append((command, tr("где страницы теряются между sitemap и индексом")))
+    else:
+        print(tr("  doctor        нет данных: нужен sitemap.xml в сборке или выгрузка "
+                 "консоли (gsc.csv, bing.csv) рядом с indexgap.json"))
+
+    # engines — когда заданы рынки.
+    codes, _bad = markets.parse(data.get("markets"))
+    if codes:
+        print(tr("  engines       рынки: {a0}", a0=", ".join(codes)))
+        nexts.append(("indexgap engines", tr("какие индексы рынков покрыты и что сделать "
+                                             "сегодня")))
+    else:
+        print(tr("  engines       рынки не заданы: \"markets\": [\"US\"] в indexgap.json"))
+
+    # integrations — одна строка, без сети.
+    from . import integrations as integ
+    counted = integ.run(send=False, cite_cfg=_cwd_cite_config())
+    print(tr("  integrations  подключено {a0} из {a1}",
+             a0=counted["configured"], a1=counted["total"]))
+    if not counted["configured"]:
+        nexts.append(("indexgap integrations", tr("какие ключи что открывают")))
+
+    print(tr("\nДальше:"))
+    width = max(len(c) for c, _ in nexts[:3])
+    for command, why in nexts[:3]:
+        print(f"  {command:<{width}}  — {why}")
+    return 0
+
+
+def cmd_mcp(args) -> int:
+    """MCP-сервер на stdio: stdout отдан протоколу, журнал — в stderr."""
+    from . import mcp_server
+    return mcp_server.serve()
+
+
 # ── разбор аргументов ─────────────────────────────────────────────────────────
 
 def preset_language(argv=None):
@@ -2956,12 +5023,81 @@ def preset_language(argv=None):
     return i18n.set_lang(lang)
 
 
+# Группы команд в `indexgap --help`: что делают каждый день, а что — раз.
+COMMAND_GROUPS = (
+    (N_("Каждый день"), ("status", "init", "check", "diff", "brief", "sitemap", "notify",
+                         "indexnow")),
+    (N_("Индексация"), ("doctor", "engines", "markets", "bing", "crawlers", "ctr-gap",
+                        "timeline", "maps")),
+    (N_("Видимость в ИИ"), ("cite", "prompts", "analytics", "entity", "listings")),
+    (N_("Настройка"), ("integrations", "skills", "mcp", "profiles")),
+    (N_("Разовые"), ("plan", "fetch", "portfolio", "domain-check")),
+)
+
+
+class _RootParser(argparse.ArgumentParser):
+    """
+    Корневой разборщик со справкой по группам.
+
+    argparse печатает команды одним списком в порядке объявления — сорок
+    строк, где `init` соседствует с `domain-check`. Здесь они разложены по
+    тому, как часто их запускают; общие флаги (`--lang`, `--env-file`)
+    показаны один раз, здесь, а не в справке каждой команды.
+    """
+
+    command_help: dict = None
+
+    def format_help(self):
+        import shutil
+        import textwrap
+        formatter = self._get_formatter()
+        formatter.add_usage(self.usage, self._actions, self._mutually_exclusive_groups)
+        formatter.add_text(self.description)
+        out = [formatter.format_help().rstrip("\n")]
+        known = dict(self.command_help or {})
+        # Та же ширина, что у argparse: окно терминала без двух знаков.
+        width = max(40, min(100, shutil.get_terminal_size().columns - 2))
+        listed = set()
+        groups = list(COMMAND_GROUPS)
+        rest = tuple(n for n in known if not any(n in names for _, names in groups))
+        if rest:
+            groups.append((N_("Другие"), rest))
+        for title, names in groups:
+            out.append(f"\n{tr(title)}:")
+            for name in names:
+                if name not in known or name in listed:
+                    continue
+                listed.add(name)
+                lines = textwrap.wrap(known[name], width - 18) or [""]
+                out.append(f"  {name:<14}  {lines[0]}")
+                out.extend(f"  {'':<14}  {line}" for line in lines[1:])
+        formatter = self._get_formatter()
+        formatter.start_section(argparse._("options"))
+        formatter.add_arguments([a for a in self._actions
+                                 if not isinstance(a, argparse._SubParsersAction)])
+        formatter.end_section()
+        formatter.add_text(self.epilog)
+        out.append("\n" + formatter.format_help().rstrip("\n"))
+        return "\n".join(out) + "\n"
+
+
 def build_parser():
-    ap = argparse.ArgumentParser(
-        prog="indexgap", description=tr("Контроль качества programmatic-конвейера"))
+    ap = _RootParser(
+        prog="indexgap", description=tr("Контроль качества programmatic-конвейера"),
+        epilog=tr("Без команды — состояние проекта и следующие шаги (то же, что "
+                  "`indexgap status`). Справка команды: indexgap <команда> --help."))
     from . import __version__
     ap.add_argument("--version", action="version", version=f"indexgap {__version__}")
-    sub = ap.add_subparsers(dest="cmd", required=True)
+    # Без команды — `status`: человек, набравший `indexgap`, видит, что делать.
+    sub = ap.add_subparsers(dest="cmd", metavar=tr("КОМАНДА"))
+    ap.command_help = {}
+    _add_parser = sub.add_parser
+
+    def add_parser(name, **kwargs):
+        ap.command_help[name] = kwargs.get("help") or ""
+        return _add_parser(name, **kwargs)
+
+    sub.add_parser = add_parser
 
     def common(p):
         p.add_argument("root", nargs="?", default="",
@@ -2972,7 +5108,14 @@ def build_parser():
         p.add_argument("--config", default="",
                        help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
         p.add_argument("--profile", default="",
-                       help=tr("тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`"))
+                       help=_profile_help())
+
+    p = sub.add_parser("status",
+                       help=tr("состояние проекта: какие шаги уже с данными, сводка check и "
+                               "следующие команды. Без сети; то же, что indexgap без команды"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
+    p.set_defaults(func=cmd_status)
 
     p = sub.add_parser("init",
                        help=tr("установить в проект: скиллы для агента и конфиг"))
@@ -2980,7 +5123,8 @@ def build_parser():
     p.add_argument("--site", default="", help=tr("адрес сайта, если определить не удалось"))
     p.add_argument("--content", default="", help=tr("каталог со страницами"))
     p.add_argument("--profile", default="",
-                   help=tr("тип контента: catalog, events, ugc, product"))
+                   help=tr("тип контента: catalog, events, ugc, product")
+                   + _profile_business())
     p.add_argument("--dataset", default="", help=tr("CSV с семантикой"))
     p.add_argument("--key", action="store_true",
                    help=tr("сгенерировать новый ключ IndexNow для этого проекта"))
@@ -2989,6 +5133,32 @@ def build_parser():
     p.add_argument("--force", action="store_true",
                    help=tr("перезаписать существующий indexgap.json"))
     p.set_defaults(func=cmd_init)
+
+    p = sub.add_parser("skills",
+                       help=tr("скиллы для агентов: список, установка без клона репозитория, "
+                               "ZIP для claude.ai"))
+    p.add_argument("action", choices=("list", "install", "pack"),
+                   help=tr("list — что есть; install — поставить агенту; pack — ZIP на "
+                           "каждый скилл для загрузки в claude.ai и Claude Desktop"))
+    p.add_argument("--global", dest="is_global", action="store_true",
+                   help=tr("для всех проектов: в домашний каталог агента"))
+    p.add_argument("--project", default="", metavar="DIR",
+                   help=tr("в проект DIR; по умолчанию — текущий каталог"))
+    p.add_argument("--agent", action="append", metavar="NAME",
+                   help=tr("claude-code (по умолчанию), codex, cursor, gemini или generic; "
+                           "можно через запятую или несколько раз"))
+    p.add_argument("--only", default="", metavar="NAMES",
+                   help=tr("только эти скиллы, через запятую: review или indexgap-review"))
+    p.add_argument("--dry-run", action="store_true",
+                   help=tr("показать, что и куда было бы записано, ничего не записывая"))
+    p.add_argument("--out", default="", metavar="DIR", help=tr("pack: каталог для ZIP"))
+    p.add_argument("--json", action="store_true", help=tr("list: вывести список в JSON"))
+    p.set_defaults(func=cmd_skills)
+
+    p = sub.add_parser("mcp",
+                       help=tr("MCP-сервер на stdio: команды пакета как инструменты для "
+                               "Claude Desktop, Claude Code, Cursor, VS Code"))
+    p.set_defaults(func=cmd_mcp)
 
     p = sub.add_parser("plan", help=tr("разобрать семантику и разложить заготовки под генерацию"))
     p.add_argument("dataset", help=tr("CSV с семантикой"))
@@ -3010,7 +5180,8 @@ def build_parser():
                    help=tr("путь или URL sitemap.xml для сверки"))
     p.add_argument("--indexed", action="append", metavar=tr("[источник=]файл"),
                    help=tr("выгрузка со списком страниц: панель вебмастера, Ahrefs, Semrush, Screaming Frog, GA4, цитирования Copilot из Bing AI Performance и другие. CSV, XLSX, JSON или список адресов. Можно указывать несколько раз: --indexed google=gsc.csv --indexed ahrefs=pages.xlsx. Источник определяется сам; метка нужна, когда имя файла ни о чём не говорит"))
-    p.add_argument("--gsc", help=tr("то же, что --indexed google=... (для совместимости)"))
+    # Устаревший синоним --indexed google=…: работает, но в справке не показывается.
+    p.add_argument("--gsc", help=argparse.SUPPRESS)
     p.add_argument("--out", default="indexgap-check.html",
                    help=tr("куда положить HTML-отчёт; данные для машин ложатся рядом, с расширением .json. Имя с .json — это имя данных, отчёт тогда рядом, .html"))
     p.add_argument("--dataset", help=tr("семантика (CSV или XLSX) — включает сверку фактов с данными строк"))
@@ -3024,6 +5195,9 @@ def build_parser():
     p.add_argument("--baseline", metavar="JSON",
                    help=tr("данные прошлого прогона: находки, которые в них уже были, "
                            "считаются долгом, и --strict валит сборку только на новых"))
+    p.add_argument("--forms", action="store_true",
+                   help=tr("найти формы заявки без поля «Откуда вы о нас узнали?» "
+                           "(находка no-source-field)"))
     p.set_defaults(func=cmd_check)
 
     p = sub.add_parser("diff", help=tr("две сборки до деплоя: что этот деплой сломает"))
@@ -3035,7 +5209,7 @@ def build_parser():
     p.add_argument("--config", default="",
                    help=tr("путь к indexgap.json; по умолчанию ищется рядом с новой сборкой"))
     p.add_argument("--profile", default="",
-                   help=tr("тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`"))
+                   help=_profile_help())
     p.add_argument("--out", default="indexgap-diff.html",
                    help=tr("куда положить HTML-отчёт; данные для машин ложатся рядом, с расширением .json. Имя с .json — это имя данных, отчёт тогда рядом, .html"))
     p.add_argument("--no-checks", action="store_true",
@@ -3076,8 +5250,10 @@ def build_parser():
 
     p = sub.add_parser("notify", help=tr("сообщить об изменившихся страницах через IndexNow"))
     common(p)
-    p.add_argument("--key", required=True,
-                   help=tr("ключ IndexNow: 8–128 символов латиницы и цифр, который ты придумываешь сам"))
+    p.add_argument("--key", default="",
+                   help=tr("ключ IndexNow: 8–128 символов латиницы и цифр, который ты "
+                           "придумываешь сам. Без флага — из \"indexnow\" в indexgap.json, "
+                           "потом INDEXNOW_KEY из окружения или хранилища ключей"))
     p.add_argument("--key-location", help=tr("URL файла ключа, если он не в корне"))
     p.add_argument("--out-dir", help=tr("каталог публикации"))
     p.add_argument("--key-dir", help=tr("куда положить файл ключа — это КОРЕНЬ САЙТА"))
@@ -3089,7 +5265,78 @@ def build_parser():
     p.add_argument("--manifest", help=tr("путь к манифесту; по умолчанию рядом с indexgap.json"))
     p.add_argument("--offline", action="store_true",
                    help=tr("не ходить за реестром участников, взять встроенный список"))
+    p.add_argument("--yandex-recrawl", action="store_true",
+                   help=tr("с --send ещё и поставить изменённые адреса в очередь переобхода "
+                           "Яндекс Вебмастера, в пределах суточной квоты из API. Токен — "
+                           "YANDEX_WEBMASTER_TOKEN"))
     p.set_defaults(func=cmd_notify)
+
+    p = sub.add_parser("indexnow",
+                       help=tr("IndexNow для проекта или всего портфеля: setup — ключ и файл "
+                               "ключа, push — изменившиеся адреса"))
+    p.add_argument("action", choices=("setup", "push"),
+                   help=tr("setup — ключ, файл ключа и запись в indexgap.json; push — отправить "
+                           "изменившиеся адреса"))
+    p.add_argument("--portfolio", default="", metavar="portfolio.json",
+                   help=tr("все проекты портфеля, у каждого свой ключ"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге и выше"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
+    p.add_argument("--key-dir", default="",
+                   help=tr("setup: куда положить файл ключа — КОРЕНЬ публикации; по умолчанию "
+                           "public/ или static/ рядом с indexgap.json"))
+    p.add_argument("--rotate", action="store_true",
+                   help=tr("setup: выдать новый ключ, даже если он уже есть"))
+    p.add_argument("--key", default="",
+                   help=tr("push: ключ, если его нет в indexgap.json"))
+    p.add_argument("--changed", action="store_true",
+                   help=tr("push: изменившиеся адреса — по lastmod sitemap или по git diff"))
+    p.add_argument("--urls", default="", metavar="urls.txt",
+                   help=tr("push: готовый список адресов, по одному в строке"))
+    p.add_argument("--source", choices=("sitemap", "git"), default="sitemap",
+                   help=tr("push --changed: откуда брать изменения; по умолчанию sitemap"))
+    p.add_argument("--sitemap", default="",
+                   help=tr("sitemap.xml сборки; по умолчанию \"indexnow\".sitemap из "
+                           "indexgap.json или поле sitemap проекта в портфеле"))
+    p.add_argument("--since", default="",
+                   help=tr("sitemap: дата YYYY-MM-DD (по умолчанию — последняя принятая "
+                           "отправка из журнала); git: ревизия, например HEAD~1"))
+    p.add_argument("--first", action="store_true",
+                   help=tr("первая отправка: журнала ещё нет, и уйти должен весь sitemap"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("разрешить скачать sitemap по адресу в сети"))
+    p.add_argument("--send", action="store_true",
+                   help=tr("действительно отправить; без него — пробный прогон"))
+    p.set_defaults(func=cmd_indexnow)
+
+    p = sub.add_parser("bing",
+                       help=tr("Bing Webmaster API: pull — запросы, страницы и ошибки обхода в "
+                               "CSV; submit — URL Submission API"))
+    p.add_argument("action", choices=("pull", "submit"),
+                   help=tr("pull — выгрузить данные консоли; submit — отправить адреса"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге и выше"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта, как он записан в Bing Webmaster Tools; по умолчанию "
+                           "из indexgap.json"))
+    p.add_argument("--out-dir", default=".",
+                   help=tr("pull: куда положить bing-queries.csv, bing-pages.csv и "
+                           "bing-crawl-issues.csv"))
+    p.add_argument("--urls", default="", metavar="urls.txt",
+                   help=tr("submit: список адресов, по одному в строке"))
+    p.add_argument("--changed", action="store_true",
+                   help=tr("submit: изменившиеся адреса, как у indexnow push --changed"))
+    p.add_argument("--source", choices=("sitemap", "git"), default="sitemap",
+                   help=tr("submit --changed: откуда брать изменения; по умолчанию sitemap"))
+    p.add_argument("--sitemap", default="", help=tr("submit --changed: sitemap.xml сборки"))
+    p.add_argument("--since", default="",
+                   help=tr("submit --changed: дата YYYY-MM-DD или ревизия git"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("разрешить скачать sitemap по адресу в сети"))
+    p.add_argument("--send", action="store_true",
+                   help=tr("submit: действительно отправить; без него — пробный прогон"))
+    p.set_defaults(func=cmd_bing)
 
     p = sub.add_parser("portfolio",
                        help=tr("один прогон по нескольким проектам и сводный разбор"))
@@ -3112,8 +5359,11 @@ def build_parser():
     p.add_argument("--dataset", default="", help=tr("взять вопросы из семантики"))
     p.add_argument("--keyword", default="keyword", help=tr("колонка с ключом в датасете"))
     p.add_argument("--limit", type=int, default=10, help=tr("сколько вопросов взять из семантики"))
-    p.add_argument("--provider", action="append", choices=sorted(cite.PROVIDERS),
-                   help=tr("кого спрашивать; по умолчанию всех, чей ключ найден"))
+    p.add_argument("--provider", action="append",
+                   choices=sorted(list(cite.PROVIDERS) + ["brave", "all"]),
+                   help=tr("кого спрашивать; по умолчанию всех, чей ключ найден. all — то же, "
+                           "но с одной строкой о пропущенных без ключа. brave — позиции в "
+                           "выдаче Brave Search (BRAVE_API_KEY), только по имени"))
     p.add_argument("--runs", type=int, default=3,
                    help=tr("прогонов на вопрос: ответ недетерминирован, одного мало"))
     p.add_argument("--send", action="store_true",
@@ -3124,16 +5374,26 @@ def build_parser():
     p.add_argument("--against", default="", metavar="new-cite.json",
                    help=tr("сравнить --baseline с готовым замером, ничего не отправляя"))
     p.add_argument("--import", dest="import_", action="append", metavar="answers/",
-                   help=tr("разобрать готовые ответы: каталог answers/<engine>/<id>.md, "
-                           "артефакт open-geo v1, выгрузку canonry v1 или JSON indexgap cite; "
-                           "можно повторять. Нужны --prompts prompts.csv и --brand"))
+                   help=tr("разобрать готовые ответы: каталог answers/<engine>/<id>.md "
+                           "(папки движков — chatgpt, claude, gemini, perplexity, copilot, "
+                           "alice, gigachat, deepseek, qwen, quark, reddit, comet, neon, dia, leo и другие из `indexgap "
+                           "prompts pack`), артефакт open-geo v1, выгрузку canonry v1 или JSON "
+                           "indexgap cite; можно повторять. Нужны --prompts prompts.csv и --brand"))
     p.add_argument("--facts", action="store_true",
                    help=tr("сверить цены и проценты из ответов с сайтом: --root со сборкой, "
                            "--dataset или --fetch с --site"))
     p.add_argument("--root", default="", help=tr("каталог сборки сайта для --facts"))
     p.add_argument("--targets", default="", metavar="targets.csv",
                    help=tr("записать страницы, которые цитируют ответы, без своего сайта "
-                           "и сайтов конкурентов"))
+                           "и сайтов конкурентов; с --provider brave — сторонние страницы "
+                           "из топ-20 Brave (source=brave)"))
+    p.add_argument("--brave-site", default="", metavar="example.com",
+                   help=tr("сколько страниц сайта видно в Brave по запросу site: (до 10 "
+                           "запросов, нужны BRAVE_API_KEY и --send)"))
+    p.add_argument("--common-crawl", nargs="?", const="", default=None, metavar="example.com",
+                   help=tr("есть ли домен в последнем индексе Common Crawl: два-три бесплатных "
+                           "запроса к index.commoncrawl.org, без ключа; домен — из значения, "
+                           "--domain или indexgap.json"))
     p.add_argument("--fetch", action="store_true",
                    help=tr("скачать процитированные страницы: для --targets, --facts и "
                            "находки cited-not-named. Без флага сеть не трогается"))
@@ -3156,18 +5416,294 @@ def build_parser():
                    help=tr("ненулевой код возврата при критичных находках — для CI"))
     p.set_defaults(func=cmd_prompts)
 
+    p = sub.add_parser("analytics",
+                       help=tr("настройки аналитики для переходов из ИИ: GA4, Яндекс Метрика, "
+                               "поле формы. Без сети"))
+    p.add_argument("--ga4", action="store_true",
+                   help=tr("регулярное выражение для своей группы каналов «AI» в GA4"))
+    p.add_argument("--metrika", action="store_true",
+                   help=tr("условие сегмента Яндекс Метрики по реферу"))
+    p.add_argument("--form", action="store_true",
+                   help=tr("HTML поля «Откуда вы о нас узнали?»"))
+    p.add_argument("--form-lang", choices=sorted(analytics.FORM_TEXT), default="",
+                   help=tr("язык поля формы; по умолчанию — язык вывода"))
+    p.add_argument("--out", default="",
+                   help=tr("записать ещё и в файл: .json — данные, иначе текст Markdown"))
+    p.set_defaults(func=cmd_analytics)
+
+    p = sub.add_parser("listings",
+                       help=tr("чек-лист каталогов и площадок для продукта; с --fetch — "
+                               "есть ли вы на их страницах"))
+    p.add_argument("--brand", default="",
+                   help=tr("brand.json (brand, domain, listings) или название бренда; по "
+                           "умолчанию \"brand\" из indexgap.json или brand.json рядом с ним"))
+    p.add_argument("--only", default="",
+                   help=tr("группы через запятую: {a0}",
+                           a0=", ".join(g for g, _ in listings.GROUPS)))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("скачать страницы из listings в brand.json и поискать на них "
+                           "бренд и домен. Без флага сеть не трогается"))
+    p.add_argument("--out", default="", metavar="listings.csv",
+                   help=tr("записать чек-лист в CSV"))
+    p.set_defaults(func=cmd_listings)
+
+    p = sub.add_parser("domain-check",
+                       help=tr("домен перед покупкой: история в Wayback Machine, тема, следы "
+                               "спама, ссылки из выгрузки и вердикт. Сеть — только с --fetch"))
+    p.add_argument("domains", nargs="+", metavar="DOMAIN", help=tr("домены для проверки"))
+    p.add_argument("--project", required=True,
+                   help=tr("тема проекта: indexgap.json, brand.json или каталог сборки"))
+    p.add_argument("--topic", default="", help=tr("добавить слова темы проекта"))
+    p.add_argument("--links", action="append", metavar="[DOMAIN=]links.csv",
+                   help=tr("выгрузка ссылок: поля API Ahrefs (referring-domains, anchors) или "
+                           "CSV domain,anchor,first_seen"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("запросить CDX API и снимки архива. Без флага сеть не трогается"))
+    p.add_argument("--offline", default="", metavar="cdx.json",
+                   help=tr("сохранённый ответ CDX (output=json) или каталог с <домен>.json"))
+    p.add_argument("--snapshots", default="", metavar="DIR",
+                   help=tr("каталог сохранённых снимков <timestamp>.html для --offline"))
+    p.add_argument("--save", default="", metavar="DIR",
+                   help=tr("с --fetch: сохранить ответ CDX и снимки для --offline"))
+    p.add_argument("--samples", type=int, default=0,
+                   help=tr("сколько снимков читать, от 5 до 10 (по умолчанию 8)"))
+    p.add_argument("--from", dest="since", default="", metavar="YYYY",
+                   help=tr("с какой даты смотреть архив (from в CDX)"))
+    p.add_argument("--to", dest="until", default="", metavar="YYYY",
+                   help=tr("по какую дату смотреть архив (to в CDX)"))
+    p.add_argument("--delay", type=float, default=0.0,
+                   help=tr("пауза между запросами в секундах (по умолчанию 2)"))
+    p.add_argument("--json", action="store_true",
+                   help=tr("напечатать результат в JSON — для скриптов и агентов"))
+    p.set_defaults(func=cmd_domain_check)
+    p = sub.add_parser("ctr-gap",
+                       help=tr("где CTR ниже кривой самого сайта на той же позиции: выгрузка "
+                               "Search Console или Ahrefs → находки и ctr_targets.csv. Без сети"))
+    p.add_argument("exports", nargs="+", metavar="gsc.csv",
+                   help=tr("выгрузка показов: экспорт Search Console (zip, xlsx или "
+                           "Queries.csv/Pages.csv, на любом языке панели), CSV "
+                           "date,page,query,clicks,impressions,ctr,position или JSON/CSV "
+                           "Ahrefs gsc-pages, gsc-keywords, gsc-ctr-by-position"))
+    p.add_argument("--dir", default="",
+                   help=tr("каталог сборки: оттуда берутся текущие title и description; "
+                           "по умолчанию из indexgap.json"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
+    p.add_argument("--serp", action="append", metavar="serp.csv",
+                   help=tr("выгрузка выдачи с признаком AI Overview: столбец serp_features "
+                           "(значение ai_overview, как у Ahrefs) или ai_overview да/нет и "
+                           "столбец запроса; либо JSON SERP API DataForSEO (Google Organic, "
+                           "items с type organic и ai_overview)"))
+    p.add_argument("--min-impressions", type=int, default=ctr_gap.MIN_IMPRESSIONS,
+                   help=tr("порог показов для находки ctr-below-curve (по умолчанию {a0})",
+                           a0=ctr_gap.MIN_IMPRESSIONS))
+    p.add_argument("--min-rows", type=int, default=ctr_gap.MIN_ROWS,
+                   help=tr("сколько строк нужно корзине позиций, чтобы её медиана считалась "
+                           "(по умолчанию {a0})", a0=ctr_gap.MIN_ROWS))
+    p.add_argument("--compare", default="", metavar="YYYY-MM-DD",
+                   help=tr("сравнить окно до даты и окно с неё; окна равные и полные, "
+                           "иначе команда откажется считать"))
+    p.add_argument("--window", type=int, default=ctr_gap.WINDOW,
+                   help=tr("длина каждого окна --compare в днях (по умолчанию {a0})",
+                           a0=ctr_gap.WINDOW))
+    p.add_argument("--targets", default="ctr_targets.csv",
+                   help=tr("куда записать цели для правки сниппетов; пустая строка — не писать"))
+    p.add_argument("--out", default="", metavar="ctr-gap.json",
+                   help=tr("записать ещё и данные в JSON"))
+    p.set_defaults(func=cmd_ctr_gap)
+    p = sub.add_parser("entity",
+                       help=tr("профили бренда вне сайта (Crunchbase, Wikidata, отзывы, карты) "
+                               "и сверка фактов с brand.json"))
+    p.add_argument("--brand", default="",
+                   help=tr("brand.json (brand, domain, facts, profiles) или название бренда; "
+                           "по умолчанию \"brand\" из indexgap.json или brand.json рядом с ним"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
+    p.add_argument("--common-crawl", nargs="?", const="", default=None, metavar="example.com",
+                   help=tr("есть ли домен в последнем индексе Common Crawl: два-три бесплатных "
+                           "запроса к index.commoncrawl.org, без ключа; домен — из значения "
+                           "или domain в brand.json. То же, что cite --common-crawl"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("скачать профили из brand.json (Wikidata — через API по QID) и "
+                           "сверить факты. Без флага сеть не трогается"))
+    p.add_argument("--out", default="", metavar="entity.json",
+                   help=tr("записать чек-лист и находки в JSON"))
+    p.add_argument("--strict", action="store_true",
+                   help=tr("код возврата 1, если факты в профилях расходятся с brand.json — "
+                           "для CI"))
+    p.set_defaults(func=cmd_entity)
+
+    p = sub.add_parser("maps",
+                       help=tr("карты (Google Maps, Яндекс Карты, 2ГИС, Naver…): какие карточки "
+                               "нужны рынкам проекта, есть ли они в brand.json, сверка NAP и "
+                               "выгрузка Business Profile Performance API"))
+    p.add_argument("--countries", default="", metavar="RU,KZ",
+                   help=tr("коды стран через запятую; по умолчанию — \"markets\" из indexgap.json"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
+    p.add_argument("--brand", default="",
+                   help=tr("brand.json: profiles — адреса карточек, website_links — ссылки на "
+                           "сайт из карточек, facts — название, адрес, телефон; по умолчанию "
+                           "\"brand\" из indexgap.json или brand.json рядом с ним"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("скачать карточки из brand.json и сверить название, индекс и "
+                           "телефон. Без флага сеть не трогается"))
+    p.add_argument("--perf", action="append", metavar="gbp.json",
+                   help=tr("JSON-ответ Business Profile Performance API "
+                           "(fetchMultiDailyMetricsTimeSeries); можно несколько"))
+    p.add_argument("--json", action="store_true", help=tr("вывести результат в JSON"))
+    p.add_argument("--out", default="", metavar="maps.json",
+                   help=tr("записать результат и находки в JSON"))
+    p.add_argument("--strict", action="store_true",
+                   help=tr("код возврата 1, если есть находки — для CI"))
+    p.set_defaults(func=cmd_maps)
+
     p = sub.add_parser("profiles", help=tr("какие бывают типы контента и чем отличаются"))
     p.set_defaults(func=cmd_profiles)
 
+    p = sub.add_parser("crawlers",
+                       help=tr("визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или "
+                               "access-лога: по индексам за 30 дней и страницы, которых ИИ-боты "
+                               "не получали"))
+    p.add_argument("--import", dest="fmt", required=True, choices=list(crawl_import.FORMATS),
+                   help=tr("формат выгрузки: cloudflare — Logpush http_requests (JSON-строки); "
+                           "ahrefs-bot — ответ Ahrefs API v3 bot-analytics/"
+                           "crawled-pages-by-crawler (JSON или CSV); raw — access-лог "
+                           "(combined или JSON-строки) или общий CSV date,bot,url,status"))
+    p.add_argument("files", nargs="+", metavar=tr("файл"),
+                   help=tr("файлы выгрузки, можно .gz"))
+    p.add_argument("--root", default="",
+                   help=tr("каталог сборки: страницы сайта для ai-never-crawled (нужен --site)"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта целиком: для путей без хоста и для --root"))
+    p.add_argument("--sitemap", action="append",
+                   help=tr("sitemap.xml (путь или URL) — список страниц для ai-never-crawled"))
+    p.add_argument("--days", type=int, default=crawl_import.DEFAULT_DAYS,
+                   help=tr("окно отчёта в днях до последнего дня в выгрузке, по умолчанию "
+                           "{a0}", a0=crawl_import.DEFAULT_DAYS))
+    p.add_argument("--out", default="", metavar="crawls.csv",
+                   help=tr("записать общие строки (date, bot, url, status, index, visits) в CSV"))
+    p.add_argument("--json", default="", metavar="crawlers.json",
+                   help=tr("записать отчёт в JSON"))
+    p.set_defaults(func=cmd_crawlers)
+
+    p = sub.add_parser("markets",
+                       help=tr("карта рынков: какие поисковики и консоли нужны странам проекта"))
+    p.add_argument("--countries", default="", metavar="RU,KZ",
+                   help=tr("коды стран через запятую; по умолчанию — \"markets\" из indexgap.json"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
+    p.add_argument("--json", action="store_true", help=tr("вывести карту в JSON"))
+    p.set_defaults(func=cmd_markets)
+    p = sub.add_parser("engines",
+                       help=tr("покрытие индексов: какие индексы проекта зелёные, жёлтые и "
+                               "красные и что сделать сегодня"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
+    p.add_argument("--portfolio", default="", metavar="portfolio.json",
+                   help=tr("JSON портфеля: таблица по каждому проекту"))
+    p.add_argument("--countries", default="", metavar="RU,KZ",
+                   help=tr("коды стран через запятую; по умолчанию — \"markets\" из indexgap.json"))
+    p.add_argument("--site", default="", help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
+    p.add_argument("--robots", default="", help=tr("robots.txt сайта; по умолчанию ищется у страниц"))
+    p.add_argument("--indexed", action="append", metavar=tr("движок=файл.csv"),
+                   help=tr("выгрузка консоли, как у doctor; несколько раз для разных консолей"))
+    p.add_argument("--doctor", action="append", metavar="indexgap-doctor.json",
+                   help=tr("JSON doctor: подключённые консоли, ИИ-боты по логам, --probe-bots "
+                           "и bot-blocked-cdn"))
+    p.add_argument("--logs", action="append", metavar="access.log",
+                   help=tr("access-лог сервера, как у doctor --logs"))
+    p.add_argument("--visits", action="append", metavar="crawler-visits.json",
+                   help=tr("JSON визитов краулеров: строки {date, bot, index, url, status}, "
+                           "например из indexgap crawlers --import"))
+    p.add_argument("--cite", action="append", metavar="indexgap-cite.json",
+                   help=tr("замер indexgap cite: какие интерфейсы замерены"))
+    p.add_argument("--json", action="store_true", help=tr("вывести покрытие в JSON"))
+    p.add_argument("--strict", action="store_true",
+                   help=tr("ненулевой код возврата, если есть красные индексы — для CI"))
+    p.add_argument("--map", action="store_true",
+                   help=tr("напечатать карту рынков — то же, что indexgap markets"))
+    p.set_defaults(func=cmd_engines, root=None)
+    p = sub.add_parser("integrations",
+                       help=tr("внешние сервисы и ключи: что подключено и где взять "
+                               "недостающее. С --send — проверка живым запросом"))
+    p.add_argument("action", nargs="?", default="list",
+                   choices=("list", "setup", "set", "unset", "where"),
+                   help=tr("list — список (по умолчанию); setup — ввести ключи по шагам; "
+                           "set NAME — сохранить ключ из stdin; unset NAME — убрать; "
+                           "where — откуда берётся каждый ключ"))
+    p.add_argument("name", nargs="?", default="",
+                   help=tr("для set и unset: переменная (OPENAI_API_KEY) или интеграция (openai)"))
+    p.add_argument("--send", action="store_true",
+                   help=tr("проверить каждый заданный ключ одним бесплатным запросом; "
+                           "где бесплатного нет — пропустить. Ходит в сеть. С set и "
+                           "setup — проверить сохранённый ключ"))
+    p.add_argument("--group", choices=("ai", "index", "cdn", "markets", "other"),
+                   help=tr("для setup: только одна группа — ai (ответы ИИ), index "
+                           "(индексация), cdn (логи и CDN), markets (рынки)"))
+    # Устарел и ничего не делает (без --send ключ и так не проверяется):
+    # принимается ради старых скриптов, в справке не показывается.
+    p.add_argument("--no-check", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--force", action="store_true",
+                   help=tr("писать хранилище ключей, даже если его путь внутри рабочей "
+                           "копии git"))
+    p.add_argument("--connectors", action="store_true",
+                   help=tr("только таблица коннекторов (MCP): какой сервис для какого шага "
+                           "IndexGap и в каком формате. Без сети"))
+    p.add_argument("--json", action="store_true",
+                   help=tr("напечатать результат в JSON — для скриптов и агентов"))
+    p.set_defaults(func=cmd_integrations)
+
+    p = sub.add_parser("timeline",
+                       help=tr("история публикаций и правок рядом с показами и кликами: "
+                               "какой контент сработал. Без сети"))
+    p.add_argument("root", nargs="?", default="",
+                   help=tr("каталог с контентом (лучше — в git); по умолчанию из indexgap.json"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
+    p.add_argument("--perf", action="append", metavar="[google[@START..END]=]pages.csv",
+                   help=tr("выгрузка «Эффективность → Страницы» (Search Console, Bing, "
+                           "Вебмастер): с колонкой даты или одна на период — период в имени "
+                           "файла или в метке google@2026-01-01..2026-01-28=pages.csv. "
+                           "Можно повторять"))
+    p.add_argument("--sitemap", action="append",
+                   help=tr("sitemap.xml на диске: его lastmod — дата правки, если нет git"))
+    p.add_argument("--cite", dest="cite_runs", action="append", metavar="cite.json",
+                   help=tr("замер indexgap cite: цитирования страниц в ИИ-ответах. "
+                           "Можно повторять"))
+    p.add_argument("--history", default="",
+                   help=tr("папка истории doctor: была ли страница в индексе в каждом прогоне"))
+    p.add_argument("--window", type=int, default=28,
+                   help=tr("окно сравнения до и после правки, дней (по умолчанию 28)"))
+    p.add_argument("--min-lines", type=int, default=10,
+                   help=tr("правка от стольких строк (добавлено + удалено) считается "
+                           "существенной (по умолчанию 10)"))
+    p.add_argument("--never-days", type=int, default=90,
+                   help=tr("через сколько дней данных без единого показа страница попадает "
+                           "в список «без показов» (по умолчанию 90)"))
+    p.add_argument("--top", type=int, default=10,
+                   help=tr("сколько строк каждого списка печатать"))
+    p.add_argument("--out", action="append", metavar="timeline.json|timeline.csv",
+                   help=tr("записать результат: .json — всё, .csv — строка на страницу. "
+                           "Можно повторять"))
+    p.set_defaults(func=cmd_timeline)
+
     p = sub.add_parser("doctor", help=tr("воронка: сгенерировано → sitemap → индексы поисковиков"))
     common(p)
-    p.add_argument("--sitemap", action="append", help=tr("путь или URL sitemap.xml"))
+    p.add_argument("--sitemap", action="append",
+                   help=tr("путь или URL sitemap.xml; по умолчанию sitemap.xml в каталоге "
+                           "страниц, если он там есть"))
     p.add_argument("--live", action="store_true",
                    help=tr("проверить вживую адреса, которые поисковик знает, а на "
                            "сайте их нет: стоит ли редирект, закрыт ли хост. Ходит в сеть"))
     p.add_argument("--indexed", action="append", metavar=tr("[движок=]файл.csv"),
                    help=tr("выгрузка индексации или цитирований Copilot из Bing AI Performance; несколько раз для разных источников"))
-    p.add_argument("--gsc", help=tr("то же, что --indexed google=... (для совместимости)"))
+    # Устаревший синоним --indexed google=…: работает, но в справке не показывается.
+    p.add_argument("--gsc", help=argparse.SUPPRESS)
     p.add_argument("--logs", action="append", metavar=tr("access.log"),
                    help=tr("access-лог сервера (combined или JSON-строки, можно .gz): какие страницы забирали боты ИИ-поиска; несколько раз для нескольких файлов"))
     p.add_argument("--baseline", default="", metavar="old-doctor.json",
@@ -3175,13 +5711,26 @@ def build_parser():
     p.add_argument("--history", default="", metavar="reports/",
                    help=tr("папка истории: прогон сохраняется туда, сравнивается с прошлым из неё, а рядом рисуется trend.html"))
     p.add_argument("--probe-bots", action="store_true",
-                   help=tr("открыть главную как браузер и как боты ИИ (OAI-SearchBot, "
-                           "ChatGPT-User, PerplexityBot, ClaudeBot, Claude-User, bingbot) и "
-                           "сравнить ответы: не отказывает ли CDN ботам. Ходит в сеть"))
+                   help=tr("открыть главную как браузер и как каждый бот с документированным "
+                           "User-Agent (indexgap/data/bots.json: OpenAI, Anthropic, Perplexity, "
+                           "Mistral, Meta, Googlebot, bingbot, Baiduspider) и сравнить ответы: "
+                           "отказ только боту — находка bot-blocked-cdn. Ходит в сеть"))
+    p.add_argument("--probe-robots", action="store_true",
+                   help=tr("прочитать robots.txt сайта по сети и сравнить с robots.txt "
+                           "сборки: что дописал CDN (управляемый robots.txt Cloudflare, "
+                           "строки Content-Signal). Ходит в сеть"))
     p.add_argument("--verify-bots", action="store_true",
                    help=tr("проверить адреса ботов из --logs по опубликованным диапазонам и DNS и исключить поддельных. Ходит в сеть"))
     p.add_argument("--cite", action="append", metavar="indexgap-cite.json",
                    help=tr("результат `indexgap cite --send`: процитированные страницы идут в воронку и в разбивку по разделам"))
+    p.add_argument("--market", action="append", metavar="CN",
+                   help=tr("рынок: CN — проверки готовности к Китаю и Baidu (недоступные из "
+                           "Китая ресурсы, hreflang, Baiduspider в robots.txt, подтверждение "
+                           "в Baidu, хостинг по заголовкам --probe-bots). Можно взять из "
+                           "\"markets\" в indexgap.json"))
+    p.add_argument("--send", action="store_true",
+                   help=tr("с --market CN: отправить китайские страницы в Baidu link push "
+                           "(ключ в BAIDU_PUSH_TOKEN); без флага — пробный прогон"))
     p.add_argument("--out", default="indexgap-doctor.html",
                    help=tr("куда положить HTML-отчёт; данные для машин ложатся рядом, с расширением .json. Имя с .json — это имя данных, отчёт тогда рядом, .html"))
     p.set_defaults(func=cmd_doctor)
@@ -3231,9 +5780,23 @@ def main(argv=None):
     lang_help = tr("язык вывода: en или ru. По умолчанию — из INDEXGAP_LANG "
                    "или системной локали, иначе английский")
     parser.add_argument("--lang", choices=i18n.LANGS, help=lang_help)
-    for subparser in getattr(parser, "_subparsers_map", {}).values():
-        subparser.add_argument("--lang", choices=i18n.LANGS, help=lang_help)
+    # `--env-file` — так же до и после команды: файл ключей проекта (.env),
+    # подключённый явно. Сам по себе .env не читается никогда.
+    env_help = tr("подключить файл ключей проекта (.env): ключи из него берутся, если в "
+                  "окружении их нет. Без флага — только \"env_file\" из indexgap.json")
+    parser.add_argument("--env-file", default=argparse.SUPPRESS, metavar=".env",
+                        help=env_help)
+    # После команды флаги тоже принимаются, но в её справке не повторяются:
+    # они общие и описаны один раз, в `indexgap --help`.
+    for name, subparser in getattr(parser, "_subparsers_map", {}).items():
+        subparser.add_argument("--lang", choices=i18n.LANGS, help=argparse.SUPPRESS)
+        if name in KEY_COMMANDS:
+            subparser.add_argument("--env-file", default=argparse.SUPPRESS, metavar=".env",
+                                   help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if getattr(args, "cmd", None) is None:
+        # `indexgap` без команды — состояние проекта, а не ошибка argparse.
+        args.func = cmd_status
     if getattr(args, "lang", None):
         # Разобранный флаг — последнее слово: сокращение, которое preset не
         # узнал, иначе молча не действовало.
@@ -3241,9 +5804,11 @@ def main(argv=None):
     out = sys.stdout
     sys.stdout = _PipeGuard(out)
     try:
+        _activate_env_file(args)
         return args.func(args)
     except SourceError as exc:
-        print(f"\n{exc}", file=sys.stderr)
+        # Текст ошибки мог унести ключ (ответ сервера, адрес с токеном).
+        print(f"\n{keystore.mask(exc)}", file=sys.stderr)
         return 2
     except BrokenPipeError:
         # `indexgap check … | head` — обычная идиома. Отчёт на диск уже записан,

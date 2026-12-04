@@ -21,15 +21,10 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import write
 from indexgap import aeo, checks, cli, core, crawlers, doctor, langid, signals
 
 SITE = "https://www.example.com"
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 class TestQuestionsInEveryLanguage(unittest.TestCase):

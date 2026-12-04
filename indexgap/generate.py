@@ -34,7 +34,7 @@ import re
 import unicodedata
 from collections import Counter, defaultdict
 
-from .core import read_text, SourceError
+from .core import read_text, SourceError, lazy_re
 from .i18n import N_, tr
 
 CONFIG = {
@@ -48,6 +48,13 @@ _TRANSLIT = {
     "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "h", "ц": "ts",
     "ч": "ch", "ш": "sh", "щ": "sch", "ъ": "", "ы": "y", "ь": "", "э": "e",
     "ю": "yu", "я": "ya",
+    # Остальная кириллица. Без неё «київ» давал `ki-v`, «ђак» — `ak`, «қала» —
+    # `ala`: буквы, которых нет в русском, просто выпадали из slug. Таблица
+    # одна на все языки: «и» остаётся `i`, как в русском.
+    "і": "i", "ї": "yi", "є": "ye", "ґ": "g", "ў": "u", "ђ": "dj", "ћ": "c", "ј": "j",
+    "љ": "lj", "њ": "nj", "џ": "dz", "ѓ": "gj", "ќ": "kj", "ѕ": "dz", "ә": "a",
+    "ғ": "gh", "қ": "q", "ң": "ng", "ө": "o", "ұ": "u", "ү": "u", "һ": "h", "ҳ": "h",
+    "ҷ": "j", "ӣ": "i", "ӯ": "u", "ҙ": "z", "ҫ": "s", "ӑ": "a", "ӗ": "e", "ӳ": "u",
     # Латиница, которую NFKD не раскладывает: «łódź» давал `odz`, «tromsø» — `troms`.
     "ł": "l", "ø": "o", "æ": "ae", "œ": "oe", "ß": "ss", "đ": "d", "ð": "d", "þ": "th", "ı": "i",
 }
@@ -389,7 +396,7 @@ _HOW = r"how|why|what|как|зачем|почему|что|guide|tutorial|ин�
 
 
 def _words(words: str):
-    return re.compile(r"(?<![\w])(?:" + words + r")(?![\w])", re.I | re.UNICODE)
+    return lazy_re(r"(?<![\w])(?:" + words + r")(?![\w])", re.I | re.UNICODE)
 
 
 _BUY_RE, _BUY_WEAK_RE, _CHOICE_RE, _LEARN_RE, _HOW_RE = (

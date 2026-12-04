@@ -14,29 +14,22 @@
   день записи самого файла. Бывшая заметка doctor стала находкой и в `check`.
 """
 
-import io
 import json
 import os
 import shutil
-import sys
 import tempfile
 import time
 import unittest
 from datetime import date
-from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import run
+from helpers import write
 from indexgap import aeo, checks, cli, content, crawlers, doctor, repair, report
 from indexgap.core import load_page
 
 SITE = "https://lumenly.example"
 NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 def html(title, body, head=""):
@@ -56,15 +49,6 @@ def urlset(locs, stamps):
     rows = "".join(f"<url><loc>{u}</loc>" + (f"<lastmod>{s}</lastmod>" if s else "")
                    + "</url>" for u, s in zip(locs, stamps))
     return f"<urlset {NS}>{rows}</urlset>"
-
-
-def run(*argv):
-    with mock.patch.object(sys, "stdout", io.StringIO()) as printed:
-        try:
-            code = cli.main(list(argv))
-        except SystemExit as exc:
-            code = exc.code
-    return code, printed.getvalue()
 
 
 class Base(unittest.TestCase):
@@ -105,12 +89,12 @@ class TestBotList(unittest.TestCase):
 
 
 class TestCrawlerBlockedText(Base):
-    def found(self, agent):
+    def found(self, agent, code="ai-crawler-blocked"):
         robots = self.path("robots.txt")
         write(robots, f"User-agent: *\nAllow: /\n\nUser-agent: {agent}\nDisallow: /\n\n"
                       f"Sitemap: {SITE}/sitemap.xml\n")
         issues = aeo.check_robots(aeo.read_robots(robots))
-        return [i for i in issues if i[2] == "ai-crawler-blocked"]
+        return [i for i in issues if i[2] == code]
 
     def test_google_extended_is_gemini_grounding_too(self):
         (level, _, _, message), = self.found("Google-Extended")
@@ -124,7 +108,9 @@ class TestCrawlerBlockedText(Base):
         self.assertEqual(self.found("Applebot-Extended")[0][0], "info")
 
     def test_yandex_additional_is_alice(self):
-        (level, _, _, message), = self.found("YandexAdditional")
+        # С 1.33 — своя находка `yandex-additional-blocked`, без общей.
+        self.assertEqual(self.found("YandexAdditional"), [])
+        (level, _, _, message), = self.found("YandexAdditional", "yandex-additional-blocked")
         self.assertEqual(level, "warning")
         self.assertIn("Алиса AI", message)
         self.assertIn("на поиск Яндекса не влияет", message)

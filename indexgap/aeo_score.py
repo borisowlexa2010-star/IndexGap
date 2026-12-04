@@ -24,7 +24,7 @@ import os
 import re
 from collections import Counter
 
-from .core import SourceError
+from .core import SENTENCE_STOPS, WIDE_STOPS, SourceError
 from .i18n import tr
 from . import prompts as P
 
@@ -34,7 +34,9 @@ URL_RE = re.compile(r"https?://[^\s)\]>\"'<`]+")
 # Подпись источника в тексте: «(gatehouse.example)», «[docs.keystone.example/start]».
 LABEL_RE = re.compile(r"[(\[]\s*((?:www\.)?[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,})"
                       r"(?:/[^\s)\]]*)?\s*[)\]]", re.I)
-SENTENCE_END = re.compile(r"(?<=[.!?])\s+|(?<=[。！？])|\n")
+# Конец предложения в любой письменности (`core.SENTENCE_STOPS`): ответ на
+# хинди кончается «।», на урду — «۔», на амхарском — «።».
+SENTENCE_END = re.compile(f"(?<=[{re.escape(SENTENCE_STOPS)}])\\s+|(?<=[{WIDE_STOPS}])|\\n")
 # Сдвиг доли считается заметным при p ≤ этого — как и у замера через API.
 NOTABLE_P = 0.1
 MIN_UNTRACKED = 2
@@ -250,8 +252,9 @@ def _small(rows: list, me: str) -> dict:
     return {k: full[k] for k in ("answers", "filled", "mention", "own_citation", "recommended")}
 
 
-def summarize(rows: list, me: str) -> dict:
+def summarize(rows: list, me: str, brand: dict = None) -> dict:
     """Сводка по каждому способу сбора отдельно: API и приложение не складываются."""
+    from . import aeo_hosts
     out = {}
     discovery = [r for r in rows if not r.get("branded")]
     for via in sorted({r["collected_via"] for r in discovery}):
@@ -268,6 +271,8 @@ def summarize(rows: list, me: str) -> dict:
         block["cells"] = [dict(engine=e, words=w, type=t, **_small(v, me))
                           for (e, w, t), v in sorted(cells.items())]
         block["gap"] = gap(mine, me)
+        # Где берут источники — только по собранным ответам на вопросы без бренда.
+        block["host_types"] = aeo_hosts.breakdown([r.get("cited_hosts") for r in mine], brand)
         out[via] = block
     return out
 
@@ -385,7 +390,7 @@ def score(raw: list, prompts: dict, brand: dict, kept: dict = None,
                     "count": len(prompts.get("rows") or ())},
         "collected_via": sorted({r["collected_via"] for r in rows}),
         "answers": rows,
-        "summary": summarize(rows, m.me),
+        "summary": summarize(rows, m.me, brand),
         "findings": issue_dicts(findings(rows, m, fetched)),
         "unmatched": [f"{a.get('engine')}/{a.get('id') or a.get('prompt', '')[:60]}"
                       for a in unmatched],
@@ -406,7 +411,10 @@ def kept_lists(path: str) -> dict:
                              "могут быть заполненные руками списки.", a0=path))
     if not isinstance(data, dict) or data.get("schema") != SCHEMA:
         return {}
-    return {_key(a): a for a in data.get("answers") or () if isinstance(a, dict)}
+    from .aeo_import import default_via
+    fallback = default_via(data)
+    return {_key(dict(a, collected_via=a.get("collected_via") or fallback)): a
+            for a in data.get("answers") or () if isinstance(a, dict)}
 
 
 # ── сравнение с прошлым разбором ─────────────────────────────────────────────
@@ -519,6 +527,10 @@ def report_lines(result: dict) -> list:
             if block["loss_missing"]:
                 lines.append(tr("Без метки loss: {a0} ответов, где вас не рекомендуют",
                                 a0=block["loss_missing"]))
+        from . import aeo_hosts
+        for via in vias:
+            if summary[via].get("host_types") is not None:
+                lines += [""] + aeo_hosts.lines(summary[via]["host_types"], via)
     return lines
 
 

@@ -23,22 +23,34 @@ from __future__ import annotations
 import json
 import os
 import re
-import urllib.error
-import urllib.request
 from datetime import date
 from urllib.parse import urlparse
-from xml.sax.saxutils import escape
 
-from .core import USER_AGENT, SourceError, url_key
+from . import refdata
+from .core import USER_AGENT, SourceError, no_redirect_opener, url_key, write_file
 from .i18n import tr
+
+
+def escape(data: str) -> str:
+    """
+    То же, что `xml.sax.saxutils.escape`: &, < и > для текста XML.
+
+    Свой — потому что `xml.sax.saxutils` при импорте тянет urllib.request
+    (а с ним http.client, ssl и email), и офлайновый `check` платил за сеть.
+    """
+    return data.replace("&", "&amp;").replace(">", "&gt;").replace("<", "&lt;")
 
 MAX_URLS_PER_FILE = 45000          # запас к лимиту 50 000
 MAX_BYTES_PER_FILE = 50_000_000    # запас к лимиту 50 МБ (52 428 800 байт)
 MAX_LOC_LENGTH = 2048              # адрес длиннее протокол не принимает
-INDEXNOW_BATCH = 10000             # лимит протокола
-INDEXNOW_ENDPOINT = "https://api.indexnow.org/indexnow"
+# Эндпоинт и лимит батча — из `indexgap/data/indexnow.json` (FAQ indexnow.org):
+# протокол принимает до 10 000 адресов в одном запросе, больше — не бывает.
+INDEXNOW_BATCH = min(int(refdata.load("indexnow.json")["batch_limit"]), 10000)
+INDEXNOW_ENDPOINT = refdata.load("indexnow.json")["endpoint"]
 
 KEY_RE = re.compile(r"^[A-Za-z0-9-]{8,128}$")
+# Переменная, из которой `notify` берёт ключ без --key (через `keys.get`).
+KEY_ENV = "INDEXNOW_KEY"
 
 
 def check_key(key: str) -> str:
@@ -396,8 +408,7 @@ def build_sitemap(pages: list, out_dir: str, base_url: str,
     def write_urlset(path, chunk):
         lines = list(head) + [row for _entry, row in chunk]
         lines.append("</urlset>")
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(lines) + "\n")
+        write_file(path, "\n".join(lines) + "\n")
         written.append(path)
 
     # Старые шарды от прошлой, более крупной сборки нужно убрать: иначе
@@ -451,8 +462,7 @@ def build_sitemap(pages: list, out_dir: str, base_url: str,
                 f"  <sitemap><loc>{escape(loc)}</loc><lastmod>{newest}</lastmod></sitemap>")
         index_lines.append("</sitemapindex>")
         path = os.path.join(out_dir, "sitemap.xml")
-        with open(path, "w", encoding="utf-8") as fh:
-            fh.write("\n".join(index_lines) + "\n")
+        write_file(path, "\n".join(index_lines) + "\n")
         written.append(path)
 
     removed = []
@@ -532,8 +542,9 @@ def write_key_file(out_dir: str, key: str) -> str:
     key = check_key(key)
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, f"{key}.txt")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(key)
+    # Файл публичный по протоколу: права по umask, внутри только сам ключ.
+    # Запись не идёт сквозь ссылку, подложенную под именем файла ключа.
+    write_file(path, key)
     return path
 
 
@@ -545,11 +556,7 @@ def _open(req, timeout: int = 30):
     бы 200 от какой-нибудь страницы — и адреса отметились бы отправленными,
     хотя не отправлено ничего.
     """
-    class _Stay(urllib.request.HTTPRedirectHandler):
-        def redirect_request(self, *args, **kwargs):
-            return None
-
-    return urllib.request.build_opener(_Stay).open(req, timeout=timeout)
+    return no_redirect_opener().open(req, timeout=timeout)
 
 
 def submit_indexnow(urls: list, base_url: str, key: str,
@@ -563,6 +570,8 @@ def submit_indexnow(urls: list, base_url: str, key: str,
     на середине обнулял всю очередь, включая подтверждённые батчи, — и они
     уезжали повторно на следующем запуске.
     """
+    import urllib.error
+    import urllib.request
     key = check_key(key)
     host = urlparse(base_url).netloc
     key_location = key_location or f"{base_url.rstrip('/')}/{key}.txt"

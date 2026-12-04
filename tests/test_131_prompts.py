@@ -1,18 +1,17 @@
 # -*- coding: utf-8 -*-
 """1.31: набор вопросов (`indexgap prompts lint|pack`) и brand.json."""
 
-import io
 import os
 import sys
 import tempfile
 import unittest
-from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
+from helpers import run_both as run
 
-from indexgap import cli, prompts
+from indexgap import prompts
 from indexgap.core import SourceError
 
 FIX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fixture", "131")
@@ -25,13 +24,6 @@ def write(text, name="prompts.csv"):
     with open(path, "w", encoding="utf-8") as fh:
         fh.write(text)
     return path
-
-
-def run(argv):
-    out = io.StringIO()
-    with mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", out):
-        code = cli.main(argv)
-    return code, out.getvalue()
 
 
 def codes(issues):

@@ -33,7 +33,7 @@ os.environ.setdefault("INDEXGAP_LANG", "en")
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from indexgap import checks, repair, cli, i18n    # noqa: E402
+from indexgap import checks, repair, cli, i18n, findings    # noqa: E402
 from indexgap import __version__                  # noqa: E402
 
 SITE = "https://borisowlexa2010-star.github.io/IndexGap"
@@ -72,6 +72,68 @@ OUT = ROOT / "docs"
 # не пересказ сообщения, а причина, по которой за неё стоит браться.
 
 WHY = {
+ "domain-doorway":
+   "An archived homepage whose title repeats one word three times or more, is a list of six "
+   "keywords or more, or whose text is one word in eight was built for search engines, not "
+   "readers. A doorway past comes with the links and the history it earned, and they belong "
+   "to that spam, not to your project. Found by indexgap domain-check in 5-10 Wayback "
+   "Machine snapshots read in raw (id_) mode.",
+ "domain-spam-terms":
+   "Casino, pharma, adult or payday-loan words in the domain's archived pages, in a niche "
+   "where the project has none of them. Putting a new topic on such a domain is the very "
+   "example Google gives for expired domain abuse (casino content on a former school site). "
+   "The word lists live in indexgap/data/domain_check.json; a category counts only with two "
+   "different words, and never when the project's own topic contains it.",
+ "domain-pbn":
+   "An archived homepage that links to twenty or more unrelated sites, with external links "
+   "making up most of its links, is what a private blog network looks like: a site kept "
+   "alive to pass links. Social networks, CDNs and similar hosts are not counted. Open the "
+   "snapshot before deciding: a real directory or a blogroll can look the same.",
+ "domain-lang-change":
+   "The text language of the archived homepage changed over time, for example English for "
+   "years and then Japanese. A language change usually means a new owner, and the links and "
+   "reputation from before belong to a different site.",
+ "domain-parked":
+   "Some snapshots are a parking or domain-for-sale page. That is common after a domain "
+   "expires and is not spam by itself; it marks the gap between owners. Judge the domain by "
+   "the snapshots before the parking.",
+ "domain-topic-low":
+   "The project's main words (from brand.json, indexgap.json or the build) barely occur in "
+   "the domain's history. There is nothing to continue: whatever the domain earned was for a "
+   "different topic. Treat it as a new domain, and do not expect its past to help.",
+ "domain-archive-gap":
+   "The archive has no homepage snapshot for more than twelve months. The domain may have "
+   "lapsed or changed hands; what came after the gap is a different history. Snapshots are "
+   "taken at most one a month (collapse=timestamp:6), so the gap is measured in months.",
+ "spam-anchors":
+   "Anchors of the domain's inbound links, from an export you made yourself (Ahrefs API "
+   "fields or a simple domain,anchor,first_seen CSV), carry casino, pharma or adult words "
+   "outside the project's niche, or the export marks the rows as spam (is_spam). Such links "
+   "are a trace of past link manipulation and are not an asset to buy.",
+ "link-spike":
+   "In one month the domain gained ten new links or more, at least five times the median "
+   "month. Natural links come gradually; a spike is often a bought or automated batch. "
+   "Open that month's rows in the export before buying.",
+ "ctr-below-curve":
+   "A query or page with enough impressions gets fewer clicks than the site's own median at the "
+   "same position. The curve is built from your export alone: the median CTR of rows in the "
+   "position buckets 1, 2, 3, 4–5 and 6–10 (average position rounded, so 1.4 is still first). "
+   "No outside benchmark is used — a navigational brand and a reference article have different "
+   "curves, and the only fair comparison is the site with itself."
+   " A row counts towards the curve with 10 impressions or more and without an AI Overview; a "
+   "bucket with fewer than --min-rows rows (5 by default) is printed as too little data and "
+   "raises nothing. The finding needs --min-impressions (100 by default). Missed clicks are a "
+   "model, impressions × (bucket median − CTR), not a forecast. The usual cause is a title or "
+   "description that does not answer the query, or one the search engine rewrote; "
+   "ctr_targets.csv lists each row with the current title and description from the build. "
+   "The package never suggests click inflation, bots or CTR-manipulation services: they are "
+   "spam under search engines' policies.",
+ "aio-present":
+   "The row is below the curve, but a SERP export says the results page for that query shows "
+   "an AI Overview. The answer sits above the links, so low CTR there is not necessarily a "
+   "snippet problem, and the row is kept out of the curve. Recognised from --serp or from a "
+   "column in the export itself: serp_features with Ahrefs's values ai_overview, "
+   "ai_overview_found or ai_overview_sitelink, or a yes/no ai_overview column.",
  "prompt-branded-in-discovery":
    "A discovery question that names the brand only measures whether the model knows the "
    "name. It always looks good and predicts nothing about whether a buyer who does not know "
@@ -100,6 +162,42 @@ WHY = {
    "When no answer recommends anyone, nobody owns the question yet. The clearest page that "
    "answers exactly that question has a real chance to become the answer; that is rarer and "
    "cheaper than displacing an established pick.",
+ "entity-fact-mismatch":
+   "An AI answer builds who a company is from profiles off its site: Crunchbase, LinkedIn, "
+   "Wikidata, review sites, app stores, maps. When one of them gives another founding year, an "
+   "old phone number or last year's prices, the answer repeats it. indexgap entity --fetch "
+   "downloads only the profile pages listed under \"profiles\" in brand.json (Wikidata through "
+   "Special:EntityData by QID) and compares the facts under \"facts\": the name, the founding "
+   "year, the phone, the postal code of the address, prices, and on Wikidata also the official "
+   "website and email. A fact the profile does not show is not a mismatch, and a page that "
+   "could not be read (a login wall, a JavaScript shell, 403) is reported as unread, never as "
+   "a mismatch. The fix may be on either side: sometimes brand.json is the stale one.",
+ "not-in-common-crawl":
+   "Common Crawl is the open web crawl that many language models are trained on and that "
+   "several search and answer indexes start from. cite --common-crawl reads "
+   "index.commoncrawl.org/collinfo.json, takes the newest crawl and asks its CDX endpoint for "
+   "url=domain/*&amp;output=json&amp;limit=5 (then for the www. host). No capture at all, or "
+   "captures without a single 200 response, gives this finding. A network error or a refusal "
+   "from the rate-limited index server is reported as not checked, not as absent. It is a "
+   "readiness check: being in the crawl promises no citation.",
+ "maps-listing-missing":
+   "Someone looking for a business nearby asks a map, not a search box: Google Maps, Yandex "
+   "Maps, 2GIS, Naver Map, Baidu Maps. The listing there has its own views, calls and route "
+   "requests, and the website gets only part of the clicks. indexgap maps reads the project's "
+   "markets (--countries or \"markets\" in indexgap.json) and indexgap/data/maps.json, which "
+   "names the key map of each market and the owner product behind it (Google Business "
+   "Profile, Yandex Business, 2GIS for business, Naver Smart Place, Kakao Business, the Baidu "
+   "and Amap merchant centres, Seznam Firmy.cz for Mapy.cz). When brand.json has no address "
+   "under \"profiles\" for that map, this finding names the map and the markets. The market "
+   "lists are editorial, not share data; a missing brand.json gives no finding.",
+ "maps-link-untagged":
+   "No map vendor documents the referrer its apps send, and browsers pass only the origin to "
+   "another site by default, so a click from google.com/maps looks like google.com and a click "
+   "from a map app usually looks like a direct visit. A website link in the listing with UTM "
+   "parameters is the reliable way to see map traffic; it is common practice, not a vendor "
+   "rule. The finding fires for a link under \"website_links\" in brand.json that carries no "
+   "utm_ parameter and suggests utm_source=&lt;map&gt;&amp;utm_medium=maps&amp;"
+   "utm_campaign=listing, which the Maps channel from indexgap analytics recognises.",
  "cited-not-named":
    "The answer used your page as a source and still recommended others. The page is being "
    "read; it is missing the thing that would make the model pick you — who it is for, the "
@@ -178,9 +276,13 @@ WHY = {
  "unfilled-slot":
    "The most programmatic of programmatic failures: a slot the generator did not fill. Unrendered template syntax (`{{city}}`, `{city}`, `${city}`, `%CITY%`, `{% %}`), values the code failed to produce (`undefined`, `NaN`, `null`, `None`, `[object Object]`) in the title, description, headings or JSON-LD, a bracketed dataset column name such as `[City]`, lorem ipsum — critical. An empty place in a title or heading (`Plumbers in , TX`, a title that opens with ` | Brand`) is a warning. Code blocks, scripts, TeX formulas and Markdown sources (where `{{ }}` is Hugo or Jekyll syntax) are not judged.",
  "llm-leftover":
-   "A model's reply pasted in place of the text — a refusal, an \"As an AI language model\" or a \"Certainly! Here is\" preamble. A warning, because an article can quote such a phrase; on a generated page it almost never does.",
+   "A model's reply pasted in place of the text — a refusal, an \"As an AI language model\" or a \"Certainly! Here is\" preamble, a \"here is a revised version\", a reference to the model's knowledge cutoff, or a \"[Insert product name]\" placeholder. The phrases are recognised in English, Russian, Ukrainian, German, French, Spanish, Portuguese, Italian, Polish, Turkish, Arabic, Hindi, Chinese, Japanese and Korean. A warning, because an article can quote such a phrase; on a generated page it almost never does.",
  "mojibake":
    "UTF-8 read as Latin-1 somewhere in the pipeline: `CafÃ©`, `Weâ€™re`, `Ð¿Ñ€Ð¸`. A warning that names the sample, so the step that lost the encoding can be found.",
+ "mixed-script-word":
+   "A word typed with look-alike letters from another alphabet: a Latin `c` in a Russian word, a Cyrillic look-alike of `a` in an English word, a Latin `i` in a Ukrainian word. People do this by accident when they switch keyboard layouts; data imports do it when two sources are glued together. The page reads normally, but search does not match the word, a screen reader spells it out, and the page can look like spam to a filter. Only words whose foreign letters are all twins of the main alphabet are reported, so a hyphenated `USB-` or `Wi-Fi-` compound and a Latin brand name with a Cyrillic case ending are left alone.",
+ "markdown-leftover":
+   "Markdown that reached the HTML unrendered: `**bold**`, a `## Heading` at the start of a paragraph, a `[text](address)` link. It is the typical trace of a model's reply pasted into a CMS as is, and readers see the asterisks. Footnote stars, `C#`, hashtags and anything inside `<code>` or `<pre>` are not judged, and Markdown source files are not checked at all.",
  "brief-left":
    "A work order or TODO left in the published file is visible to every reader "
    "and to every crawler. It is also the clearest possible signal that the page "
@@ -394,7 +496,15 @@ WHY = {
    "Indonesian under lang=\"ms\", Arabic under lang=\"fa\". It is how an untranslated "
    "page looks on a multilingual pipeline — the template was translated, the body "
    "was not. Detected by common function words, and only when one language clearly "
-   "leads; otherwise the check stays silent.",
+   "leads; otherwise the check stays silent."
+   " Since 1.33 the package knows 145 languages (indexgap/data/languages.json): about 120 "
+   "by function words in the Latin, Cyrillic, Arabic, Devanagari, Bengali, Hebrew and "
+   "Ethiopic scripts, the rest by a script only one of them uses (Korean, Japanese, Thai, "
+   "Georgian, Armenian, Greek, Khmer, Lao, Burmese, Sinhala and the South Indian scripts). "
+   "Written standards that read as one (Croatian, Bosnian and Serbian; Chinese and "
+   "Cantonese; Bokmål and Nynorsk) are never reported against each other. For Chinese "
+   "it also compares the characters with the region: zh-TW, zh-HK or zh-Hant over "
+   "Simplified characters, or zh-CN over Traditional ones, is a version nobody adapted.",
  "img-alt-filler":
    "An alt that says “image”, “фото”, “صورة” or IMG_2034.jpg is worse than it "
    "looks: it passes a presence check while telling a screen reader and image "
@@ -445,7 +555,15 @@ WHY = {
    "redirect, `/de/a/` for `de/a.html` is a 404 on GitHub Pages, S3 and nginx, "
    "and `/de/a/index.html` next to a canonical `/de/a/` is a copy. Hosting "
    "settings that serve the form (cleanUrls, trailingSlash, redirect rules) "
-   "keep it quiet.",
+   "keep it quiet."
+   " The code itself is checked the way Google reads it: a language from ISO 639-1, an "
+   "optional script from ISO 15924 (zh-Hans, sr-Latn) and an optional country from "
+   "ISO 3166-1 alpha-2. Google says other codes are not supported, so es-419 (a UN region) "
+   "is reported with the countries to list instead, en-UK and en-EU with what UK and EU "
+   "are not, country codes in the language slot (jp, cn, dk, gr) with the language meant, "
+   "withdrawn codes (iw, in) with their successors, and three-letter codes (fil, yue) "
+   "with the ISO 639-1 code where one exists. When zh-Hans and zh-CN (or zh-Hant and "
+   "zh-TW) lead to different pages, a note says they are the same readers.",
  "hreflang-unknown-target":
    "The cluster points at a URL that is not among the pages found. Either a "
    "version was removed and the template still declares it, or the addresses "
@@ -462,7 +580,11 @@ WHY = {
  "hreflang-lang-mismatch":
    "The declared language does not match the language the page is actually "
    "written in. This is the failure that sends a Spanish reader to an English "
-   "page and counts as a correct result.",
+   "page and counts as a correct result."
+   " Some valid language codes look like countries: kr is Kanuri, not Korea; si is "
+   "Sinhala, not Slovenia; se is Northern Sami, not Sweden; uk is Ukrainian. When the "
+   "page text is clearly in the country's language, the finding names the code to use "
+   "(ko-KR, sl-SI, sv-SE, en-GB).",
  "lang-script-mismatch":
    "The page declares one language in `<html lang>` and is written in a script that language does not use: Chinese text under `lang=\"en\"`, Korean under `en-US`. Search engines and screen readers trust `lang`, and so do hreflang checks and the per-language thresholds of this package. Only the main text counts — menus, footers and code samples do not — and the finding needs at least 200 letters, eight in ten of them in the other script, so a bilingual page stays silent. Languages written in two scripts (Serbian, Azerbaijani, Uzbek) are judged only with a script subtag such as `sr-Latn`. A whole site with the wrong `lang` is one template line and is reported once.",
  "hreflang-canonical-conflict":
@@ -517,6 +639,97 @@ WHY = {
    "deliberate — the point is that it should be a decision, taken knowingly, "
    "rather than a line inherited from a template."
    " The level follows what the block costs. An AI-search crawler (OAI-SearchBot, PerplexityBot, Claude-SearchBot, Bingbot) is critical: the site drops out of that engine's answers. Google-Extended and YandexAdditional are warnings: they leave ordinary search alone (Google Search and AI Overviews, Yandex Search) but take the site out of an assistant's answers, Gemini's grounded answers for the first and Alice AI's for the second. Google-Extended is often blocked as a training opt-out, and that is only half of what it does. Training-only crawlers (GPTBot, ClaudeBot, CCBot, Meta-ExternalAgent, Applebot-Extended) are info.",
+ "yandex-additional-blocked":
+   "robots.txt has a YandexAdditional group with Disallow: /. YandexAdditional is not a "
+   "crawler of its own: Yandex fetches pages with YandexBot, and this token decides whether "
+   "they may be used in Alice AI's answers and in Yandex's quick answers. Yandex Search is not "
+   "affected, so the loss is easy to miss: the site ranks as before and simply never appears "
+   "in the assistant's answers."
+   " It used to be one of the cases of ai-crawler-blocked; since 1.33 it is its own finding "
+   "and ai-crawler-blocked is not raised again for the same line, so one rule is never counted "
+   "twice. A deliberate block belongs in ignore, where it is still counted and written to the "
+   "JSON.",
+ "google-ai-language-unconfirmed":
+   "Google's AI answers do not exist in every language. AI Overviews and AI Mode are "
+   "listed per language on Google's help pages, and a site whose pages are in a language "
+   "outside those lists is competing for an answer box that is never shown. doctor counts "
+   "the site's page languages (the declared lang, or the text when lang is missing) and "
+   "prints, for each, the month AI Overviews and AI Mode were confirmed for it in "
+   "indexgap/data/google_ai.json."
+   " The lists in that file are incomplete, and the file says so: Google speaks of just "
+   "under 100 languages for AI Mode and more than 40 for AI Overviews, while the file holds "
+   "only the languages Google named in its announcements. So the finding is info and only "
+   "says the package cannot confirm the language; check the help page before acting on "
+   "it. It promises nothing about citations or rankings.",
+ "market-engine-missing":
+   "indexgap.json names the project's markets (\"markets\": [\"RU\", \"KZ\"]), and in one "
+   "of them an index serves 10% of searches or more, yet the doctor run has no export from "
+   "that index's console. In Kazakhstan Yandex is about 28% of search, in Russia about 70%; "
+   "Yahoo and DuckDuckGo show Bing's index, so in the United States Bing's console covers "
+   "about 15%. Without the export, everything the funnel says about indexing is about Google "
+   "alone."
+   " Shares come from indexgap/data/markets.json (StatCounter, with the month of each country) "
+   "and are counted per index, not per brand. The finding says nothing about rankings or "
+   "traffic: it only names the console whose data is missing. indexgap markets prints the "
+   "consoles each market needs.",
+ "content-signal-blocks-ai-answers":
+   "A Content-Signal line in robots.txt says ai-input=no for every agent (User-agent: *) "
+   "or for an AI crawler's own group. Content Signals (contentsignals.org, launched by "
+   "Cloudflare in September 2025 and written into the robots.txt Cloudflare manages for a "
+   "site) split permission three ways: search (a search index with links and short "
+   "excerpts), ai-input (putting content into an AI model at answer time: retrieval, "
+   "grounding, AI search answers) and ai-train (training or fine-tuning). ai-input=no asks "
+   "crawlers that honour the signals not to use the site in AI answers, which for AI "
+   "visibility is the same as blocking the AI-search bots."
+   " It is critical for User-agent: * and for an AI-search crawler's group (OAI-SearchBot, "
+   "Claude-SearchBot, PerplexityBot, Bingbot, MistralAI-Index), a warning for other AI "
+   "agents. A crawler whose group already closes the whole site with Disallow is reported "
+   "once, as ai-crawler-blocked or robots-blocks-all. ai-train=no on its own is a "
+   "training decision, not a finding: it goes into the notes, and so does the experimental "
+   "use= field (immediate, reference, full) that Cloudflare started testing in 2026. "
+   "Signals are a preference, not a block; enforcement is a CDN or WAF rule. On a site "
+   "behind Cloudflare the line is usually added by the managed robots.txt, so the build may "
+   "not have it: doctor --probe-robots reads the live file.",
+ "content-signal-blocks-search":
+   "A Content-Signal line in robots.txt says search=no for every agent or for a search "
+   "engine's own group. In the Content Signals Policy, search means building a search "
+   "index and showing links and short excerpts in results, so search=no asks search "
+   "engines that honour the signals to leave the site out altogether. It is almost always "
+   "a mistake made while trying to opt out of AI: that is ai-train=no (training) or "
+   "ai-input=no (AI answers), with search=yes."
+   " It is critical for User-agent: *, Googlebot and Bingbot, a warning for other search "
+   "engines and AI-search crawlers. A group that Disallow already closes is not reported "
+   "twice.",
+ "index-uncovered":
+   "One of the project's indexes is red in indexgap engines: not one fact of access to it is "
+   "confirmed by the run (a console export, the index's main bot allowed by robots.txt, the "
+   "bot in the logs, measured answers), or its main bot is blocked in robots.txt, or the CDN "
+   "refuses it. Indexes, not interfaces: ChatGPT, Copilot, DuckDuckGo and Yahoo take pages "
+   "from Bing's index, Gemini and AI Overviews from Google's, so one red index hides every "
+   "interface on top of it. Global indexes (Google, Bing, Brave, Perplexity, xAI, Apple, Meta) "
+   "always count; regional ones (Yandex, Naver, Seznam, Staan, Baidu) when the project's "
+   "markets give them a share."
+   " It is a warning for global indexes and for regional ones with 10% of searches or more in "
+   "a project market, info otherwise. The registry is indexgap/data/engines_map.json. The "
+   "finding is about access to the index, not rankings or citations in it.",
+ "no-measure":
+   "The project's indexes have interfaces whose answers can be measured (ChatGPT, Gemini, "
+   "Claude, Perplexity, Grok, Alice AI through indexgap cite, Copilot through Bing's AI "
+   "Performance export), and the run has no such measurement for them. Without it nothing "
+   "says whether those interfaces cite the site; the finding lists the indexes once per "
+   "project.",
+ "indexnow-missing":
+   "The project has an indexgap.json, but IndexNow is not set up for it: there is no key under "
+   "\"indexnow\" in indexgap.json and no key file (a file named <key>.txt that contains the key) "
+   "in the publish directory, public/ or static/ next to the config, or the pages directory. "
+   "A second form fires when the key is recorded but its file is missing: a submission would "
+   "then be refused with 403, because the participants check the key at "
+   "https://your-site/<key>.txt. Without IndexNow, Bing (and through it Copilot, DuckDuckGo "
+   "and Yahoo), Yandex, Seznam and Naver learn about new and changed pages only when they next "
+   "crawl. The finding is raised by indexgap doctor for a project with indexgap.json and by "
+   "indexgap portfolio for every project, so a portfolio shows at once which sites have no key. "
+   "It looks only at local files: nothing is fetched, and it says nothing about rankings. Each "
+   "domain needs its own key; a key copied from another project gets 403.",
  "price-not-text":
    "A pricing page (the last URL segment is pricing, prices, plans, цены, тарифы or "
    "стоимость) whose raw HTML has no price at all. The plan table is drawn by a "
@@ -524,6 +737,70 @@ WHY = {
    "JavaScript and read no images — so when someone asks what the product costs, "
    "the answer is built from third-party pages, often old ones."
    " Prices are recognised the same way the fact check recognises them, in every script it knows: a currency sign, code or word before or after the number, or a billing period (\u201c29 / mo\u201d, \u201c490 в месяц\u201d). Only whole URL segments count, so a blog post about setting prices is not a pricing page, and pages under blog, docs or help sections are skipped; a segment of plans alone needs a title or H1 that talks about prices. A page that is an empty JavaScript shell is reported once, as js-shell, not again here.",
+ "no-source-field":
+   "A click from an AI assistant often arrives with no referrer at all: links opened from the "
+   "ChatGPT app land in Direct or Unassigned, and Alice sets no UTM tags. Analytics cannot "
+   "tell those visits apart; the person filling in the form can, if the form asks."
+   " Reported only by <code>indexgap check --forms</code>, once per page. A lead form is a <code>&lt;form&gt;</code> with a contact field (type email or tel, or a name, id, placeholder or autocomplete that says email, phone, телефон, WhatsApp or Telegram) and at least two fields to fill in, or a single phone field (a call-back form). Left alone: search forms (role=search, type=search, a lone q, s or query field), login forms (any password field), a single email field and two-field forms that say subscribe, newsletter or рассылка, and comment, cart and checkout forms. A field counts as the source question when its name, id, placeholder or label says source, referral, how did you hear, откуда вы узнали or источник, or when a select offers at least two AI assistants. Hidden fields such as utm_source do not count: they ask the browser, not the person. Forms inside template and noscript, and forms a script draws after load, are not seen. <code>indexgap analytics --form</code> prints a ready field.",
+ "cn-blocked-asset":
+   "A Chinese-language page (zh-*) loads something from a host that does not load from "
+   "mainland China: Google Fonts, Google Tag Manager or Analytics, reCAPTCHA, a YouTube "
+   "embed, and the other hosts in indexgap/data/cn_blocked_hosts.json, which carries its "
+   "source and the date it was compiled. The page either waits for the host until the "
+   "browser gives up or renders without it, and a form behind reCAPTCHA cannot be sent at "
+   "all. Links to those hosts, JSON-LD sameAs and preconnect hints are not counted: only "
+   "what the browser actually loads. Self-host the fonts and the analytics on your own "
+   "domain. This is a readiness check: fixing it does not promise any position in Baidu.",
+ "cn-host-risk":
+   "Read only from the response headers that doctor --probe-bots already fetched (x-vercel-id "
+   "or server: Vercel); without that flag nothing goes over the network. Vercel does not "
+   "guarantee availability from mainland China, and in a public thread of 21.11.2026 the "
+   "Baidu crawler got socket errors on a Vercel site while Google and Bing got through. "
+   "Before putting money into Chinese content, run the crawl diagnosis (抓取诊断) in Baidu "
+   "Search Resource Platform; if it fails, a static mirror in Hong Kong or Singapore on your "
+   "own domain is the usual way out. It is a note, not a verdict: many Vercel sites are "
+   "reachable.",
+ "baidu-not-verified":
+   "No page carries the baidu-site-verification meta tag and the build has no "
+   "baidu_verify_*.html file. Without a verified site there is no crawl diagnosis, no index "
+   "report and no link push. A site verified through a CNAME record leaves no trace in the "
+   "build, so the note can be ignored in that case.",
+ "zh-hreflang-missing":
+   "A Chinese page on a multilingual site names no other language version in hreflang, and "
+   "the general hreflang-missing check has not already said so for this page. Baidu does "
+   "not document hreflang support and reads the language from the page itself; hreflang "
+   "matters for Google and Bing, which serve Chinese-speaking readers outside the mainland "
+   "and need it to keep zh-CN and zh-TW versions apart from each other and from the "
+   "original. On a site with only Chinese pages the check stays silent.",
+ "baiduspider-blocked":
+   "robots.txt keeps Baiduspider out of the Chinese pages, through its own group or through "
+   "the * group it falls back to. The rules are read by the same parser as every other "
+   "robots.txt check, longest match first. Critical when no Chinese page is open to it, a "
+   "warning when only some are. On a site without Chinese pages, doctor --market CN checks "
+   "every open page instead.",
+ "bot-blocked-cdn":
+   "doctor --probe-bots opens the home page once as a plain browser and once as every bot whose "
+   "full User-Agent its vendor documents (indexgap/data/bots.json: OpenAI, Anthropic, "
+   "Perplexity, Mistral, Meta, Googlebot, bingbot, Baiduspider). The browser gets the page and "
+   "the bot gets 401, 403, 429, 503 or a challenge page (cf-mitigated, \u201cJust a moment\u2026\u201d): "
+   "something in front of the site, not robots.txt, turns the bot away, and the index it feeds "
+   "never sees the pages. Since 2025 Cloudflare blocks AI crawlers by default, so this is "
+   "common on sites that never chose it."
+   " A warning for search, AI-search and assistant bots, info for training bots. The request "
+   "comes from your own address with a substituted User-Agent, and CDNs recognise real bots by "
+   "IP, so the result can be wrong both ways: confirm it in the CDN or firewall log, or with "
+   "indexgap crawlers --import cloudflare. When the browser is refused too, nothing is "
+   "reported: there is nothing to compare with.",
+ "ai-never-crawled":
+   "indexgap crawlers --import reads Cloudflare Logpush, an Ahrefs Bot Analytics API export or "
+   "the server's access log and compares the visits with the site's pages (from --sitemap or "
+   "the build with --site). A page that no AI-search bot (OAI-SearchBot, Claude-SearchBot, "
+   "PerplexityBot, MistralAI-Index\u2026) and no assistant acting on a person's request "
+   "(ChatGPT-User, Claude-User, Perplexity-User\u2026) ever received is not in the pool those "
+   "answers draw from. Training crawlers do not count: they do not decide today's answers."
+   " The finding covers only the period the export spans, and a page fetched with an error "
+   "(4xx or 5xx) counts as not received. Ahrefs rows carry no status, so there every visit "
+   "counts. It says nothing about rankings or citations, only that the page was never read.",
  "lastmod-fake":
    "At least 90% of the addresses in a sitemap of ten or more share one lastmod, "
    "and it is either a timestamp down to the second or the day the sitemap file "
@@ -564,89 +841,91 @@ WHY = {
    "so it is not a stale event; the expired date still tells search engines and "
    "readers about something that is over."
    " The series keeps the page in the index; the past event is the part to remove or move to an archive.",
+ "pagetype-missing":
+   "Each kind of business draws demand to its own page types. People search a SaaS product's "
+   "price, compare it (\"X vs Y\", \"alternatives to X\"), look for its integrations and its "
+   "docs; a shop is judged on product pages and on its shipping and returns terms; a "
+   "publisher on who stands behind it. When the page that answers such a query does not "
+   "exist, the answer comes from someone else's site: a review portal, a competitor's "
+   "comparison page, an old forum thread. indexgap check --profile classifies the built pages "
+   "by URL words in eleven languages (pricing, preise, цены, 料金…), by the title and H1 for "
+   "comparisons, and by schema.org types in the JSON-LD (Product, BlogPosting, FAQPage, "
+   "JobPosting, LocalBusiness…). Closed, redirected and empty pages do not count; a link to a "
+   "subdomain such as docs. or help. of the same site counts as that page type. The lists "
+   "of expected types per profile are editorial, not a ranking factor: warning for the page "
+   "the business cannot do without, info for the usual ones.",
+ "pricing-opaque":
+   "The pricing page shows prices only as text: no JSON-LD block carries an Offer with a "
+   "price and no element is marked itemprop=\"price\". Text is enough for a person and for a "
+   "language model reading the page; markup is what ties a number to a plan and a currency "
+   "for a machine. Google's software app rich result requires offers.price "
+   "(developers.google.com/search/docs/appearance/structured-data/software-app). A pricing "
+   "page with no price at all is price-not-text and is not repeated here.",
+ "comparison-unnamed":
+   "A comparison page whose address names a rival (/lumenly-vs-keystone/, "
+   "/keystone-alternatives/) but whose title and H1 do not. The query names the rival, so a "
+   "snippet without the name does not look like an answer to it. The site's own name, taken "
+   "from its host, is not required; where the address names nobody (/compare/), there is no "
+   "check.",
+ "product-markup-missing":
+   "Google's product snippets need a Product with a name and one of review, aggregateRating "
+   "or offers, and merchant listings need offers with price and priceCurrency; availability "
+   "is recommended (developers.google.com/search/docs/appearance/structured-data/"
+   "product-snippet and merchant-listing). A product page, recognised by its address "
+   "(/products/…, /p/…, /товар/…), by an add-to-cart button next to a price, or by its own "
+   "Product markup, gets a warning without any Product markup (JSON-LD or microdata) and an "
+   "info that lists the missing offer fields otherwise. A Merchant Center feed covers the "
+   "Shopping surfaces, not the snippet of the page itself.",
+ "discover-image-preview":
+   "Google Discover shows large images when they are enabled by the max-image-preview:large "
+   "setting or by AMP, and recommends images at least 1200 px wide "
+   "(developers.google.com/search/docs/appearance/google-discover). Without the rule Google "
+   "may show a default-size preview (robots meta tag documentation). The check runs on "
+   "articles (Article, BlogPosting or NewsArticle markup, or a page below a blog or news "
+   "section) of profiles that expect articles, and reads the robots meta tag of the page: a "
+   "rule sent only in an X-Robots-Tag header is not seen, so accept the finding through "
+   "ignore if that is how the site sends it. It says nothing about whether Discover will "
+   "pick the article.",
+ "localbusiness-missing":
+   "Google's local business structured data requires name and address and recommends "
+   "telephone, geo, openingHoursSpecification and url "
+   "(developers.google.com/search/docs/appearance/structured-data/local-business). For the "
+   "local profile the site is expected to carry a LocalBusiness, or a subtype such as "
+   "Dentist, Plumber or Restaurant, with a name and an address on at least one page; a "
+   "block without them is an info. The listings on the maps themselves are checked by "
+   "indexgap maps.",
+ "app-store-link-missing":
+   "For the app profile the website's job is to get a person to the store. No page links to "
+   "apps.apple.com, itunes.apple.com or play.google.com/store/apps: neither a visitor nor a "
+   "crawler can follow the site to the app. Search inside the stores (ASO) is out of scope: "
+   "it is managed in App Store Connect and the Play Console.",
+ "app-banner-missing":
+   "A Smart App Banner is a meta tag in the page head, name=\"apple-itunes-app\" with "
+   "content=\"app-id=…\" (and optionally app-argument), that lets Safari on iPhone and iPad "
+   "offer to open or install the app (developer.apple.com, Promoting Apps with Smart App "
+   "Banners; the tag format was confirmed from the search snippet of that page). The finding "
+   "fires when the site links to the App Store and no page carries the tag.",
  "stale-closed":
    "The page describes something that has ended. Lower stakes than a stale "
    "event, and still a page whose usefulness expired."
    " Expired pages are worth keeping when they carry history, and worth removing when they only carry a promise that is no longer true. indexgap does not decide which — it reports the date it found and leaves the judgement to you, because the same expired page can be an archive on one site and a broken promise on another.",
 }
 
-FAMILIES = [
- ("invented-facts", "Invented facts",
-  "The checks that compare what a page says against the data row that produced "
-  "it. This is the part of the package that has no equivalent in a general site "
-  "auditor, and the reason indexgap will not write page text for you: a "
-  "generator that supplied the numbers could not then check them.",
-  ["unsupported-number", "check-by-eye", "dataset-unbound", "source-note", "still-draft", "brief-left",
-   "unfilled-slot", "llm-leftover", "mojibake"]),
-
- ("indexing", "Indexing and reachability",
-  "Whether a page can be found, crawled and kept in the index at all. Nothing "
-  "further down this list matters on a page that fails here.",
-  ["noindex", "noindex-group", "nosnippet", "canonical-elsewhere", "orphan", "unreachable", "broken-link",
-   "redirect-home", "wrong-link-form", "canonical-form", "hub-missing-links", "deep", "js-shell", "heavy-html"]),
-
- ("content", "Content quality at scale",
-  "The failures that only appear when pages are compared with each other. A "
-  "single generated page always looks fine; it is the set that gives the "
-  "pipeline away.",
-  ["thin", "low-uniqueness", "template-skeleton", "same-opening",
-   "near-duplicate", "similar", "duplicate-risk", "long-paragraph"]),
-
- ("head", "Titles, descriptions and headings",
-  "The fields a search engine reads first and a person sees before deciding to "
-  "click. On a generated site each of these is written once, in a template, and "
-  "is therefore either right everywhere or wrong everywhere.",
-  ["no-title", "title-short", "title-long", "duplicate-title",
-   "no-description", "description-length", "duplicate-description",
-   "no-h1", "many-h1", "no-headings", "title-h1-mismatch", "no-structure", "img-no-alt",
-   "img-alt-filler", "img-alt-language",
-   "vague-anchor", "no-og", "no-viewport", "heavy-images", "broken-image"]),
-
- ("hreflang", "hreflang and language versions",
-  "hreflang is mutual, self-inclusive and per-page — three properties a "
-  "template gets wrong in three different ways. These checks validate the "
-  "cluster as a whole rather than the tag in isolation.",
-  ["translations-parked", "hreflang-missing", "hreflang-no-self", "hreflang-no-return", "hreflang-bad-code",
-   "hreflang-unknown-target", "hreflang-lang-mismatch", "hreflang-conflict", "hreflang-relative", "lang-script-mismatch", "lang-text-mismatch", "fact-drift",
-   "hreflang-canonical-conflict",
-   "hreflang-target-blocked", "hreflang-static-cluster", "hreflang-in-body"]),
-
- ("aeo", "AI search and answer extraction",
-  "AI search retrieves passages and quotes them. These checks ask whether a "
-  "page contains anything that survives being lifted out of it.",
-  ["no-question-headings", "no-answer", "answer-short", "answer-long",
-   "answer-preamble", "jsonld-broken", "jsonld-no-type", "jsonld-faq-invisible",
-   "jsonld-mismatch", "microdata-mismatch",
-   "no-author", "no-date", "ai-crawler-blocked", "price-not-text"]),
-
- ("robots", "robots.txt and sitemap",
-  "Site-level findings: one file, one fix, reported once rather than per page.",
-  ["robots-blocks-all", "robots-blocks-page", "robots-no-sitemap", "robots-unreadable", "no-robots",
-   "lastmod-fake"]),
-
- ("freshness", "Freshness",
-  "Pages whose usefulness has an expiry date, still open for indexing after it "
-  "passed.",
-  ["stale-event", "stale-event-part", "stale-closed", "stale-year"]),
- ("deploy", "What a deploy breaks (indexgap diff)",
-  "Found by comparing two builds of the same site, before the new one goes "
-  "live: pages that disappear, pages that close, templates whose titles changed "
-  "everywhere at once, text that was cut in half.",
-  ['page-removed', 'page-closed', 'page-redirected', 'template-change', 'text-shrunk', 'nosnippet-added', 'page-opened', 'pages-added', 'new-finding']),
- ("measure", "Measuring AI answers (prompts and cite --import)",
-  "Found by <code>indexgap prompts lint</code> in the prompt set and by "
-  "<code>indexgap cite --import</code> in collected AI answers. Every number they rest on "
-  "comes from the answers you collected, with its sample size.",
-  ["prompt-branded-in-discovery", "prompt-category-leak", "prompt-words-imbalance",
-   "prompt-few", "prompt-dup", "untracked-competitor", "up-for-grabs", "cited-not-named",
-   "own-page-dependence", "ai-fact-wrong"]),
-]
+# Семейства проверок живут в пакете (`indexgap.findings`): из них же реестр
+# находок берёт семейство кода, и пакет с документацией не расходятся.
+FAMILIES = findings.FAMILIES
 
 COMMANDS = [
  ("init", "Read the project and record what makes it different",
   "Works out where the pages are, the site URL, the content type and the "
   "dataset, writes indexgap.json, installs the agent skills into .claude/skills/ "
   "and adds the working files to .gitignore. Run once per project."),
+ ("status", "Where the project stands and what to run next",
+  "What `indexgap` prints with no command. Reads indexgap.json, runs the check "
+  "silently for a one-line summary, lists which steps already have data (the "
+  "build's sitemap.xml, console exports next to the config, markets, connected "
+  "keys) and names the next three commands. Never touches the network and writes "
+  "no files, so it is safe to run at any time — the usual first step in a session."),
  ("plan", "Audit the dataset before a single page is generated",
   "Reads the keyword file, finds duplicates and near-synonyms that would become "
   "competing pages, checks that the path pattern resolves for every row, and "
@@ -669,7 +948,26 @@ COMMANDS = [
   "it had."),
  ("notify", "Push new and changed URLs to IndexNow",
   "Submits only what changed since the last run, using the manifest, so a "
-  "thousand-page site does not resubmit itself daily."),
+  "thousand-page site does not resubmit itself daily. One request goes to the global "
+  "endpoint api.indexnow.org, which shares it with every participant, in batches of up to "
+  "10,000 URLs (the protocol's limit). The participants (Bing, Yandex, Naver, Seznam, Yep, "
+  "Amazon and the Internet Archive) are read from the indexnow.org registry, with the list in "
+  "indexgap/data/indexnow.json as the fallback when the registry cannot be reached. "
+  "Google does not take part in IndexNow: for Google there is the sitemap and Search Console. "
+  "Google's Indexing API is allowed only for pages with JobPosting or BroadcastEvent (in a "
+  "VideoObject) markup, and spreading submissions over several accounts to get around its "
+  "quota is against its terms, so indexgap does not send ordinary pages there. Baidu is not "
+  "an IndexNow participant either. Paid \u201cindexers\u201d are not supported and not "
+  "recommended. --yandex-recrawl, with --send, also puts the changed URLs into the Yandex "
+  "Webmaster recrawl queue (OAuth token in YANDEX_WEBMASTER_TOKEN); the daily quota is read "
+  "from the API each time, URLs over the quota are left to IndexNow, and the call is free. "
+  "On Vercel, send the queue once the deploy is live, not during the build: run indexgap "
+  "notify --send from a job that a successful deployment triggers (GitHub Actions on "
+  "deployment_status, or a Vercel webhook for deployment.succeeded). A Deploy Hook only "
+  "starts a build, so a site rebuilt by a Deploy Hook sends from that follow-up job too. A "
+  "postbuild script should only write the key file (--write-key --key-dir public) and print "
+  "the dry run: the new pages are not online yet at that point. Keep "
+  ".indexgap-manifest.json committed so a clean build does not see every page as new."),
  ("portfolio", "One table across every project",
   "Runs the audit over several sites at once and reports them side by side, "
   "so that a portfolio of generated sites can be triaged in one pass instead of "
@@ -686,6 +984,10 @@ COMMANDS = [
   "staleness that a product catalogue does not. Profiles are the named sets of "
   "thresholds that encode those differences — catalog, events, ugc, product — "
   "and choosing one changes both the numbers and which checks run at all. "
+  "The business profiles — saas, ecommerce, local, media, marketplace, app, devtools, "
+  "ymyl — also name the page types such a site is expected to have (pricing, docs, "
+  "comparisons, product pages, shipping and returns, about the newsroom…); check --profile "
+  "classifies the pages and reports the missing types. "
   "Every value in a profile can be overridden per project in indexgap.json, "
   "which is the intended way to disagree with a threshold: change the number "
   "that is being checked against, rather than padding pages until they clear a "
@@ -704,13 +1006,86 @@ COMMANDS = [
   "acting on a person's request actually fetched — separately from training "
   "crawlers — and which sections they skip; --verify-bots drops spoofed bots by "
   "their published address ranges; --probe-bots opens the home page as a browser "
-  "and as AI bots and compares the responses, to catch a CDN refusing them — a "
+  "and as every bot with a documented User-Agent and compares the responses, to catch a "
+  "CDN refusing them (bot-blocked-cdn) — a "
   "hint only, since CDNs recognise real bots by IP and the logs stay the evidence; "
+  "--probe-robots reads the live robots.txt, says whether the site is behind Cloudflare "
+  "(server: cloudflare, cf-ray), shows what differs from the build's robots.txt — the "
+  "block Cloudflare's managed robots.txt puts in front of the file, Content-Signal lines — "
+  "and checks those signals; when training is opted out behind Cloudflare it warns that "
+  "Cloudflare's Training action also applies to mixed-purpose crawlers (search plus "
+  "training) and says where to check. "
+  "For Cloudflare, --logs reads Logpush JSON lines of the http_requests dataset: export "
+  "ClientIP, ClientRequestHost, ClientRequestMethod, ClientRequestURI, "
+  "ClientRequestUserAgent, ClientRequestReferer, EdgeResponseStatus and "
+  "EdgeStartTimestamp (any timestamp format: unixnano, unix, rfc3339, rfc3339ms, "
+  "rfc3339ns). Creating the job needs an API token scoped to the zone with Logs: Write — "
+  "a user token (cfut_...) or an account token (cfat_...), not the Global API Key; "
+  "Service Keys stopped working on 30 September 2026. IndexGap itself never calls the "
+  "Cloudflare API and needs no token: it reads the files the job delivers; "
   "--cite adds a cite measurement; --baseline "
   "says what dropped out and which sections became gaps since the last run; "
   "--history keeps every run and draws the funnel over time. When the detected "
   "stack draws text with JavaScript, it prints which crawlers render JavaScript "
-  "and which see only the source HTML."),
+  "and which see only the source HTML. With \"markets\" in indexgap.json (\"RU\", \"KZ\", "
+  "...) it adds a non-Google layer: which consoles those markets need and whether the run "
+  "has their exports, with market-engine-missing for each missing one. It also lists the "
+  "site's page languages and, for each, whether Google's AI Overviews and AI Mode are "
+  "confirmed in that language (indexgap/data/google_ai.json, dated; the lists there are "
+  "partial), with google-ai-language-unconfirmed as info where neither is. Logs recognise "
+  "Baiduspider (verified by reverse DNS, *.baidu.com or *.baidu.jp) next to Googlebot, "
+  "bingbot and YandexBot. On Vercel, a firewall rule for AI bots belongs in log mode, not "
+  "deny: deny also turns away OAI-SearchBot, ChatGPT-User and Claude-SearchBot, which fetch "
+  "the pages AI answers cite; and Vercel's bot protection does not work behind Cloudflare, "
+  "where Cloudflare's own bot settings decide (it blocks AI bots by default). A bot that "
+  "gets 403 in the logs is usually such a rule, not robots.txt. --market CN adds readiness checks for mainland "
+  "China and Baidu, and --send with it pushes the Chinese pages to Baidu's link push API."),
+ ("crawlers", "Bot visits from Cloudflare, Ahrefs or a log, by index",
+  "--import cloudflare reads Cloudflare Logpush http_requests (JSON lines; the fields "
+  "EdgeStartTimestamp in unixnano, unix or rfc3339, ClientRequestHost, ClientRequestURI or "
+  "ClientRequestPath, ClientRequestUserAgent, EdgeResponseStatus, ClientRequestMethod — a field "
+  "left out of the Logpush job arrives as null). --import ahrefs-bot reads the Ahrefs API v3 "
+  "bot-analytics/crawled-pages-by-crawler response, JSON or output=csv, with bot_name, count, "
+  "last_event_time and page: each row is a sum of requests over the requested period with the "
+  "date of the last one and no status code, and rows Ahrefs marks (spoofed) are dropped; there "
+  "is no official sample of the CSV export from the Ahrefs interface, so it is not supported. "
+  "--import raw reads an access log (combined or JSON lines, as doctor --logs) or the common "
+  "CSV this command writes. Everything becomes common rows — date, bot, url, status, plus the "
+  "bot's index and the number of visits — which --out writes as CSV. The report counts visits "
+  "per index (google, bing, yandex, baidu, naver, seznam, staan, openai, anthropic, "
+  "perplexity\u2026, from indexgap/data/bots.json) over the last 30 days of the data "
+  "(--days), names the search indexes with no visits, and with --sitemap or a build (--root "
+  "with --site) lists the pages no AI-search bot or assistant ever received as "
+  "ai-never-crawled. --json writes it all. No network, except a sitemap given as a URL."),
+ ("markets", "Which search engines and consoles your markets need",
+  "Prints, for the countries given with --countries RU,KZ (or \"markets\" in indexgap.json), "
+  "the search engines with their shares and the month they are from, the consoles that "
+  "are required (an index with 10% of searches or more in at least one market: Yahoo and "
+  "DuckDuckGo count toward Bing's index), and which AI surfaces take pages from which index: "
+  "Bing for Copilot, Yahoo, DuckDuckGo, Ecosia and partly ChatGPT; Brave for Claude; "
+  "Perplexity's own index; Yandex for Alice AI, which cites almost only the top ten; Google "
+  "for Gemini, AI Overviews and AI Mode; Baidu for ERNIE. The data is "
+  "indexgap/data/markets.json (StatCounter), a reference for where people search, not a "
+  "traffic forecast. For Yandex markets it names where search volumes come from now: "
+  "Wordstat in Yandex Cloud Search API, about 20 RUB per 1,000 requests, at most 100 an hour "
+  "and 1,000 a day; the Wordstat methods of the Direct API answer 509 since 2026-10-18, and "
+  "retrying does not help. --json prints the same as data. No network."),
+ ("engines", "Which indexes are green, amber or red, and what to do today",
+  "Optimises for the index, not the interface. For every index of the project (the global "
+  "ones — Google, Bing, Brave, Perplexity, xAI, Apple, Meta — and the regional ones the "
+  "markets in indexgap.json or --countries give a share: Yandex, Naver, Seznam, Staan, "
+  "Baidu) it checks four facts: a console export in the run (--indexed, or the markets block "
+  "of a --doctor JSON), the index's main bot allowed by robots.txt, the bot in the logs "
+  "(--logs, the ai_crawlers section of --doctor, or --visits: a JSON list of rows {date, bot, "
+  "index, url, status}, or an object with them in rows, as indexgap crawlers --import writes "
+  "it), and measured answers (--cite). Green when every applicable fact is there, red when "
+  "none is or the bot is blocked in robots.txt or by the CDN (bot_probe and bot-blocked-cdn "
+  "from the doctor JSON), amber in between; each index that is not green gets one action for "
+  "today. Findings index-uncovered and no-measure. --portfolio prints the table for every "
+  "project of a portfolio JSON, whose projects take the fields markets, indexed, doctor, "
+  "cite, visits and logs; indexgap portfolio shows the same as an \"indexes green/total\" "
+  "column. The interface → index registry is indexgap/data/engines_map.json. --json prints "
+  "data, --strict fails on a red index. No network."),
  ("fetch", "Download a live site for check when there is no build",
   "Reads the sitemap (from --sitemap, robots.txt or /sitemap.xml), obeys "
   "robots.txt, never leaves the host, stops at --limit, and saves each page "
@@ -732,19 +1107,538 @@ COMMANDS = [
   "near-duplicate prompts. pack writes the instructions and prompts for collecting answers "
   "by hand in the apps — a temporary chat, the copy button so links survive, "
   "answers/<engine>/<id>.md, and three samples for the ten prompts closest to buying."),
+ ("analytics", "Set up analytics for visits from AI assistants",
+  "Prints, without touching the network, what you paste into your analytics: a regular "
+  "expression for your own AI channel group in GA4 (valid RE2, dots escaped; put the channel "
+  "above Referral, because GA4 assigns a session to the first channel that matches, and the "
+  "built-in AI Assistant channel added on 2026-05-13 leaves out Perplexity), a Yandex Metrica "
+  "segment condition on the referrer (Metrica has no AI source of its own and Alice sets no "
+  "UTM tags; the same expression goes into the API filters parameter), and an optional "
+  "\"How did you hear about us?\" form field with ChatGPT, Perplexity, Google AI, Alice, "
+  "Claude and other — the only way to count clicks from the ChatGPT app, which arrive with no "
+  "referrer and land in Direct or Unassigned. The assistant domains live in "
+  "indexgap/data/ai_referrers.json with their date. check --forms finds lead forms without "
+  "that field; doctor --logs counts people who came from an assistant, by referrer or "
+  "utm_source, next to the AI bots — a lower bound, since referrer-less clicks are invisible "
+  "there too. --out writes the same text, or JSON for a .json name."),
+ ("listings", "A short checklist of directories worth a listing",
+  "Reads brand.json and prints the directories and platforms worth a listing, grouped: SaaS "
+  "directories (SaaSHub and PeerPush with dofollow links, AlternativeTo and Product Hunt "
+  "nofollow or ugc and valuable as mentions), review sites (G2 and Capterra, link attribute not "
+  "checked; G2 is among Perplexity's most cited sources), MCP catalogues (the official MCP "
+  "Registry, Glama, MCP Market, and the Claude Connectors Directory, which takes only remote "
+  "HTTPS servers with OAuth — local MCPB packages are deprecated) and article platforms "
+  "(links inside Dev.to and Substack articles are dofollow; Hashnode, Medium and GitHub are "
+  "nofollow). Smithery is not suggested: its proxy closed on 2026-10-31. The list, the "
+  "attributes and the date they were checked live in indexgap/data/listings.json. More than "
+  "10–20 directories per domain is not needed: Google's spam policies count links from "
+  "low-quality directories as link spam. With --fetch the pages you list under \"listings\" "
+  "in brand.json (your card, a category page) are downloaded the way cite --targets --fetch "
+  "downloads cited pages, and searched for the brand name and domain; a page that could not "
+  "be read is reported as unread, never as not listed. --out writes the checklist as CSV. "
+  "The same rule applies to the pages in cite --targets targets.csv: paying for a link there — "
+  "Respona (about $100–500 a link), Miralinks, GoGetLinks, Sape — is buying links, acceptable "
+  "only with rel=\"sponsored\"; the package neither looks for nor recommends such offers. "
+  "Whether the facts about the brand (founding year, phone, prices) agree across its "
+  "profiles is a separate command: indexgap entity."),
+ ("domain-check", "Check a domain's past before you buy it",
+  "Reads the domain's homepage history from the Wayback Machine CDX API (output=json, "
+  "fl, filter=statuscode:200, collapse=timestamp:6 for one snapshot a month, from/to, "
+  "limit): first and last snapshot, snapshots per year and gaps longer than a year. It reads "
+  "5-10 snapshots spread over the history in raw (id_) mode for the title, the language and "
+  "a text sample, and matches the topic against the project's words from brand.json, "
+  "indexgap.json or a build folder (--project): high, medium or low. It looks for doorway "
+  "titles, a language change, parking pages, casino, pharma, adult and payday-loan words "
+  "outside the project's niche, and PBN traces (a homepage linking to many unrelated sites). "
+  "--links reads an export you made: Ahrefs API v3 field names (domain, anchor, first_seen, "
+  "url_from, is_spam, links_to_target, refdomains) or a simple domain,anchor,first_seen CSV; "
+  "no other format is guessed. The verdict is buy-and-build, redirect-only (a 301 to a "
+  "related project) or skip, with reasons and a note on Google's expired domain abuse "
+  "policy (developers.google.com/search/docs/essentials/spam-policies#expired-domains). "
+  "Without --fetch the network is not touched and the command prints the requests it would "
+  "make; --fetch waits two seconds between requests and sends the package's User-Agent; "
+  "--save keeps the CDX response and the snapshots for --offline. Public archive data only: "
+  "nothing is bought or submitted."),
+ ("entity", "Profiles of the brand off the site, checked against brand.json",
+  "Prints a dated checklist of the places an AI answer learns who you are from "
+  "(indexgap/data/entity.json): company databases (Crunchbase, LinkedIn, Wikidata), reviews "
+  "(G2, Capterra, Trustpilot, Clutch), app stores (App Store, Google Play) and maps (Google "
+  "Business Profile, Apple Business Connect, Bing Places, Yandex Business and 2GIS, the last "
+  "two with the markets they matter in). brand.json gains two optional fields: \"facts\" "
+  "(name, founded, address, phone, email, prices) and \"profiles\" (a site id or name mapped "
+  "to the address of your profile; for Wikidata the QID). Without --fetch nothing touches the "
+  "network. With --fetch only those addresses are downloaded, Wikidata through "
+  "Special:EntityData, and every fact the profile shows is compared with brand.json: a "
+  "different value is entity-fact-mismatch, a missing one is not. --out writes JSON, "
+  "--strict exits 1 on a mismatch. G2 and Capterra are also in indexgap listings, which is "
+  "about directories and link attributes; entity is about the facts being the same "
+  "everywhere."),
+ ("maps", "Which map listings the project's markets need, and the traffic they send",
+  "For each market (--countries RU,KR or \"markets\" in indexgap.json) prints the key maps "
+  "and the other ones worth a listing, with the owner product behind each (Google Business "
+  "Profile, Apple Business Connect, Bing Places, Yandex Business, 2GIS, Naver Smart Place, "
+  "Kakao, Baidu Maps, Amap, Huawei Business Connect for Petal Maps, Firmy.cz for Mapy.cz, "
+  "Waze, OpenStreetMap; TomTom and HERE through listing-management services). The reference "
+  "is indexgap/data/maps.json: every fact names its page and says whether it was read on the "
+  "vendor's site or seen only in a search snippet. --brand brand.json checks which listings "
+  "are given under \"profiles\" (the same field and ids as indexgap entity) and whether the "
+  "website links under \"website_links\" carry UTM parameters. --fetch downloads only those "
+  "listing pages and compares the name, the postal code and the phone with brand.json facts. "
+  "--perf reads the JSON response of the Business Profile Performance API "
+  "(fetchMultiDailyMetricsTimeSeries; the value of a day is an int64 string, omitted when "
+  "zero) and prints views on Maps and Search, calls, direction requests and website clicks. "
+  "Exports of Yandex Business, Apple Business Connect and 2GIS are not read yet: their "
+  "columns are not documented. indexgap analytics prints a Maps channel for GA4 and a "
+  "Metrica segment; doctor --logs counts visitors referred by a web map, a lower bound. "
+  "No network without --fetch."),
  ("cite", "Measure whether AI search cites and recommends you",
-  "Asks Perplexity, the OpenAI Responses API, Gemini, Grok, DeepSeek, Qwen, GLM, Doubao, "
-  "Mistral and Alice AI (Yandex AI Studio) a set of real user questions and counts how often your domain "
-  "comes back among the sources. The only command that needs API keys, and it sends nothing "
-  "without an explicit flag. --import reads answers collected elsewhere — a folder of pasted app "
-  "answers, an open-geo run artifact or a canonry results export — and scores them against "
+  "Asks Perplexity, the OpenAI Responses API, Gemini, Grok, Claude (Messages API web search), "
+  "DeepSeek, Qwen, GLM, Doubao, Mistral, Alice AI (Yandex AI Studio) and Brave Answers "
+  "(cited answers from the Brave Search index, BRAVE_ANSWERS_API_KEY) a set of real user "
+  "questions and counts how often your domain comes back among the sources. The only command "
+  "that needs API keys, and it sends nothing without an explicit flag. --provider brave records "
+  "positions in the Brave Search top 20 (yours, the competitors' from brand.json, third-party "
+  "pages, which --targets writes with source=brave); it is a search results page, not an AI "
+  "answer, and is reported apart from citations. --brave-site shows how many pages Brave returns "
+  "for site:. --import reads answers collected elsewhere — a folder of pasted app answers "
+  "(engine folders include gigachat, quark, reddit and the AI browser assistants comet, neon, "
+  "dia, leo, genspark and fellou), an open-geo run artifact or a canonry "
+  "results export — and scores them against "
   "prompts.csv and brand.json: brands named, own citations, and the recommended and loss "
   "lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. "
   "--facts checks prices and percentages in the answers against the site, --targets writes "
-  "the third-party pages the answers cite. --baseline compares with a previous measurement "
+  "the third-party pages the answers cite. The report shows where AI takes its sources in your "
+  "niche — video, forums, social, review sites, media, reference, government, competitors, your "
+  "own site — counted only from the collected answers. --baseline compares with a previous measurement "
   "of the same prompt set and calls a change notable only when an exact Fisher test "
-  "separates it from noise."),
+  "separates it from noise. --provider all asks every provider that has a key and names the "
+  "skipped ones in one line; the result is one table across providers. Every answer and row "
+  "in the cite JSON carries collected_via (api, app_paste or browser): pasted answers are "
+  "app_paste unless the folder is named with browser (answers-browser/) or has a meta.json "
+  "with collected_via; older JSON without the field is read as api for a measurement and "
+  "app_paste for an import. --common-crawl checks the domain in the latest Common Crawl "
+  "index (not-in-common-crawl)."),
+ ("ctr-gap", "Snippets that get fewer clicks than the site's own curve",
+  "Reads a performance export and builds the site's own CTR curve: the median CTR per position "
+  "bucket 1, 2, 3, 4–5 and 6–10, with a note on every bucket that has too few rows. Accepted "
+  "inputs: the Search Console export (the zip, the xlsx, or Queries.csv and Pages.csv, with "
+  "headers in the console's language, Russian included), a CSV in the API's shape "
+  "date,page,query,clicks,impressions,ctr,position, and the Ahrefs API reports gsc-pages, "
+  "gsc-keywords and gsc-ctr-by-position as JSON or CSV with the field names from the API "
+  "documentation (the last one is printed next to the curve as a mean and never used for "
+  "findings). Rows at or above --min-impressions whose CTR is below their bucket's median "
+  "become ctr-below-curve, with missed clicks labelled as a model; rows whose results page has "
+  "an AI Overview (--serp, or a serp_features column) become aio-present instead. --serp also "
+  "reads a DataForSEO SERP API response for Google Organic (live/advanced or task_get/advanced: "
+  "tasks[].result[] with keyword and items[].type organic and ai_overview, as documented by "
+  "DataForSEO); a DataForSEO file whose results it cannot find is an error that names the "
+  "fields it saw. "
+  "ctr_targets.csv lists URL, query, the current title and description read from the build "
+  "(--dir and --site, or indexgap.json), position, bucket, gap and the modelled loss. "
+  "--compare DATE prints two equal windows, --window days before the date and the same number "
+  "from it (14 and 14 by default), with both date ranges; if the export does not cover both "
+  "windows completely the command refuses instead of comparing unequal periods. Nothing "
+  "touches the network, and the package never suggests click inflation or CTR-manipulation "
+  "services. Rows are parsed by indexgap/gsc.py, which other commands can share. With the "
+  "build, it also prints demand without a page: the queries sorted into intent classes "
+  "(pricing, X vs Y, alternatives, best-of, integrations, how-to…) and the classes with "
+  "impressions and no page type that serves them (see the traffic guide)."),
+ ("integrations", "Which external services are connected, and do the keys work",
+  "Lists every outside service the package can use — each cite provider (taken from the "
+  "code, so a new provider shows up by itself), Brave Search, Claude, Baidu link push, the "
+  "Yandex Webmaster API, the Bing Webmaster API, Cloudflare and IndexNow — with what it is for, the environment "
+  "variable it reads, whether that variable is set, where to get a key and what stops working "
+  "without it, then how many of them are connected. Key values are never printed, not even in "
+  "part, and without a flag nothing touches the network. --send makes one free request per "
+  "configured service, such as listing models or verifying a token, and reports OK, key "
+  "rejected (401/403), no network or an unexpected answer with advice; where no free request "
+  "exists it spends nothing and prints the one-question cite command that would check it. "
+  "--json prints the same for scripts and scheduled runs, with where each key comes from "
+  "(environment, project file or key store) and never its value. integrations setup asks for "
+  "the keys step by step, grouped by goal (measure AI answers, index faster, logs and CDN, "
+  "markets), with what each unlocks, free or paid, and where to get it; input is hidden, "
+  "Enter skips, and with --send each entered key gets the same free check (without it "
+  "nothing touches the network; --no-check is still accepted and does nothing). "
+  "integrations set NAME reads a key from stdin for scripts (--send checks it), unset NAME "
+  "removes it, where lists the source of every key. A cite provider whose URL is changed "
+  "in indexgap.json (another region or a workspace, such as Qwen on dashscope.aliyuncs.com) "
+  "is checked on that host. The services, groups, prices, key pages "
+  "and free endpoints live in indexgap/data/integrations.json. The list ends with a "
+  "Connectors (MCP) block — which connector supplies data for which IndexGap step — and "
+  "--connectors prints only the connector table (with --json, only its JSON): see below."),
+ ("timeline", "Which content worked, against when it was published and edited",
+  "Links each page's publish and edit history with its search results, for sites with "
+  "thousands of pages and years of history. The publication date is the file's first git "
+  "commit and the edits are the later ones, with lines added and removed (one git log -M "
+  "--numstat over the folder, renames followed); without git the dates come from front "
+  "matter, JSON-LD and sitemap lastmod. Results come from Performance → Pages exports of "
+  "Search Console, Bing or Yandex Webmaster passed with --perf: either with a date column "
+  "(the API-style export) or one file per period, with the period in the file name or in "
+  "a label. For each page it prints the publication date, the number of edits, the last "
+  "substantive edit (--min-lines), the clicks and impressions trend, and for each "
+  "substantive edit a comparison of equal windows before and after it (--window, 28 days), "
+  "labelled rose, fell, no clear change or too little data. The site summary has cohorts "
+  "by publication month, pages without a single impression, decaying pages, edits followed "
+  "by a drop and a breakdown by section. --cite and --history add AI citations and indexing "
+  "state. It is correlation, not cause: every comparison is set against the whole site over "
+  "the same days. No network; --out writes JSON or CSV."),
+ ("indexnow", "IndexNow for one project or the whole portfolio",
+  "setup makes a key for each project, writes the key file (<key>.txt, containing the key) "
+  "into the publish root — --key-dir, or public/ or static/ next to indexgap.json — and records "
+  "key, key_dir and, with --sitemap, the sitemap under \"indexnow\" in indexgap.json. A project "
+  "that is already set up is left alone; --rotate issues a new key; a missing key file is "
+  "written again. With --portfolio portfolio.json it does the same for every project, each "
+  "with its own key, since a key belongs to one domain. No network. push --changed sends what "
+  "changed: by default the sitemap URLs whose lastmod is on or after the last accepted "
+  "submission (or --since YYYY-MM-DD), or with --source git the pages whose files changed in "
+  "git since --since <revision>; --urls takes a ready list. URLs without lastmod and URLs of "
+  "another host are skipped and counted. The URLs go to api.indexnow.org with the same code as "
+  "notify (batches of up to 10,000, no redirects followed, accepted batches kept on a later "
+  "failure). Without --send nothing leaves the machine; with --send every answer is appended "
+  "to .indexgap-indexnow.jsonl next to indexgap.json, and the next run starts from it. The first "
+  "--send without a log and without --since needs --first, so a missing log never resubmits a "
+  "whole site by accident. A sitemap given as a URL is downloaded only with --fetch. notify "
+  "still works as before and now also reads the key from indexgap.json. Neither command "
+  "reaches Google, which is not in IndexNow."),
+ ("bing", "Bing Webmaster API: export queries, pages and crawl errors; submit URLs",
+  "pull downloads, for the site in --site or indexgap.json, the query statistics "
+  "(GetQueryStats), the page statistics (GetPageStats) and the crawl issues (GetCrawlIssues) "
+  "into bing-queries.csv, bing-pages.csv and bing-crawl-issues.csv in --out-dir. The site is "
+  "first matched against the account's sites (GetUserSites), so an unverified or missing site "
+  "is named instead of failing later. Dates in the WCF form /Date(ms)/ become YYYY-MM-DD; the "
+  "numbers are written as the API returns them. Crawl issues are written with whatever columns "
+  "the API sends, because their field names could not be confirmed in Microsoft's "
+  "documentation. submit is the fallback to IndexNow: the URL Submission API (SubmitUrlBatch, "
+  "batches of 500) within the daily quota read from GetUrlSubmissionQuota on every --send; "
+  "URLs over the quota are reported and left to IndexNow. Without --send it only prints what "
+  "would go. The key is BING_WEBMASTER_API_KEY, from the environment only, sent as the apikey "
+  "parameter the API requires and masked in every message; indexgap integrations --send checks "
+  "it for free with GetUserSites. Endpoints, fields and sources are in "
+  "indexgap/data/bing.json. The Copilot / AI Performance report has no API method and no "
+  "export sample yet, so it is not supported."),
+ ("skills", "Install the agent skills anywhere, without cloning the repository",
+  "list prints every skill bundled with the package, its languages and its purpose. install "
+  "copies them from the installed package itself, so uvx indexgap skills install --global "
+  "works with nothing but uv: Claude Code reads ~/.claude/skills/ (or .claude/skills/ in a "
+  "project); Codex and the generic target use the Agent Skills folders ~/.agents/skills/ and "
+  ".agents/skills/ plus a block in AGENTS.md; Cursor gets .cursor/skills/ and a "
+  ".cursor/rules/indexgap.mdc rule; Gemini CLI gets ~/.gemini/skills/ or .gemini/skills/ "
+  "and a section in GEMINI.md. Only the part between the BEGIN/END indexgap markers is ever "
+  "written into those files, a second run replaces it instead of adding a copy, and "
+  "--dry-run prints what would be written. --only installs some skills, --lang picks "
+  "Russian or English. pack --out DIR writes one ZIP per skill with the skill folder at the "
+  "top, the layout claude.ai and Claude Desktop take under Customize, Skills; each release "
+  "on GitHub carries the same ZIPs. No network."),
+ ("mcp", "Serve the package as MCP tools over stdio",
+  "A Model Context Protocol server in the standard library: JSON-RPC 2.0 over stdin and "
+  "stdout, the initialize handshake (protocol revisions 2024-11-05 to 2025-11-25) and the "
+  "stateless 2026-07-28 revision with server/discover. Tools wrap check, doctor, diff, cite "
+  "--import, markets, integrations, analytics, listings, sitemap, prompts lint, profiles and "
+  "the skill list, run the command in-process and return its JSON report. Reports go to "
+  "out_dir, or to a fresh temporary directory; nothing else is written. Paths in "
+  "arguments and out_dir must lie inside the folder the server starts in or a folder "
+  "listed in INDEXGAP_MCP_ROOTS; the key store and .env files are never read. Anything that "
+  "touches the network (doctor --live and the probes, a sitemap URL, listings and cite "
+  "fetch, integrations checks, the Baidu push) is refused unless the call passes send: true. "
+  "stdout carries only the protocol: everything the commands print goes to the log in the "
+  "result or to stderr."),
 ]
+
+
+# Разделы страницы команды сверх описания: то, что не уложить в абзац.
+COMMAND_NOTES = {
+ "integrations": """
+<h2>Where keys come from</h2>
+<p>Every command that needs a key asks one resolver, in this order:</p>
+<ol>
+<li>the real environment (<code>export OPENAI_API_KEY=…</code>, CI secrets); an empty
+variable counts as unset;</li>
+<li>a project key file, only when you opt in: <code>"env_file": ".env"</code> in
+indexgap.json or <code>--env-file .env</code> (before any command, or after cite, notify, doctor and integrations). A <code>.env</code> in the
+directory is never read on its own. Add it to <code>.gitignore</code> before you use it;</li>
+<li>the key store <code>~/.config/indexgap/keys.env</code>
+(<code>$XDG_CONFIG_HOME/indexgap/keys.env</code>; <code>%APPDATA%\\indexgap\\keys.env</code>
+on Windows).</li>
+</ol>
+<p>The store is written only by <code>integrations setup</code> and
+<code>integrations set</code>, with mode 0600 in a 0700 directory. A store readable by the
+group or by everyone gets a warning with the <code>chmod 600</code> to run. A store path inside
+a git working tree (a dotfiles repository, say) is refused without <code>--force</code>.
+Values are never printed: the list, <code>where</code>, the JSON and error messages show the
+variable name and its source only, and known values are masked in any error text.</p>
+<pre><code>indexgap integrations setup                 # step by step, hidden input
+indexgap integrations setup --group index   # only the indexing keys
+printf %s "$KEY" | indexgap integrations set OPENAI_API_KEY --send
+indexgap integrations unset OPENAI_API_KEY
+indexgap integrations where                 # env / project file / key store per key
+</code></pre>
+<p><code>notify</code> takes the IndexNow key from <code>INDEXNOW_KEY</code> when
+<code>--key</code> is not given.</p>
+<h2>CI: secrets to the environment</h2>
+<p>In CI nothing needs to be on disk. Put the keys in the repository's secrets and map them
+to the step's environment:</p>
+<pre><code>- name: Notify
+  env:
+    INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+    YANDEX_WEBMASTER_TOKEN: ${{ secrets.YANDEX_WEBMASTER_TOKEN }}
+  run: indexgap notify --send --yandex-recrawl
+</code></pre>
+<h2>For new integrations</h2>
+<p>A new service registers its variable in <code>indexgap/data/integrations.json</code>
+(<code>env</code>, <code>group</code>, <code>cost</code>, <code>docs_url</code>) and reads it
+with <code>keys.get(NAME)</code>, or <code>keys.environ()</code> where code takes an
+<code>env</code> mapping. setup, set, where and the list pick it up with no other change.</p>
+<h2>Connectors (MCP)</h2>
+<p>IndexGap never installs, starts or calls an MCP server. The agent pulls data through
+the connector, saves it as a file, and an IndexGap command reads the file offline.
+<code>indexgap integrations --connectors</code> prints, for each service, its MCP status
+(official remote, official local, unofficial only, none needed, not confirmed), the address
+or package, how to connect it, which command reads its output and in which format, what is
+not supported yet and what was verified and how. The registry, with its source and date, is
+<code>indexgap/data/connectors.json</code>.</p>
+<ul>
+<li>Ahrefs: <code>gsc-pages</code>/<code>gsc-keywords</code> → <code>ctr-gap</code>;
+<code>site-explorer-organic-keywords</code> (<code>serp_features</code>) → <code>ctr-gap --serp</code>;
+<code>site-explorer-top-pages</code> → <code>doctor --indexed ahrefs=…</code>;
+<code>site-explorer-referring-domains</code>, <code>site-explorer-anchors</code> →
+<code>domain-check --links</code>; <code>bot-analytics-crawled-pages-by-crawler</code> →
+<code>crawlers --import ahrefs-bot</code>.</li>
+<li>DataForSEO (<code>https://mcp.dataforseo.com/mcp</code>, custom connector with OAuth):
+the Google Organic SERP API response → <code>ctr-gap --serp</code>.</li>
+<li>Cloudflare (<code>https://mcp.cloudflare.com/mcp</code>): bot settings and AI Crawl
+Control stay in Cloudflare; Logpush <code>http_requests</code> files →
+<code>crawlers --import cloudflare</code>.</li>
+<li>Crunchbase: profile facts next to <code>facts</code> in brand.json → <code>entity</code>.</li>
+<li>Bing Webmaster: only unofficial MCP servers exist; use <code>indexgap bing pull</code>.</li>
+<li>Topvisor: only an unofficial MCP; no positions import yet (the format was not checked
+against the documentation).</li>
+<li>Keyword and rank tools (Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so,
+Similarweb): keyword exports as a CSV with a <code>keyword</code> column → <code>plan</code>;
+positions without impressions are not imported.</li>
+<li>OpenAI, Gemini, xAI, Perplexity, Brave: keys for <code>cite</code>, no MCP needed.</li>
+</ul>
+<p>An unofficial server receives the user's API key: read its code before running it.</p>
+""",
+ "doctor": """
+<h2>Mainland China and Baidu: --market CN</h2>
+<p><code>indexgap doctor ./public --site https://example.com --market CN</code> runs
+readiness checks for a Chinese version of the site. They tell you what keeps Baidu and a
+reader in mainland China from reaching a page; they do not promise a position in Baidu, and
+nothing in them predicts traffic.</p>
+<ul>
+<li><a href="../checks/cn-blocked-asset.html">cn-blocked-asset</a> — a zh-* page loads Google
+Fonts, Tag Manager, Analytics, reCAPTCHA, a YouTube embed or another host from
+<code>indexgap/data/cn_blocked_hosts.json</code> (with its source and date).</li>
+<li><a href="../checks/cn-host-risk.html">cn-host-risk</a> — the response headers say Vercel.
+Read only from the request <code>--probe-bots</code> makes; without that flag nothing goes
+over the network.</li>
+<li><a href="../checks/baidu-not-verified.html">baidu-not-verified</a>,
+<a href="../checks/zh-hreflang-missing.html">zh-hreflang-missing</a>,
+<a href="../checks/baiduspider-blocked.html">baiduspider-blocked</a> — verification in Baidu
+Search Resource Platform, hreflang on Chinese pages, Baiduspider in robots.txt.</li>
+<li><a href="../checks/js-shell.html">js-shell</a> on zh-CN pages is already critical; with
+--market CN its message adds that Baiduspider renders JavaScript worse than Googlebot.</li>
+</ul>
+<p>The market can also come from indexgap.json: <code>"markets": ["CN"]</code>. A site with
+no zh-* pages gets the site-level checks and a plain note that there are no Chinese pages to
+check.</p>
+<h2>Sending pages to Baidu</h2>
+<p>Baidu does not take part in IndexNow, so <code>indexgap notify</code> never reaches it.
+<code>doctor --market CN</code> prints how many Chinese pages would go to Baidu's link push
+API; <code>--send</code> sends them (plain text, one URL per line, up to 2,000 per request)
+with the key from <code>BAIDU_PUSH_TOKEN</code>. The push is free; Baidu returns the site's
+remaining daily quota, and the run stops when it reaches zero. Pages closed to Baiduspider in
+robots.txt are not sent.</p>
+<h2>Check the demand first</h2>
+<p>--market CN starts with a question the package cannot answer for you: do people in China
+actually look for what the site sells? Travel makes the point well. Citizens of the PRC
+enter Singapore visa-free for 30 days (since 9 February 2024) and Thailand visa-free, and
+the UAE gives them a free visa on arrival — a page selling visa help for those trips has
+little paid demand to win. Paid demand from China does exist for visas to Australia
+(subclass 600) and Vietnam. Look at your own query data and your Baidu index report before
+translating anything.</p>
+""",
+ "timeline": """
+<h2>Inputs</h2>
+<pre>indexgap timeline ./content --site https://lumenly.example \\
+  --perf google=gsc-pages-daily.csv \\
+  --perf bing@2026-01-01..2026-03-31=bing-pages.csv \\
+  --cite cite-2026-05.json --history .indexgap-history \\
+  --out timeline.json --out timeline.csv</pre>
+<ul>
+<li><strong>Content folder.</strong> Pages are mapped to URLs exactly as <code>check</code>
+does. When the folder is in git, the publication date is the first commit of the file
+(commit date, renames followed) and every later commit is an edit. Commits closer than seven
+days merge into one edit; an edit smaller than <code>--min-lines</code> (10 lines added +
+removed) is not substantive. A shallow clone is reported: its first commit is not the
+publication. Without git, <code>date</code>/<code>published</code> and
+<code>lastmod</code>/<code>updated</code> in front matter, <code>datePublished</code> and
+<code>dateModified</code> in JSON-LD and <code>&lt;lastmod&gt;</code> from a local
+<code>--sitemap</code> are used; a lastmod shared by most pages is a build date and is
+ignored.</li>
+<li><strong>--perf.</strong> A Performance → Pages export with clicks and impressions per
+page. With a date column every row is one day; without one, the period comes from the file
+name (<code>pages-2026-01-01_2026-01-28.csv</code>) or a label
+(<code>google@2026-01-01..2026-01-28=pages.csv</code>) and its numbers are spread evenly over
+its days. Two files of the same engine with overlapping periods are not added up. Several
+engines are compared separately; the summary uses the one with the most impressions.</li>
+<li><strong>--cite</strong> takes <code>indexgap cite</code> runs (AI citations per page and
+date), <strong>--history</strong> a <code>doctor --history</code> folder (whether the page was
+indexed in each run).</li>
+</ul>
+<h2>How an edit is judged</h2>
+<p>The before window is the <code>--window</code> days before the edit, the after window the
+same number of days after it; the edit day is in neither. Clicks are compared when both
+windows together have at least 20, otherwise impressions when they have at least 100,
+otherwise the label is <em>too little data</em> — as it is when the export does not cover
+the windows or the before window reaches back past publication. The expected after value is
+the before value times the change of the whole site over the same windows. The edit is
+labelled <em>rose</em> or <em>fell</em> only when the page differs from that expectation by
+more than 20% and by more than twice the counting noise; otherwise <em>no clear change</em>.
+If another edit falls inside the after window, it is named.</p>
+<p>This is correlation in time, not cause. Seasonality, search updates and site-wide shifts
+move every page; the site-wide comparison makes them visible, it does not remove them.</p>
+<h2>Site summary</h2>
+<ul>
+<li><strong>Cohorts</strong> by publication month: the share of pages with any clicks
+(impressions when the export has no clicks) in their first 30, 90, 180 and 365 days, counted
+only over pages whose first days the export covers.</li>
+<li><strong>Never shown</strong>: no impression in <code>--never-days</code> (90) or more days
+of data after publication.</li>
+<li><strong>Decaying</strong>: a peak window of impressions, then the last two windows below
+half and 70% of it, after adjusting for the whole site.</li>
+<li><strong>Edits followed by a drop</strong>, worst first, and a <strong>section</strong>
+table by the first path segment.</li>
+</ul>
+""",
+ "indexnow": """
+<h2>Send after the deploy: Vercel and CI</h2>
+<p>Submit once the new pages are online, never during the build: participants fetch the URL
+and the key file right away. A build step (or <code>postbuild</code>) may only run
+<code>indexgap indexnow setup</code>, which writes the key file into <code>public/</code>, and
+a dry run. On Vercel, send from a GitHub Actions job that a successful deployment triggers
+(Vercel reports deployments to GitHub, so <code>deployment_status</code> fires for each one).
+The checkout in CI is fresh, so there is no log from the previous run: give the window
+explicitly, by git revision or by date.</p>
+<pre><code>name: IndexNow
+on: deployment_status
+jobs:
+  push:
+    if: github.event.deployment_status.state == 'success' &amp;&amp; github.event.deployment.environment == 'Production'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - run: pipx install indexgap
+      # pages kept as files in the repository (Markdown, HTML):
+      - run: indexgap indexnow push --changed --source git --since HEAD~1 --send
+      # or from the live sitemap's lastmod:
+      # - run: indexgap indexnow push --changed --sitemap https://example.com/sitemap.xml --fetch --since "$(date -u -d yesterday +%F)" --send</code></pre>
+<p>For a portfolio, run the same job in each repository, or one scheduled job with
+<code>indexgap indexnow push --changed --portfolio portfolio.json --since … --send</code>.
+The key is not a secret (its file is public), so it lives in indexgap.json, not in CI
+secrets.</p>
+""",
+ "skills": """
+<h2>Examples</h2>
+<pre><code>uvx indexgap skills list
+uvx indexgap skills install --global                      # Claude Code, every project
+uvx indexgap skills install --project . --agent codex,cursor --lang en
+uvx indexgap skills install --global --agent gemini --dry-run
+uvx indexgap skills pack --out skill-zips                 # ZIPs for claude.ai</code></pre>
+<p>Where each agent looks, as its documentation says (checked December 2026):
+<a href="https://code.claude.com/docs/en/skills">Claude Code</a>,
+<a href="https://developers.openai.com/codex/skills">Codex</a>,
+<a href="https://cursor.com/docs/skills">Cursor</a>,
+<a href="https://geminicli.com/docs/cli/skills/">Gemini CLI</a>. Cursor's global folder is
+~/.agents/skills/ in its current documentation; older versions read ~/.cursor/skills/. The
+ZIP layout and the frontmatter limits (name: lowercase letters, digits and hyphens, at most
+64 characters, the same as the folder; description: at most 1,024 characters) follow
+<a href="https://claude.com/docs/skills/how-to">Create custom skills</a>.</p>
+""",
+ "mcp": """
+<h2>Connecting it</h2>
+<p>Claude Code:</p>
+<pre><code>claude mcp add --scope user indexgap -- uvx indexgap mcp</code></pre>
+<p>Claude Desktop, <code>claude_desktop_config.json</code>; Cursor, <code>.cursor/mcp.json</code>
+or <code>~/.cursor/mcp.json</code>:</p>
+<pre><code>{
+  "mcpServers": {
+    "indexgap": {"command": "uvx", "args": ["indexgap", "mcp"]}
+  }
+}</code></pre>
+<p>VS Code, <code>.vscode/mcp.json</code>:</p>
+<pre><code>{
+  "servers": {
+    "indexgap": {"type": "stdio", "command": "uvx", "args": ["indexgap", "mcp"]}
+  }
+}</code></pre>
+<p>With the package installed by pipx, use <code>"command": "indexgap", "args": ["mcp"]</code>.
+Pass absolute paths in tool arguments: the server resolves relative ones against the
+directory the client starts it in. The server reads and writes only inside that directory;
+list other folders (Search Console exports in Downloads, a report folder) in
+<code>INDEXGAP_MCP_ROOTS</code>, separated like <code>PATH</code>, in the server's
+<code>env</code>. The key store and <code>.env</code> files are never read through the
+server, and key values in results show as <code>***</code>. Keys for integrations and cite
+come from the server's environment, as on the command line.</p>
+<h2>A call</h2>
+<pre><code>{"name": "check", "arguments": {"root": "/srv/lumenly/out",
+  "site": "https://lumenly.example", "out_dir": "/tmp/lumenly-report"}}</code></pre>
+<p>The result's <code>structuredContent</code> carries <code>exit_code</code>,
+<code>log</code> (what the command printed), <code>files</code> written to
+<code>out_dir</code> and <code>data</code>, the report itself. An argument that would use
+the network without <code>send: true</code> comes back as a tool error that says so.</p>
+""",
+}
+
+
+def _ai_browsers_section() -> str:
+    """Раздел страницы doctor: ИИ-браузеры из `indexgap/data/ai_browsers.json`."""
+    ref = json.loads((ROOT / "indexgap" / "data" / "ai_browsers.json").read_text("utf-8"))
+    rows = []
+    for e in ref["browsers"]:
+        det = e.get("detection") or {}
+        how = []
+        if det.get("ua_tokens"):
+            how.append("User-Agent token " + ", ".join(det["ua_tokens"]))
+        if det.get("signature_agents"):
+            how.append("Signature-Agent " + ", ".join(det["signature_agents"]))
+        if det.get("referrers"):
+            how.append("referrer " + ", ".join(det["referrers"]))
+        api = e.get("api")
+        status = "" if e.get("status") == "active" else f" ({e.get('status')})"
+        rows.append(
+            f"<tr><td>{esc(e['name'])}{esc(status)}</td><td>{esc(e.get('vendor') or '')}</td>"
+            f"<td>{esc(e.get('index') or 'not stated')}</td>"
+            f"<td>{esc(('cite --provider ' + api['provider']) if api else 'no')}</td>"
+            f"<td>{esc('; '.join(how) or 'indistinguishable from an ordinary browser')}</td></tr>")
+    return f"""
+<h2>AI browsers: what can and can't be measured</h2>
+<p>Agentic browsers that run on the person's own computer — Comet, Opera Neon, Dia, Edge with
+Copilot, Chrome with Gemini, Brave with Leo, Genspark, Fellou, Sigma — send that browser's
+ordinary User-Agent and do not sign their requests. In a log their visits look like a
+person's, and <code>doctor --logs</code> says so rather than guessing. It reports a separate
+<em>AI browser agents</em> group, apart from crawlers and from people, for what does identify
+itself: the <code>Google-Agent</code> and <code>Claude-Agent</code> tokens of cloud browsers and
+Web Bot Auth requests by their <code>Signature-Agent</code> header (an unknown signer is listed
+under its host). That header is in the log only when request headers are logged — Caddy
+<code>request.headers</code>, Cloudflare Logpush custom fields (<code>RequestHeaders</code>), an
+nginx JSON format with <code>$http_signature_agent</code>. The signature is not verified; the
+CDN does that. A crawler that signs (OAI-SearchBot with a signature) stays a crawler.</p>
+<p>None of these browsers offers a public answer API. The index behind each one does: Sonar
+for Perplexity, the Gemini API for Google, and the Brave Answers API
+(<code>cite --provider brave-answers</code>, key <code>BRAVE_ANSWERS_API_KEY</code>) for Brave.
+Those measure the index, not the browser assistant. The assistants' own answers are collected
+by hand into the <code>comet</code>, <code>neon</code>, <code>dia</code>, <code>leo</code>,
+<code>genspark</code> and <code>fellou</code> folders. ChatGPT Atlas closed on 2026-08-09 and is
+not supported. Data as of {esc(ref['date'])}, from <code>indexgap/data/ai_browsers.json</code>
+(sources per entry; entries without a vendor document are marked unconfirmed there).</p>
+<div class="scroll"><table><thead><tr><th>Browser</th><th>Vendor</th><th>Index</th>
+<th>API</th><th>Detectable in logs</th></tr></thead><tbody>
+{chr(10).join(rows)}
+</tbody></table></div>
+"""
 
 
 # ── шаблон ───────────────────────────────────────────────────────────────────
@@ -800,6 +1694,11 @@ ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
 ul.plain li{display:flex;gap:.7rem;align-items:baseline}
 ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
 ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
 footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
 font-size:.85rem;color:var(--ink3)}
 """
@@ -810,13 +1709,13 @@ def esc(text: str) -> str:
 
 
 def page(path: str, title: str, description: str, body: str,
-         crumbs: str = "") -> None:
+         crumbs: str = "", lang: str = "en") -> None:
     """Одна страница: свой title, свой description, canonical на себя."""
     depth = path.count("/")
     up = "../" * depth
     url = f"{SITE}/{path}"
     doc = f"""<!doctype html>
-<html lang="en">
+<html lang="{lang}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -835,7 +1734,7 @@ def page(path: str, title: str, description: str, body: str,
 <script type="application/ld+json">{{
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":{json.dumps(title)},"description":{json.dumps(description)},
- "url":{json.dumps(url)},"inLanguage":"en",
+ "url":{json.dumps(url)},"inLanguage":"{lang}",
  "datePublished":"{PUBLISHED}","dateModified":"{MODIFIED}",
  "author":{{"@type":"Person","name":"{AUTHOR}"}},
  "publisher":{{"@type":"Organization","name":"indexgap"}},
@@ -849,6 +1748,7 @@ def page(path: str, title: str, description: str, body: str,
   <a class="brand" href="{up}index.html">indexgap</a>
   <a href="{up}checks/index.html">Checks</a>
   <a href="{up}commands/index.html">Commands</a>
+  <a href="{up}guide.html">Guide</a>
   <a href="{REPO}">GitHub</a>
 </nav>
 {crumbs}
@@ -894,9 +1794,23 @@ LEVEL_OVERRIDES = {
                            "message": "OAI-SearchBot is closed: … (critical for the "
                                       "AI-search crawlers, warning for Google-Extended and "
                                       "YandexAdditional, info for training crawlers)"},
+    "content-signal-blocks-ai-answers": {
+        "levels": {"critical", "warning"},
+        "message": "Content-Signal for User-agent: * — ai-input=no: the site asks not to use "
+                   "its content in AI answers (critical for * and AI-search crawlers, "
+                   "warning for other AI agents)"},
+    "content-signal-blocks-search": {
+        "levels": {"critical", "warning"},
+        "message": "Content-Signal for User-agent: * — search=no: the site asks not to build "
+                   "a search index from it (critical for *, Googlebot and Bingbot, warning "
+                   "for other search engines)"},
     "translations-parked": {"levels": {"critical"},
                             "message": "… language versions are closed with noindex and a "
                                        "canonical to the original — parked, not published"},
+    "pagetype-missing": {"levels": {"warning", "info"},
+                         "message": "no page of type “pricing” (pricing) — sites of the saas "
+                                    "profile usually have one (warning or info, as the "
+                                    "profile ranks the type)"},
     "source-note": {"levels": {"warning"},
                     "message": "what the parser has to say aloud: the file was read as "
                                "cp1251, the front matter was not recognised, a canonical "
@@ -906,8 +1820,10 @@ LEVEL_OVERRIDES = {
 
 def collect() -> dict:
     """Реестр проверок из пакета: уровень и текст находки — из исходников."""
+    # Все модули пакета, включая подпакеты, кроме словарей перевода.
     src = "".join(p.read_text(encoding="utf-8")
-                  for p in sorted((ROOT / "indexgap").glob("*.py")))
+                  for p in sorted((ROOT / "indexgap").rglob("*.py"))
+                  if "locale" not in p.relative_to(ROOT / "indexgap").parts)
     # находка — это кортеж (уровень, что, код, tr(текст)); собирается он
     # и через issues.append, и через return [...], поэтому привязки к append нет
     # Текст находки — это все подряд идущие литералы внутри tr(...): длинное
@@ -935,8 +1851,8 @@ def collect() -> dict:
             seen[code] = (max(extra["levels"], key=_RANK.get), extra["message"])
 
     # объединение: часть проверок эмитится, но не имеет записи в FIX
+    # Пропуск в одной из таблиц ловит tests/test_registry.py.
     codes = set(repair.FIX) | set(seen) | set(checks.CODE_WEIGHT)
-    codes -= {"noindex-meta"}
     out = {}
     for code in sorted(codes):
         _level, message = seen.get(code, ("", ""))
@@ -966,6 +1882,13 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
 
     behaviour = []
     measured = fam_slug == "measure"
+    china = fam_slug == "china"
+    if china:
+        behaviour.append(
+            "Reported by <code>indexgap doctor --market CN</code> (or with "
+            "<code>\"markets\": [\"CN\"]</code> in indexgap.json), not by "
+            "<code>indexgap check</code>. Page-level findings fire only on Chinese-language "
+            "pages; a site with none gets an honest note instead.")
     if measured:
         behaviour.append(
             "Reported by <code>indexgap prompts lint</code> or <code>indexgap cite "
@@ -986,7 +1909,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
             "Fixed as a <b>group</b>. A single page out of a duplicate cluster "
             "cannot be fixed alone, so <code>indexgap brief</code> writes one "
             "work order per cluster rather than one per page.")
-    if measured:
+    if measured or china:
         pass
     elif data["template_wide"] and not data["site_level"]:
         behaviour.append(
@@ -1000,7 +1923,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
                 "Reported <b>per page</b> even when it is common. Appearing on "
                 "many pages is the nature of this finding rather than evidence "
                 "of one template defect, so collapsing it would hide real work.")
-    if data["shell_dependent"] and not measured:
+    if data["shell_dependent"] and not measured and not china:
         behaviour.append(
             "Suppressed on JavaScript shells. A page with no text in its source "
             "HTML would trip this check for a reason that is already reported as "
@@ -1021,12 +1944,39 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
         f'<li><a href="{c}.html">{esc(c)}</a><span>{esc(humanise(c))}</span></li>'
         for c in siblings if c != code)
 
-    if measured:
+    if fam_slug == "markets":
+        finding = ("<pre><code>indexgap markets --countries RU,KZ\n"
+                   "# indexgap.json: \"markets\": [\"RU\", \"KZ\"]\n"
+                   "indexgap doctor --sitemap ./public/sitemap.xml "
+                   "--indexed google=gsc.csv --indexed yandex=webmaster.csv</code></pre>"
+                   '<p>See <a href="../commands/markets.html"><code>indexgap markets</code></a> '
+                   'and <a href="../commands/doctor.html"><code>indexgap doctor</code></a>.</p>')
+    elif fam_slug == "engines":
+        finding = ("<pre><code>indexgap engines --doctor indexgap-doctor.json "
+                   "--cite indexgap-cite.json\n"
+                   "indexgap engines --portfolio portfolio.json</code></pre>"
+                   '<p>See <a href="../commands/engines.html"><code>indexgap engines</code></a>.</p>')
+    elif fam_slug == "indexnow":
+        finding = ("<pre><code>indexgap indexnow setup                 # one project\n"
+                   "indexgap indexnow setup --portfolio portfolio.json\n"
+                   "indexgap doctor --sitemap ./public/sitemap.xml\n"
+                   "indexgap portfolio portfolio.json</code></pre>"
+                   '<p>See <a href="../commands/indexnow.html"><code>indexgap indexnow</code></a>.</p>')
+    elif china:
+        finding = ("<pre><code>indexgap doctor ./public --site https://example.com --market CN\n"
+                   "indexgap doctor ./public --site https://example.com --market CN "
+                   "--probe-bots</code></pre>"
+                   '<p>See <a href="../commands/doctor.html"><code>indexgap doctor</code></a>.</p>')
+    elif measured:
         finding = ("<pre><code>indexgap prompts lint prompts.csv --brand brand.json\n"
                    "indexgap cite --import answers/ --prompts prompts.csv "
                    "--brand brand.json --out cite.json</code></pre>"
                    '<p>See <a href="../commands/prompts.html"><code>indexgap prompts</code></a> '
                    'and <a href="../commands/cite.html"><code>indexgap cite</code></a>.</p>')
+    elif fam_slug == "attribution":
+        finding = ("<pre><code>indexgap check --forms\nindexgap analytics --form</code></pre>"
+                   '<p>See <a href="../commands/analytics.html"><code>indexgap analytics</code></a> '
+                   "for the GA4 channel, the Metrica segment and the form field.</p>")
     else:
         finding = ("<pre><code>pipx install indexgap\ncd your-project\nindexgap init\n"
                    "indexgap check</code></pre>\n"
@@ -1092,6 +2042,240 @@ def _help(command: str) -> str:
     text = buf.getvalue().strip()
     # 3.9 говорит «optional arguments», 3.10+ — «options». Оставляем новое.
     return text.replace("\noptional arguments:", "\noptions:")
+
+
+_STATUS = {"covered": "covered", "added": "added in 2.0", "pending": "pending",
+           "out-of-scope": "out of scope"}
+
+
+def _traffic_guide() -> None:
+    """docs/guide-traffic-gaps.html из indexgap/data/surfaces.json и page_types.json."""
+    data = json.loads((ROOT / "indexgap" / "data" / "surfaces.json").read_text(encoding="utf-8"))
+    kinds = json.loads((ROOT / "indexgap" / "data" / "page_types.json").read_text(encoding="utf-8"))
+    from indexgap import pagetypes, profiles
+
+    def sources(item):
+        out = []
+        for src in item.get("sources") or ():
+            mark = "" if src.get("seen") == "read" else " (search snippet only)"
+            out.append(f'<a href="{esc(src["url"])}">{esc(src["url"].split("//", 1)[-1])}</a>'
+                       f'{mark}: {esc(src.get("fact", ""))}')
+        return "<br>".join(out) or "—"
+
+    def cell(item):
+        out = esc(item.get("site", ""))
+        if item.get("finding"):
+            out += f'<br><b>Finding:</b> <code>{esc(item["finding"])}</code>'
+        if item.get("pending"):
+            out += f'<br><b>Pending:</b> {esc(item["pending"])}'
+        if item.get("out_of_scope"):
+            out += f'<br><b>Out of scope:</b> {esc(item["out_of_scope"])}'
+        return out
+
+    rows = "".join(
+        f'<tr><td>{esc(item["name"])}</td><td><span class="tag '
+        f'{"info" if item["status"] in ("covered", "added") else "warning"}">'
+        f'{esc(_STATUS[item["status"]])}</span></td>'
+        f'<td>{esc("; ".join(item.get("commands") or ()) or "—")}</td>'
+        f'<td>{cell(item)}</td><td>{sources(item)}</td></tr>'
+        for item in data["surfaces"])
+
+    def levels(name, want):
+        types = profiles.PROFILES[name]["page_types"]
+        return ", ".join(t for t, lvl in types.items() if (lvl == "warning") == want)
+
+    profile_rows = "".join(
+        f'<tr><td><code>{esc(name)}</code></td><td>{esc(i18n.t(profiles.PROFILES[name]["title"]))}</td>'
+        f'<td>{esc(levels(name, True))}</td><td>{esc(levels(name, False))}</td></tr>'
+        for name in profiles.PROFILES if profiles.PROFILES[name].get("page_types"))
+    intent_rows = "".join(
+        f'<tr><td><code>{esc(item["id"])}</code></td><td>{esc(item["example"])}</td>'
+        f'<td>{esc(item["served_by"])}</td></tr>' for item in data["intents"])
+    type_rows = "".join(
+        f'<tr><td><code>{esc(tid)}</code></td><td>{esc(entry["title"]["en"])}</td>'
+        f'<td>{esc(", ".join(entry["url"][:8]))}…</td>'
+        f'<td>{esc(", ".join(entry.get("schema") or ()) or "—")}</td></tr>'
+        for tid, entry in kinds["types"].items())
+    body = f"""
+<h1>Where traffic comes from, beyond web search</h1>
+<p class="lede">Web search, AI answers and maps are not the only doors. This page lists the
+other surfaces where demand for a business shows up, says which indexgap command covers
+each, and what is pending or deliberately out of scope.</p>
+<p>A vendor fact is linked to the page it was read on; a fact known only from the search
+result snippet of that page is marked so. Reference dated {esc(data["date"])}; the table is
+<code>indexgap/data/surfaces.json</code>.</p>
+<h2>Surfaces</h2>
+<div class="scroll"><table><thead><tr><th>Surface</th><th>Status</th><th>Command</th>
+<th>What the site can do</th><th>Source</th></tr></thead><tbody>{rows}</tbody></table></div>
+<h2>Business profiles and the page types they expect</h2>
+<p><code>indexgap check --profile saas</code> (or ecommerce, local, media, marketplace, app,
+devtools, ymyl) sorts the built pages into page types and reports each expected type that
+has no page as <a href="checks/pagetype-missing.html"><code>pagetype-missing</code></a>:
+warning for the first column, info for the second. The lists are editorial: what sites of
+that kind usually have, not a ranking factor.</p>
+<div class="scroll"><table><thead><tr><th>Profile</th><th>Business</th>
+<th>Expected (warning)</th><th>Usual (info)</th></tr></thead><tbody>{profile_rows}</tbody>
+</table></div>
+<h2>How a page type is recognised</h2>
+<p>By words in the URL path in English, Russian, German, French, Spanish, Portuguese,
+Italian, Turkish, Japanese, Chinese and Korean, by schema.org types in the JSON-LD, by the
+title and H1 for comparisons, and by links to a subdomain of the same site (docs., help.,
+developers.) or to an app store. Inside a blog or news section a page is an article (and a
+comparison, if it is one), never a pricing page. Closed, redirected and empty pages do not
+count. The vocabulary is <code>indexgap/data/page_types.json</code>.</p>
+<div class="scroll"><table><thead><tr><th>Type</th><th>Meaning</th><th>Some URL words</th>
+<th>schema.org</th></tr></thead><tbody>{type_rows}</tbody></table></div>
+<h2>Query intent and demand without a page</h2>
+<p><code>indexgap ctr-gap gsc.csv --dir ./public</code> sorts the exported queries into the
+intent classes below (by explicit words, in the same eleven languages) and prints the
+classes that have at least {pagetypes.MIN_DEMAND} impressions and no page of a type that
+serves them. It is a hint from the words of the queries, not a traffic forecast.</p>
+<div class="scroll"><table><thead><tr><th>Intent</th><th>Example</th><th>Served by</th></tr>
+</thead><tbody>{intent_rows}</tbody></table></div>
+"""
+    page("guide-traffic-gaps.html", "Where traffic comes from beyond web search",
+         "Google Discover, News, Images, Shopping, Jobs, video, app stores, marketplaces, "
+         "forums, review sites and more: what indexgap covers, what is pending and what is "
+         "out of scope, with business profiles and query intents.", body)
+
+
+# ── руководство: длинная версия README ──────────────────────────────────────
+# Исходник — tools/guide/{en,ru}.md (docs/ пересобирается целиком). Разметка —
+# то подмножество Markdown, что есть в README: заголовки, абзацы, списки,
+# таблицы, цитаты, блоки кода, `код`, **жирный**, *курсив* и ссылки.
+
+GUIDE = ROOT / "tools" / "guide"
+_LINKS = {"README.md": "guide.html", "README.ru.md": "guide.ru.html"}
+
+
+def _slug(text: str, seen: dict) -> str:
+    """Якорь как у GitHub: строчные буквы, без знаков, пробелы — дефисы."""
+    base = re.sub(r"[^\w\- ]", "", re.sub(r"<[^>]+>", "", text).lower()).replace(" ", "-")
+    n = seen.get(base, 0)
+    seen[base] = n + 1
+    return base if not n else f"{base}-{n}"
+
+
+def _href(url: str) -> str:
+    if url in _LINKS:
+        return _LINKS[url]
+    if url.startswith("docs/"):
+        return url[len("docs/"):]
+    if not re.match(r"[a-z]+:|#", url):
+        return f"{REPO}/blob/main/{url}"
+    return url
+
+
+def _inline(text: str) -> str:
+    codes: list = []
+
+    def keep(m):
+        codes.append(f"<code>{esc(m.group(1))}</code>")
+        return f"\0{len(codes) - 1}\0"
+
+    text = re.sub(r"`([^`]+)`", keep, text)
+    text = esc(text)
+    text = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)",
+                  lambda m: f'<a href="{html.escape(_href(m.group(2)), quote=True)}">'
+                            f'{m.group(1)}</a>', text)
+    text = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", text)
+    text = re.sub(r"(?<![\w*])\*(?!\s)(.+?)(?<!\s)\*(?![\w*])", r"<i>\1</i>", text)
+    return re.sub(r"\0(\d+)\0", lambda m: codes[int(m.group(1))], text)
+
+
+def markdown(source: str) -> tuple:
+    """(title, html, [(id, h2)]) из Markdown руководства."""
+    lines = source.splitlines()
+    out, toc, seen, title = [], [], {}, ""
+    i = 0
+    item = re.compile(r"^(\s*)([*-]|\d+\.) (.*)$")
+    while i < len(lines):
+        line = lines[i]
+        if not line.strip():
+            i += 1
+            continue
+        if line.startswith("```"):
+            body = []
+            i += 1
+            while i < len(lines) and not lines[i].startswith("```"):
+                body.append(lines[i])
+                i += 1
+            i += 1
+            out.append(f"<pre><code>{esc(chr(10).join(body))}</code></pre>")
+            continue
+        heading = re.match(r"^(#{1,4}) (.*)$", line)
+        if heading:
+            level, text = len(heading.group(1)), _inline(heading.group(2))
+            i += 1
+            if level == 1:
+                title = re.sub(r"<[^>]+>", "", text)
+                out.append(f"<h1>{text}</h1>")
+                continue
+            anchor = _slug(heading.group(2).replace("`", ""), seen)
+            if level == 2:
+                toc.append((anchor, text))
+            out.append(f'<h{level} id="{anchor}">{text}</h{level}>')
+            continue
+        if re.match(r"^-{3,}\s*$", line):
+            out.append("<hr>")
+            i += 1
+            continue
+        if line.startswith("|"):
+            rows = []
+            while i < len(lines) and lines[i].startswith("|"):
+                cells = [c.strip() for c in lines[i].strip().strip("|").split("|")]
+                if not all(re.match(r"^:?-+:?$", c) for c in cells):
+                    rows.append(cells)
+                i += 1
+            head = "".join(f"<th>{_inline(c)}</th>" for c in rows[0])
+            body = "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in r) + "</tr>"
+                           for r in rows[1:])
+            out.append(f'<div class="scroll"><table><thead><tr>{head}</tr></thead>'
+                       f"<tbody>{body}</tbody></table></div>")
+            continue
+        if line.startswith(">"):
+            quote = []
+            while i < len(lines) and lines[i].startswith(">"):
+                quote.append(lines[i][1:].strip())
+                i += 1
+            out.append(f"<blockquote><p>{_inline(' '.join(quote))}</p></blockquote>")
+            continue
+        if item.match(line):
+            ordered = item.match(line).group(2)[0].isdigit()
+            items: list = []
+            while i < len(lines) and lines[i].strip():
+                m = item.match(lines[i])
+                if m and len(m.group(1)) < 2:
+                    items.append(m.group(3))
+                else:
+                    items[-1] += " " + lines[i].strip()
+                i += 1
+            tag = "ol" if ordered else "ul"
+            out.append(f"<{tag}>" + "".join(f"<li>{_inline(t)}</li>" for t in items)
+                       + f"</{tag}>")
+            continue
+        para = []
+        while i < len(lines) and lines[i].strip() and not re.match(
+                r"^(```|#{1,4} |\||>|-{3,}\s*$)", lines[i]) and not item.match(lines[i]):
+            para.append(lines[i].strip())
+            i += 1
+        out.append(f"<p>{_inline(' '.join(para))}</p>")
+    return title, "\n".join(out), toc
+
+
+def guide_pages() -> None:
+    for lang, path in (("en", "guide.html"), ("ru", "guide.ru.html")):
+        title, body, toc = markdown((GUIDE / f"{lang}.md").read_text(encoding="utf-8"))
+        contents = "".join(f'<li><a href="#{a}">{t}</a></li>' for a, t in toc)
+        head, rest = body.split("\n", 1)
+        label = "Contents" if lang == "en" else "Содержание"
+        page(path, f"{title} — indexgap",
+             "The long form of the indexgap README: commands in detail, CI, the funnel, "
+             "the checks and what the package does not claim." if lang == "en" else
+             "Полная версия README indexgap: команды подробно, CI, воронка, проверки и "
+             "чего пакет не обещает.",
+             f'{head}\n<nav class="toc"><h2>{label}</h2><ul>{contents}</ul></nav>\n{rest}',
+             lang=lang)
 
 
 def build() -> None:
@@ -1165,7 +2349,7 @@ the same set of checks the installed version runs — not a description of them.
 <h1>indexgap {esc(name)}</h1>
 <div class="meta"><span class="tag acc">command</span></div>
 <p class="lede">{esc(summary)}.</p>
-<p>{esc(detail)}</p>
+<p>{esc(detail)}</p>{COMMAND_NOTES.get(name, "")}{_ai_browsers_section() if name == "doctor" else ""}
 <h2>Usage</h2>
 <pre><code>{esc(helps[name])}</code></pre>
 <h2>The rest of the pipeline</h2>
@@ -1181,11 +2365,11 @@ the same set of checks the installed version runs — not a description of them.
     rows = "".join(
         f'<tr><td><a href="{n}.html"><code>indexgap {esc(n)}</code></a></td>'
         f'<td>{esc(s)}</td></tr>' for n, s, _ in COMMANDS)
-    page("commands/index.html", "The ten indexgap commands",
+    page("commands/index.html", f"The {len(COMMANDS)} indexgap commands",
          "What each indexgap command does and where it sits in the pipeline, from "
          "auditing the dataset to measuring citations in AI search.",
          f"""
-<h1>The ten commands</h1>
+<h1>The {len(COMMANDS)} commands</h1>
 <p class="lede">The pipeline runs in the order the pages do: audit the dataset
 before generating, audit the pages after, turn the findings into work orders,
 then publish and measure.</p>
@@ -1242,6 +2426,8 @@ green forever.</p>
 <h2>What it looks for</h2>
 <ul class="plain">{fam_list}</ul>
 <p><a href="checks/index.html">All {len(data)} checks →</a></p>
+<p><a href="guide-traffic-gaps.html">Where else traffic and demand come from, and what
+indexgap covers →</a></p>
 
 <h2>Findings are not tasks</h2>
 <p>On a live 2,970-page catalogue the audit reports 6,074 findings.
@@ -1249,10 +2435,13 @@ green forever.</p>
 work orders — because a finding that fires on nearly every page is one template
 defect, and a near-duplicate cluster of 24 pages is one decision, not 24.</p>
 
-<h2>Ten commands</h2>
+<h2>{len(COMMANDS)} commands</h2>
 <p>From auditing the keyword file before a single page exists, through the audit
 itself, to the crawl-to-index funnel and measuring whether AI search cites you.
-<a href="commands/index.html">See all ten →</a></p>
+<a href="commands/index.html">See all {len(COMMANDS)} →</a></p>
+<p>The <a href="guide.html">guide</a> (<a href="guide.ru.html">по-русски</a>) is the
+long form of the README: every command in detail, CI, the funnel and what the
+package does not claim.</p>
 
 <h2>What it costs to run</h2>
 <p>Python 3.9 and up, standard library only. No dependencies, no API keys, no
@@ -1260,6 +2449,9 @@ telemetry, no account. Nothing leaves your machine without an explicit flag. The
 one command that queries AI search engines needs your own keys and sends nothing
 without <code>--send</code>. MIT licensed.</p>
 """)
+
+    _traffic_guide()
+    guide_pages()
 
     # ── robots.txt и sitemap.xml ─────────────────────────────────────────
     urls = sorted(str(p.relative_to(OUT)).replace(os.sep, "/")

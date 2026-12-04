@@ -13,26 +13,20 @@
   хостинга, canonical-form, обвале числа адресов и robots.txt.
 """
 
-import io
 import json
 import os
 import shutil
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
-from indexgap import cli, doctor, publish
+from helpers import run
+from helpers import write
+from indexgap import doctor, publish
 
 SITE = "https://demo.example"
 NS = 'xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"'
-
-
-def write(path, text):
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(text)
 
 
 def urlset(*locs, lastmod="", ns=NS):
@@ -50,15 +44,6 @@ def page(title, body="Plain words about a small example topic for readers.", hea
     return (f'<!doctype html><html lang="en"><head><meta charset="utf-8">'
             f'<title>{title}</title>{head}</head>'
             f'<body><main><h1>{title}</h1><p>{body}</p></main></body></html>')
-
-
-def run(*argv):
-    with mock.patch.object(sys, "stdout", io.StringIO()) as printed:
-        try:
-            code = cli.main(list(argv))
-        except SystemExit as exc:
-            code = exc.code
-    return code, printed.getvalue()
 
 
 class Base(unittest.TestCase):

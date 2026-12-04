@@ -36,7 +36,7 @@ import re
 from collections import Counter, defaultdict
 from urllib.parse import urlsplit
 
-from . import aeo, checks, content, doctor, freshness, profiles, report, settings
+from . import aeo, checks, content, doctor, freshness, indexnow, profiles, report, settings
 from .core import SourceError, check_site_url, load_pages, read_text, url_key
 from .i18n import tr
 
@@ -44,7 +44,11 @@ REQUIRED = ("name", "root", "site")
 # Поля проекта, которые портфель читает. Опечатка (`datset`) молча
 # отключала датасет — о ней теперь пишется заметка.
 KNOWN = REQUIRED + ("profile", "dataset", "sitemap", "robots", "config", "out", "home",
-                    "keyword", "indexed", "freshness")
+                    "keyword", "indexed", "freshness", "markets", "doctor", "cite", "visits",
+                    "logs")
+# Факты для колонки «индексы зелёные/всего» (`indexgap engines`): строка или
+# список путей, относительно файла портфеля.
+EVIDENCE = ("doctor", "cite", "visits", "logs")
 
 # Находки, которые целиком зависят от настраиваемого порога. Если такая
 # срабатывает почти везде, вопрос к порогу, а не к страницам.
@@ -95,8 +99,18 @@ def read_portfolio(path: str) -> list:
                                     or not all(isinstance(x, str) for x in indexed)):
             raise SourceError(tr("{a0}: у проекта «{a1}» поле `indexed` должно быть списком "
                                  "строк.", a0=path, a1=name))
+        for key in EVIDENCE:
+            value = spec.get(key)
+            if value is not None and not (isinstance(value, str) or (
+                    isinstance(value, list) and all(isinstance(x, str) for x in value))):
+                raise SourceError(tr("{a0}: у проекта «{a1}» поле `{a2}` должно быть строкой "
+                                     "или списком строк.", a0=path, a1=name, a2=key))
         resolved = dict(spec)
         resolved["name"] = name
+        for key in EVIDENCE:
+            value = spec.get(key) or []
+            resolved[key] = [os.path.normpath(os.path.join(base, v))
+                             for v in ([value] if isinstance(value, str) else value) if v]
         resolved["_unknown"] = sorted(str(k) for k in spec if k not in KNOWN)
         resolved["site"] = check_site_url(str(spec["site"]))
         for key in ("root", "dataset", "sitemap", "robots", "config", "out"):
@@ -110,6 +124,11 @@ def read_portfolio(path: str) -> list:
         ]
         out.append(resolved)
     return out
+
+
+def own_raw(config_path: str) -> dict:
+    """indexgap.json проекта как есть — или пустой, если его нет."""
+    return indexnow.read_json(config_path) if config_path else {}
 
 
 def report_name(name: str) -> str:
@@ -159,6 +178,7 @@ def run_one(spec: dict, quiet: bool = False) -> dict:
         # проект получал в портфеле другой вердикт — без сверки фактов и
         # без проверки дат.
         own = settings.load_config(spec["root"], spec.get("config", ""))
+        config_path = own.get("_path") or ""
         dataset = spec.get("dataset")
         if not dataset and isinstance(own.get("dataset"), str) and own["dataset"]:
             dataset = os.path.join(os.path.dirname(own.get("_path") or spec["root"]),
@@ -222,6 +242,10 @@ def run_one(spec: dict, quiet: bool = False) -> dict:
             robots = ""
         elif robots:
             blocked = aeo.blocked_urls(pages, aeo.read_robots(robots))
+        indexes = engines_coverage(spec, robots=robots or "", own=own)
+        result["indexes"] = {"green": indexes["green"], "total": indexes["total"],
+                             "counts": indexes["counts"],
+                             "red": [r["index"] for r in indexes["indexes"] if r["status"] == "red"]}
         analysis = checks.run_all(pages, home_url=home, cfg=project.get("checks"),
                                   language=project.get("language", ""), blocked=blocked)
         result["notes"] += analysis.get("notes") or []
@@ -243,6 +267,10 @@ def run_one(spec: dict, quiet: bool = False) -> dict:
         if base and not spec.get("robots"):
             aeo_issues = [i for i in aeo_issues if i[2] != "no-robots"]
         analysis["issues"] += aeo_issues
+        # Находки покрытия — только когда проекту дали факты: без них каждый
+        # проект получал бы одинаковые «индекс не покрыт» за отсутствие данных.
+        if any(spec.get(k) for k in EVIDENCE + ("indexed",)):
+            analysis["issues"] += indexes["issues"]
 
         if project["_checks_freshness"]:
             fresh = freshness.check(pages, fresh_cfg)
@@ -268,6 +296,10 @@ def run_one(spec: dict, quiet: bool = False) -> dict:
                 analysis["issues"] = checks.closed_against_sitemap(
                     analysis["issues"], result["notes"], pages, own, build=True)
 
+        # IndexNow — свойство проекта, а не страницы: ключ в indexgap.json и
+        # файл ключа в сборке. Портфель показывает, у кого их нет.
+        mine = indexnow.own_config(config_path, spec["site"], explicit=bool(spec.get("config")))
+        analysis["issues"] += indexnow.finding(own_raw(mine), mine, spec["root"])
         analysis["issues"] = checks.sort_issues(
             checks.drop_closed_noise(analysis["issues"], pages))
         # Принятое намеренно в indexgap.json проекта — так же, как в `check`.
@@ -291,6 +323,28 @@ def run_one(spec: dict, quiet: bool = False) -> dict:
         result["error"] = tr("{a0}: не удалось записать или прочитать ({a1}).",
                              a0=exc.filename or spec.get("out") or name, a1=exc.strerror or exc)
     return result
+
+
+def engines_coverage(spec: dict, robots: str = None, own: dict = None) -> dict:
+    """
+    Покрытие индексов проекта портфеля (`indexgap engines`): рынки — из поля
+    `markets` проекта или его indexgap.json, факты — из `indexed`, `doctor`,
+    `cite`, `visits`, `logs` и robots.txt.
+    """
+    from . import engines_map, markets
+    if own is None:
+        own = settings.load_config(spec["root"], spec.get("config", ""))
+    if robots is None:
+        robots = spec.get("robots") or ""
+        if not robots and not urlsplit(spec["site"]).path.strip("/"):
+            robots = _guess_robots(spec["root"])
+    codes, _bad = markets.parse(spec.get("markets") if spec.get("markets") is not None
+                                else own.get("markets"))
+    ev = engines_map.evidence(indexed=spec.get("indexed") or (),
+                              doctor=spec.get("doctor") or (), logs=spec.get("logs") or (),
+                              visits=spec.get("visits") or (), cite=spec.get("cite") or (),
+                              robots=robots, site=spec["site"])
+    return engines_map.coverage(codes, ev)
 
 
 def _keyword_field(field: str, explicit: bool, fields: list, path: str, notes: list) -> str:

@@ -13,6 +13,10 @@ description: >
 
 # ИИ-поиск: видят ли, называют ли, рекомендуют ли
 
+Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv)
+или поставь один раз — `pipx install indexgap`. Из исходников —
+`PYTHONPATH=<путь> python3 -m indexgap …`.
+
 Порядок — от бесплатного и точного к ручному, потом к платному. Не начинай
 с `cite --send`: это единственная часть пакета, которая тратит деньги
 человека, и без первых шагов её цифре не на что опереться.
@@ -177,3 +181,21 @@ indexgap doctor ./public --site https://example.com --sitemap ./public/sitemap.x
 текста. Не приводи чужую статистику («+X% цитирований»): все цифры в отчёте —
 только из собранных ответов. Дальше — скилл `indexgap-aeo-fix`: что чинить
 и в каком порядке.
+
+## Если есть коннекторы
+
+IndexGap сам не ставит и не вызывает MCP-серверы: ты берёшь данные через
+коннектор, сохраняешь файлом (CSV или JSON — поля как в ответе) и передаёшь
+команде. Какой коннектор для какого шага и что сверено: `indexgap integrations
+--connectors`. Ничего не скрейпь вместо выгрузки: нет выгрузки — так и скажи.
+Неофициальный сервер получает ключ человека — без ревью его кода не предлагай.
+
+* **OpenAI, Gemini, xAI** — MCP не нужен, только ключи для `indexgap cite`
+  (`indexgap integrations setup --group ai`). **Perplexity** — хватает ключа
+  Sonar; официальный MCP поиска — по желанию. **Brave** — тот же `BRAVE_API_KEY`,
+  что у его MCP: `cite --provider brave`.
+* **Crunchbase** — профиль компании сверяй с `facts` в brand.json и впиши адрес в
+  `profiles.crunchbase`, затем `indexgap entity --brand brand.json`: страница
+  Crunchbase часто закрыта входом, а коннектор её читает.
+* **Ahrefs** — выдачу с AI Overview (`site-explorer-organic-keywords`, поле
+  `serp_features`) передавай в `ctr-gap --serp`, а не считай цитированием.

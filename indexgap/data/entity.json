@@ -1,0 +1,40 @@
+{
+  "source": "Profile sites as named in the vendors' own help pages (Google Business Profile, Apple Business Connect, Bing Places for Business, Yandex Business, 2GIS for business); the other map services and their sources in maps.json; Wikidata properties per wikidata.org property pages (P571 inception, P856 official website, P1329 phone number, P968 email address, P6375 street address, P1448 official name); entity data URL per Wikidata:Data access (Special:EntityData); Common Crawl index server per index.commoncrawl.org (collinfo.json lists every crawl, newest first, each with a cdx-api endpoint; queries take url=, output=json and limit=)",
+  "date": "2026-12-04",
+  "profiles": [
+    {"id": "crunchbase", "name": "Crunchbase", "group": "knowledge", "url": "https://www.crunchbase.com"},
+    {"id": "linkedin", "name": "LinkedIn", "group": "knowledge", "url": "https://www.linkedin.com/company/", "note": "login-wall"},
+    {"id": "wikidata", "name": "Wikidata", "group": "knowledge", "url": "https://www.wikidata.org", "note": "wikidata-api"},
+
+    {"id": "g2", "name": "G2", "group": "reviews", "url": "https://www.g2.com", "listings": "G2"},
+    {"id": "capterra", "name": "Capterra", "group": "reviews", "url": "https://www.capterra.com", "listings": "Capterra"},
+    {"id": "trustpilot", "name": "Trustpilot", "group": "reviews", "url": "https://www.trustpilot.com"},
+    {"id": "clutch", "name": "Clutch", "group": "reviews", "url": "https://clutch.co"},
+
+    {"id": "app-store", "name": "App Store", "group": "apps", "url": "https://apps.apple.com"},
+    {"id": "google-play", "name": "Google Play", "group": "apps", "url": "https://play.google.com/store/apps"},
+
+    {"id": "google-business", "name": "Google Business Profile", "group": "maps", "url": "https://business.google.com"},
+    {"id": "apple-business", "name": "Apple Business Connect", "group": "maps", "url": "https://businessconnect.apple.com"},
+    {"id": "bing-places", "name": "Bing Places", "group": "maps", "url": "https://www.bingplaces.com"},
+    {"id": "yandex-business", "name": "Yandex Business", "group": "maps", "url": "https://yandex.ru/sprav", "markets": ["RU", "KZ", "BY", "UZ"]},
+    {"id": "2gis", "name": "2GIS", "group": "maps", "url": "https://2gis.ru", "markets": ["RU", "KZ", "KG", "UZ", "AE"]},
+    {"id": "naver-smart-place", "name": "Naver Smart Place", "group": "maps", "url": "https://smartplace.naver.com", "markets": ["KR"]},
+    {"id": "kakao-place", "name": "Kakao Map", "group": "maps", "url": "https://map.kakao.com", "markets": ["KR"]},
+    {"id": "baidu-merchant", "name": "Baidu Maps", "group": "maps", "url": "https://map.baidu.com", "markets": ["CN"]},
+    {"id": "amap-merchant", "name": "Amap", "group": "maps", "url": "https://www.amap.com", "markets": ["CN"]},
+    {"id": "firmy-cz", "name": "Firmy.cz", "group": "maps", "url": "https://www.firmy.cz", "markets": ["CZ"]},
+    {"id": "huawei-business-connect", "name": "Huawei Business Connect", "group": "maps", "url": "https://bizconnect.huawei.com"},
+    {"id": "openstreetmap", "name": "OpenStreetMap", "group": "maps", "url": "https://www.openstreetmap.org"},
+    {"id": "waze", "name": "Waze", "group": "maps", "url": "https://www.waze.com"}
+  ],
+  "wikidata": {
+    "entity_url": "https://www.wikidata.org/wiki/Special:EntityData/{qid}.json",
+    "properties": {"founded": "P571", "website": "P856", "phone": "P1329", "email": "P968",
+                   "address": "P6375", "name": "P1448"}
+  },
+  "common_crawl": {
+    "collinfo": "https://index.commoncrawl.org/collinfo.json",
+    "limit": 5
+  }
+}

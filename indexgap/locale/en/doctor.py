@@ -324,8 +324,8 @@ MESSAGES = {
         'Perplexity (indexgap cite measurement)',
     '{a0} — каталог; нужен файл лога (можно .gz).':
         '{a0} is a directory; a log file is needed (.gz is fine).',
-    '{a0}: {a1} из {a2} запросов получили 401/403. Похоже, его отсекает защита CDN или WAF, а не robots.txt (Cloudflare блокирует ИИ-ботов по умолчанию) — страницы для этого ИИ-поиска закрыты, хотя robots.txt их разрешает':
-        '{a0}: {a1} of {a2} requests got 401/403. It looks like CDN or WAF protection is cutting it off, not robots.txt (Cloudflare blocks AI bots by default) — the pages are closed to this AI search even though robots.txt allows them',
+    "{a0}: {a1} из {a2} запросов получили 401/403. Похоже, его отсекает защита CDN или WAF, а не robots.txt (у Cloudflare — политики AI Crawler and Agent access и AI Crawl Control) — страницы для этого ИИ-поиска закрыты, хотя robots.txt их разрешает":
+        "{a0}: {a1} of {a2} requests got 401/403. It looks like CDN or WAF protection is cutting it off, not robots.txt (on Cloudflare: the AI Crawler and Agent access policies and AI Crawl Control) — the pages are closed to this AI search even though robots.txt allows them",
     'В логах ({a0} строк) нет ни одного известного бота. Либо это не access-лог (нужен формат combined nginx/Apache или JSON-строки), либо User-Agent в нём не пишется.':
         'The logs ({a0} lines) contain no known bot. Either this is not an access log (the combined nginx/Apache format or JSON lines is needed), or it does not record the User-Agent.',
     'ИИ по запросу человека':
@@ -426,4 +426,23 @@ MESSAGES = {
     "ответ не такой, как у браузера": "a different response from the browser's",
     "браузеру тоже отказано — сравнивать не с чем": "the browser was refused too, so there is nothing to compare with",
     "нет ответа": "no answer",
+    'Content-Signal для User-agent: {a0} — ai-train=no: сайт запрещает обучать на нём модели. На поиск и ответы ИИ этот сигнал не влияет':
+        'Content-Signal for User-agent: {a0} — ai-train=no: the site forbids training models on it. This signal does not affect search or AI answers',
+    'Content-Signal use ({a0}) — расширение формата, которое Cloudflare пока испытывает: immediate — ничего не хранить, reference — индекс, цитата и ссылка, full — пересказ и воспроизведение. Соблюдают его не все краулеры':
+        'Content-Signal use ({a0}) — an extension of the format Cloudflare is still testing: immediate — store nothing, reference — index, excerpt and link back, full — summarise and reproduce. Not every crawler honours it',
+    'Content-Signal для User-agent: {a0} — search=no: сайт просит не строить по нему поисковый индекс и не показывать его в результатах поиска. Если запрет задуман только для ИИ, нужен search=yes и ai-train=no или ai-input=no':
+        'Content-Signal for User-agent: {a0} — search=no: the site asks not to build a search index from it and not to show it in search results. If the opt-out was meant for AI only, it needs search=yes with ai-train=no or ai-input=no',
+    'Content-Signal для User-agent: {a0} — ai-input=no: сайт просит не брать его материалы в ответы ИИ (RAG, grounding, ИИ-ответы поиска). Краулеры, которые соблюдают Content Signals, не возьмут страницы в ответы — для ИИ-поиска это то же, что закрыть его ботов':
+        'Content-Signal for User-agent: {a0} — ai-input=no: the site asks not to use its content in AI answers (RAG, grounding, AI search answers). Crawlers that honour Content Signals will not take its pages into answers — for AI search this is the same as blocking its bots',
+    'Сайт за Cloudflare, и robots.txt на сайте запрещает обучение моделей. Действие, выбранное в Cloudflare для Training, применяется и к краулерам смешанного назначения — тем, что собирают и поиск, и обучение: если там стоит Block, а не Disallow, такие краулеры получают отказ на границе, а не только строку в robots.txt. Проверь Security → Settings → AI Crawler and Agent access policies и AI Crawl Control, а в --logs — нет ли 403 у Googlebot, bingbot и Applebot.':
+        'The site is behind Cloudflare, and the live robots.txt forbids model training. The action chosen in Cloudflare for Training also applies to mixed-purpose crawlers — those that collect for both search and training: if it is set to Block rather than Disallow, such crawlers are refused at the edge, not just given a robots.txt line. Check Security → Settings → AI Crawler and Agent access policies and AI Crawl Control, and in --logs whether Googlebot, bingbot and Applebot get 403.',
+    # 1.33: bots.json, bot-blocked-cdn
+    "проверка браузера": "browser check",
+    "{a0} (индекс {a1}): браузер получил страницу, а этот бот — {a2}. Это бот обучения, на индекс и ответы сегодня он не влияет; если закрывать его не собирались — проверь правила CDN":
+        "{a0} (index {a1}): the browser got the page and this bot got {a2}. It is a training "
+        "bot and does not affect the index or today's answers; if you did not mean to shut "
+        "it out, check the CDN rules",
+    "{a0} (индекс {a1}): браузер получил страницу, а этот бот — {a2}. Похоже, его не пускает CDN или защита от ботов, хотя robots.txt тут ни при чём":
+        "{a0} (index {a1}): the browser got the page and this bot got {a2}. The CDN or bot "
+        "protection looks to be refusing it; robots.txt has nothing to do with it",
 }
