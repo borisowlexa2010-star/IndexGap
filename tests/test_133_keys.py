@@ -115,7 +115,10 @@ class Base(unittest.TestCase):
 
 class TestPaths(Base):
     def test_xdg_home_and_windows(self):
-        self.assertEqual(self.store, os.path.join(self.xdg, "indexgap", "keys.env"))
+        # На Windows XDG не действует: APPDATA пуст, остаётся профиль пользователя.
+        expected = (os.path.join(self.home, "AppData", "Roaming", "indexgap", "keys.env")
+                    if os.name == "nt" else os.path.join(self.xdg, "indexgap", "keys.env"))
+        self.assertEqual(self.store, expected)
         self.assertEqual(keys.store_path({"XDG_CONFIG_HOME": "relative/dir"}, windows=False),
                          os.path.join(self.home, ".config", "indexgap", "keys.env"))
         self.assertEqual(keys.store_path({}, windows=False),
@@ -178,6 +181,7 @@ class TestStore(Base):
         repo = os.path.join(self.tmp, "cfg")
         os.makedirs(os.path.join(repo, ".git"))
         os.environ["XDG_CONFIG_HOME"] = repo
+        os.environ["APPDATA"] = repo          # то же хранилище на Windows
         code, out = self.run_cli(["integrations", "set", "OPENAI_API_KEY"], stdin=Pipe(SECRET))
         self.assertEqual(code, 2)
         self.assertIn("--force", out)

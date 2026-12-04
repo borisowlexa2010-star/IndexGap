@@ -316,7 +316,7 @@ def plan(agent: str = "claude-code", scope: str = "project", project: str = ".",
         raise SourceError(tr("Каталога {a0} нет.", a0=root))
     skills = select(catalog(), only)
     rel_dir = info["skills"][scope]
-    base = (os.path.join(home, rel_dir[2:]) if rel_dir.startswith("~/")
+    base = (os.path.join(home, *rel_dir[2:].split("/")) if rel_dir.startswith("~/")
             else os.path.join(root, *rel_dir.split("/")))
     files = []
     for skill in skills:
