@@ -491,6 +491,8 @@ class Fetcher:
                 with opener(request(url), timeout=self.timeout) as resp:
                     return getattr(resp, "status", 200), resp.read(4_000_000), ""
             except urllib.error.HTTPError as exc:
+                if getattr(exc, "fp", None) is not None:
+                    exc.close()      # иначе Python 3.14 пишет ResourceWarning в stderr
                 if exc.code in (429, 503) and not attempt:
                     continue
                 return exc.code, b"", f"HTTP {exc.code}"
