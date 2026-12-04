@@ -1,6 +1,12 @@
 # Changelog
 
-## 2.0.1 — unreleased
+## 2.0.0 — 2026-12-04
+
+2.0 is the first release that treats IndexGap as a full library rather than a set of
+commands: one registry of indexes behind every AI and search interface, the bot registry
+and reference data as dated JSON, a key store, skills and an MCP server that install
+without the repository, and a stable Python API. Most 1.x commands work unchanged; the
+behaviour changes are listed under *Upgrading from 1.x*.
 
 ### Security
 
@@ -37,23 +43,6 @@
 * `ctr-gap --out` refuses to overwrite a file that is not IndexGap data, like every other
   `--out`, and checks it before reading the exports. Its JSON now carries the `_indexgap`
   and `schema` keys of the other reports.
-
-### Fixed
-
-* A key store that is not UTF-8 text made `integrations set` and `unset` fail with a
-  traceback; it is now a clear error and the file is left as it was.
-* A non-UTF-8 IndexNow registry cache, a broken line in `.indexgap-indexnow.jsonl` and a
-  non-UTF-8 `indexgap.json` during `init` no longer stop the command with a traceback.
-* `doctor --history`: two runs in the same second could both write the same run file;
-  the file name is now taken with exclusive creation.
-
-## 2.0.0 — 2026-12-04
-
-2.0 is the first release that treats IndexGap as a full library rather than a set of
-commands: one registry of indexes behind every AI and search interface, the bot registry
-and reference data as dated JSON, a key store, skills and an MCP server that install
-without the repository, and a stable Python API. Most 1.x commands work unchanged; the
-behaviour changes are listed under *Upgrading from 1.x*.
 
 ### Upgrading from 1.x
 
@@ -989,6 +978,12 @@ behaviour changes are listed under *Upgrading from 1.x*.
   dates. `15 de marzo de 2026` no longer puts the day on the check-by-eye list.
 * `title-h1-mismatch` fired on a short word in another case: «Купить лампу» and
   «Лампа для чтения», «lampę» and «lampa» now share a word.
+* A key store that is not UTF-8 text made `integrations set` and `unset` fail with a
+  traceback; it is now a clear error and the file is left as it was.
+* A non-UTF-8 IndexNow registry cache, a broken line in `.indexgap-indexnow.jsonl` and a
+  non-UTF-8 `indexgap.json` during `init` no longer stop the command with a traceback.
+* `doctor --history`: two runs in the same second could both write the same run file;
+  the file name is now taken with exclusive creation.
 
 ## 1.32.0 — 2026-12-03
 
