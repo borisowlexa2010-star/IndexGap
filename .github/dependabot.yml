@@ -1,0 +1,11 @@
+version: 2
+updates:
+  # The package itself has no dependencies; only the Actions it runs on age.
+  - package-ecosystem: github-actions
+    directories: ["/", "/.github/workflows"]
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ["*"]
