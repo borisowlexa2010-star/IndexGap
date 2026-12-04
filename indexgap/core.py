@@ -972,18 +972,95 @@ def _cyrillic_or_latin(data: bytes) -> str:
 
 
 
+def write_file(path: str, data, private: bool = False, make_dirs: bool = False) -> str:
+    """
+    Атомарная запись файла: временный файл рядом (O_EXCL), затем `os.replace`.
+
+    Прерванный прогон не оставляет полфайла, а символическая ссылка на месте
+    файла заменяется, а не пишется насквозь: ссылка `report.html → ~/.bashrc`,
+    подложенная в каталог отчётов, раньше получала отчёт в свою цель.
+    Права заменённого файла сохраняются; новый файл — по umask, а с `private`
+    — 0600 (выгрузки Search Console, логи, ответы ИИ). `data` — str или bytes.
+    """
+    import stat
+    path = os.fspath(path)
+    directory = os.path.dirname(os.path.abspath(path)) or "."
+    if make_dirs:
+        os.makedirs(directory, exist_ok=True)
+    if isinstance(data, str):
+        data = data.encode("utf-8")
+    mode = None
+    try:
+        st = os.lstat(path)
+        if stat.S_ISREG(st.st_mode):
+            mode = stat.S_IMODE(st.st_mode)
+    except OSError:
+        pass
+    if private:
+        mode = 0o600 if mode is None else mode & 0o700
+    base = os.path.basename(path)
+    for attempt in range(100):
+        tmp = os.path.join(directory, f".{base}.{os.getpid()}.{attempt}.tmp")
+        try:
+            fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0),
+                         0o600 if private else 0o666)
+            break
+        except FileExistsError:
+            continue
+    else:
+        raise OSError(tr("{a0}: не создать временный файл рядом", a0=path))
+    try:
+        with os.fdopen(fd, "wb") as fh:
+            fh.write(data)
+            fh.flush()
+            os.fsync(fh.fileno())
+        if mode is not None and os.name != "nt":
+            os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        try:
+            os.unlink(tmp)
+        except OSError:
+            pass
+        raise
+    return path
+
+
+# Ячейка CSV, которую Excel, LibreOffice и Google Таблицы выполнят как формулу.
+_FORMULA_START = ("=", "+", "-", "@", "\t", "\r")
+
+
+def csv_cell(value):
+    """
+    Текст, начинающийся с `=`, `+`, `-`, `@`, — с апострофом впереди.
+
+    Строки CSV приходят с чужих сайтов и из логов: User-Agent, адрес, запрос из
+    Search Console. `=HYPERLINK(…)` в такой ячейке таблица выполнила бы при
+    открытии файла. Числа (`-3`, `+1.5`) остаются числами.
+    """
+    if not isinstance(value, str) or not value.startswith(_FORMULA_START):
+        return value
+    try:
+        float(value.replace(",", "."))
+        return value
+    except ValueError:
+        return "'" + value
+
+
 def write_dicts(path: str, fields, rows, make_dirs: bool = False) -> None:
     """
     CSV из словарей: заголовок `fields`, UTF-8, недостающее поле — пусто,
     лишние ключи строки не пишутся. Один на пакет вместо шести DictWriter.
+    Запись атомарная, ячейки-формулы обезврежены (`csv_cell`).
     """
     import csv
-    if make_dirs:
-        os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=list(fields), extrasaction="ignore")
-        writer.writeheader()
-        writer.writerows(rows)
+    import io
+    fields = list(fields)
+    buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(buffer, fieldnames=fields, extrasaction="ignore")
+    writer.writeheader()
+    writer.writerows({k: csv_cell(v) for k, v in row.items()} for row in rows)
+    write_file(path, buffer.getvalue(), make_dirs=make_dirs)
 
 
 def read_json_object(path: str, strict: bool = False):
@@ -4563,17 +4640,11 @@ def save_manifest(path: str, data: dict) -> None:
     Сбой на середине оставлял битый JSON, который читался как пустой,
     и вся история lastmod терялась.
     """
-    directory = os.path.dirname(os.path.abspath(path)) or "."
-    os.makedirs(directory, exist_ok=True)
     # Имя временного файла своё у каждого процесса: два одновременных прогона
     # с общим именем отнимали файл друг у друга прямо перед переименованием.
-    tmp = os.path.join(directory, f".{os.path.basename(path)}.{os.getpid()}.tmp")
     # `_broken` — служебный флаг чтения, наружу он не пишется. Остальные
     # служебные ключи (например список созданных шардов) сохраняются:
     # без них пакет не знает, какие файлы он вправе убирать за собой.
     payload = {k: v for k, v in data.items() if k != "_broken"}
-    with open(tmp, "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, indent=2, sort_keys=True)
-        fh.flush()
-        os.fsync(fh.fileno())
-    os.replace(tmp, path)
+    write_file(path, json.dumps(payload, ensure_ascii=False, indent=2, sort_keys=True),
+               make_dirs=True)

@@ -32,7 +32,10 @@ class Session:
 
     def __init__(self):
         env = dict(os.environ, PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""),
-                   INDEXGAP_LANG="en", PYTHONIOENCODING="utf-8")
+                   INDEXGAP_LANG="en", PYTHONIOENCODING="utf-8",
+                   # Сервер читает и пишет только в разрешённых каталогах:
+                   # репозиторий с примерами и временные каталоги тестов.
+                   INDEXGAP_MCP_ROOTS=ROOT + os.pathsep + tempfile.gettempdir())
         # Сеть в дочернем процессе запрещена так же, как в тестах: модуль
         # nonetwork подгружается через sitecustomize из каталога tests.
         self.proc = subprocess.Popen(

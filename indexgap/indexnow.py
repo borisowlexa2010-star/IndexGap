@@ -29,7 +29,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 from . import install, publish
-from .core import SourceError, read_json_object
+from .core import SourceError, read_json_object, write_file
 from .i18n import tr
 
 SECTION = "indexnow"
@@ -140,9 +140,8 @@ def write_section(config_path: str, values: dict) -> None:
     merged = section(data)
     merged.update({k: v for k, v in values.items() if v not in (None, "")})
     data[SECTION] = merged
-    with open(config_path, "w", encoding="utf-8") as fh:
-        json.dump(data, fh, ensure_ascii=False, indent=2)
-        fh.write("\n")
+    # Атомарно: оборванная запись не должна оставить indexgap.json полуфайлом.
+    write_file(config_path, json.dumps(data, ensure_ascii=False, indent=2) + "\n")
 
 
 def _relative(path: str, base: str) -> str:
@@ -284,7 +283,8 @@ def last_push(path: str, site: str) -> str:
     host = _host_of(site)
     last = ""
     try:
-        with open(path, "r", encoding="utf-8") as fh:
+        # Испорченная строка журнала (не UTF-8) пропускается, как и не-JSON.
+        with open(path, "r", encoding="utf-8", errors="replace") as fh:
             for line in fh:
                 try:
                     entry = json.loads(line)

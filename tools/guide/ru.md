@@ -1324,7 +1324,10 @@ Skills → добавить скилл. Готовые ZIP прикладыва�
 `check`, `doctor`, `diff`, `cite_import`, `markets`, `integrations`,
 `analytics`, `listings`, `sitemap`, `prompts_lint`, `profiles`, `skills`; каждый
 возвращает JSON отчёта. Отчёты пишутся в `out_dir` (иначе во временный каталог),
-в сеть инструмент ходит только с `send: true`.
+в сеть инструмент ходит только с `send: true`. Пути в аргументах и `out_dir` —
+только внутри каталога, где запущен сервер, или каталогов из `INDEXGAP_MCP_ROOTS`
+(через разделитель, как в `PATH`); хранилище ключей и файлы `.env` не читаются
+никогда, а значения ключей в ответе заменены на `***`.
 
 ```bash
 claude mcp add --scope user indexgap -- uvx indexgap mcp      # Claude Code

@@ -560,7 +560,10 @@ def measure(prompts: list, domain: str, brand: str = "", providers: list = None,
                     answer = ask(name, prompt, cfg, env)
                 except SourceError as exc:
                     failed += 1
-                    errors.append(f"{name}: {exc}")
+                    # Тело ответа провайдера в ошибке бывает с ключом внутри;
+                    # ошибки уходят в JSON замера и на экран — без него.
+                    errors.append(keys.mask(f"{name}: {exc}", [_key(name, env)]
+                                            + keys.secret_values(PROVIDERS[name]["env"])))
                     continue
                 # Сам ответ тоже сохраняется: по нему `cite --import` считает
                 # упоминания и рекомендации так же, как по ответам из приложения.

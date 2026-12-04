@@ -33,7 +33,7 @@ from . import argparse_ru
 from . import i18n
 from .i18n import N_, tr
 from .core import (SourceError, check_site_url, default_jobs, load_manifest, load_pages,
-                   read_json_object, save_manifest, url_key)
+                   read_json_object, save_manifest, url_key, write_file)
 
 
 class _LazyModule:
@@ -497,8 +497,9 @@ def _write_json(path, payload):
         # `schema` меняется, только когда меняется смысл полей: по нему CI
         # узнаёт, что разбирать ответ надо иначе. Версия пакета — для людей.
         payload = {JSON_MARK: __version__, "schema": JSON_SCHEMA, **payload}
-    with open(check_json_path(path), "w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, indent=2, default=str)
+    text = json.dumps(payload, ensure_ascii=False, indent=2, default=str)
+    # Текст ошибки провайдера в результате мог унести ключ: на диск — без него.
+    write_file(check_json_path(path), keystore.mask_report(text))
 
 
 def report_pair(out: str) -> tuple:
@@ -3425,8 +3426,7 @@ def _cite_import(args) -> int:
 
     _write_json(out, result)
     md = os.path.splitext(out)[0] + ".md"
-    with open(md, "w", encoding="utf-8") as fh:
-        fh.write(aeo_score.markdown(result))
+    write_file(md, aeo_score.markdown(result))
 
     lines = aeo_score.report_lines(result)
     print("")
@@ -3474,8 +3474,7 @@ def cmd_prompts(args) -> int:
         engines = [e.strip() for e in args.engines.split(",") if e.strip()] \
             or list(prompts_mod.DEFAULT_ENGINES)
         text = prompts_mod.pack(prompt_set, engines)
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(text)
+        write_file(args.out, text)
         print(tr("Памятка: {a0} — вопросов {a1}", a0=args.out, a1=len(prompt_set["rows"])))
         return 0
     brand = prompts_mod.load_brand(args.brand) if args.brand else None
@@ -3775,12 +3774,10 @@ def cmd_analytics(args) -> int:
     for line in lines:
         print(line)
     if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            if args.out.lower().endswith(".json"):
-                json.dump(result, fh, ensure_ascii=False, indent=2)
-                fh.write("\n")
-            else:
-                fh.write("\n".join(lines) + "\n")
+        if args.out.lower().endswith(".json"):
+            write_file(args.out, json.dumps(result, ensure_ascii=False, indent=2) + "\n")
+        else:
+            write_file(args.out, "\n".join(lines) + "\n")
         print(tr("Записано: {a0}", a0=args.out))
     return 0
 
@@ -3919,12 +3916,11 @@ def cmd_domain_check(args) -> int:
 
 
 def _save_domain(directory: str, name: str, body: bytes, snapshots: dict) -> None:
+    # Имена безопасны: домен проверен `normalize_domain`, метка времени — цифры.
     os.makedirs(os.path.join(directory, name), exist_ok=True)
-    with open(os.path.join(directory, f"{name}.json"), "wb") as fh:
-        fh.write(body)
+    write_file(os.path.join(directory, f"{name}.json"), body)
     for ts, page in snapshots.items():
-        with open(os.path.join(directory, name, f"{ts}.html"), "w", encoding="utf-8") as fh:
-            fh.write(page)
+        write_file(os.path.join(directory, name, f"{ts}.html"), page)
 
 
 def _print_domain(result: dict) -> None:
@@ -3969,6 +3965,8 @@ def cmd_ctr_gap(args) -> int:
             when = datetime.date.fromisoformat(args.compare.strip())
         except ValueError:
             raise SourceError(tr("--compare {a0}: нужна дата вида 2026-11-03.", a0=args.compare))
+    if args.out:
+        check_json_path(args.out)       # до разбора, а не после него
     loaded = gsc.load(args.exports)
     if args.serp:
         extra = gsc.load(args.serp)
@@ -4011,9 +4009,9 @@ def cmd_ctr_gap(args) -> int:
                 "demand_without_page": demand,
                 "min_impressions": result["min_impressions"], "min_rows": result["min_rows"],
                 "lost_clicks_note": "model: impressions * (bucket median CTR - CTR)"}
-        with open(args.out, "w", encoding="utf-8") as fh:
-            json.dump(data, fh, ensure_ascii=False, indent=2, default=str)
-            fh.write("\n")
+        # Запросы из Search Console — данные владельца сайта: чужой файл не
+        # затирается, а запись атомарная, как у остальных отчётов.
+        _write_json(args.out, data)
         print(tr("Записано: {a0}", a0=args.out))
     return 0
 def cmd_entity(args) -> int:

@@ -1335,7 +1335,9 @@ COMMANDS = [
   "stateless 2026-07-28 revision with server/discover. Tools wrap check, doctor, diff, cite "
   "--import, markets, integrations, analytics, listings, sitemap, prompts lint, profiles and "
   "the skill list, run the command in-process and return its JSON report. Reports go to "
-  "out_dir, or to a fresh temporary directory; nothing else is written. Anything that "
+  "out_dir, or to a fresh temporary directory; nothing else is written. Paths in "
+  "arguments and out_dir must lie inside the folder the server starts in or a folder "
+  "listed in INDEXGAP_MCP_ROOTS; the key store and .env files are never read. Anything that "
   "touches the network (doctor --live and the probes, a sitemap URL, listings and cite "
   "fetch, integrations checks, the Baidu push) is refused unless the call passes send: true. "
   "stdout carries only the protocol: everything the commands print goes to the log in the "
@@ -1574,8 +1576,12 @@ or <code>~/.cursor/mcp.json</code>:</p>
 }</code></pre>
 <p>With the package installed by pipx, use <code>"command": "indexgap", "args": ["mcp"]</code>.
 Pass absolute paths in tool arguments: the server resolves relative ones against the
-directory the client starts it in. Keys for integrations and cite come from the server's
-environment, as on the command line.</p>
+directory the client starts it in. The server reads and writes only inside that directory;
+list other folders (Search Console exports in Downloads, a report folder) in
+<code>INDEXGAP_MCP_ROOTS</code>, separated like <code>PATH</code>, in the server's
+<code>env</code>. The key store and <code>.env</code> files are never read through the
+server, and key values in results show as <code>***</code>. Keys for integrations and cite
+come from the server's environment, as on the command line.</p>
 <h2>A call</h2>
 <pre><code>{"name": "check", "arguments": {"root": "/srv/lumenly/out",
   "site": "https://lumenly.example", "out_dir": "/tmp/lumenly-report"}}</code></pre>

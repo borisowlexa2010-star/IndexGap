@@ -743,7 +743,8 @@ def run(root: str, site: str = "", content: str = "", profile: str = "",
             with open(config_file, encoding="utf-8-sig") as fh:
                 loaded = json.load(fh)
             known = loaded if isinstance(loaded, dict) else {}
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError, RecursionError):
+            # ValueError — и не-JSON, и не UTF-8: битый конфиг не роняет init.
             known = {}
     content = content or str(known.get("pages") or "")
     site = site or str(known.get("site") or "")

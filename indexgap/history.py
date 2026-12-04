@@ -19,7 +19,7 @@ import html
 import json
 import os
 
-from .core import SourceError
+from .core import SourceError, write_file
 from .doctor import valid_run
 from .i18n import tr
 
@@ -99,15 +99,22 @@ def save(root: str, run: dict, now: datetime.datetime = None) -> str:
         raise SourceError(tr("Папку истории {a0} не создать: {a1}", a0=root, a1=exc))
     now = now or datetime.datetime.now()
     stamp = now.strftime("%Y-%m-%dT%H-%M-%S")
-    path = os.path.join(folder, stamp + ".json")
-    n = 1
-    while os.path.exists(path):
-        n += 1
-        path = os.path.join(folder, f"{stamp}-{n}.json")
     record = {**run, "_saved": now.astimezone().isoformat(timespec="seconds")}
-    with open(path, "w", encoding="utf-8") as fh:
-        json.dump(record, fh, ensure_ascii=False, indent=1, default=str)
-    return path
+    text = json.dumps(record, ensure_ascii=False, indent=1, default=str)
+    # Имя занимается исключительным созданием (O_EXCL), а не проверкой
+    # `exists` перед записью: два прогона в одну секунду писали в один файл,
+    # а висячая ссылка с именем прогона уводила запись в свою цель.
+    n = 1
+    while True:
+        path = os.path.join(folder, stamp + (f"-{n}" if n > 1 else "") + ".json")
+        try:
+            fh = open(path, "x", encoding="utf-8")
+        except FileExistsError:
+            n += 1
+            continue
+        with fh:
+            fh.write(text)
+        return path
 
 
 def series(root: str) -> dict:
@@ -224,6 +231,5 @@ def render(root: str, site: str = "") -> str:
         + "<p>" + tr("Каждая точка — один прогон `indexgap doctor --history`. "
                      "Наведи на точку, чтобы увидеть число.") + "</p>"
         + "</div></body></html>")
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(doc)
+    write_file(path, doc)
     return path

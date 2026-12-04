@@ -41,11 +41,12 @@ def cache_dir() -> str:
         os.path.expanduser("~"), ".cache")
     path = os.path.join(base, "indexgap")
     try:
-        os.makedirs(path, exist_ok=True)
+        os.makedirs(path, mode=0o700, exist_ok=True)
         return path
     except OSError:
-        import tempfile
-        return tempfile.gettempdir()
+        # Общий /tmp как запасной кэш не годится: файл с известным именем там
+        # может заранее положить другой пользователь машины. Нет кэша — нет кэша.
+        return ""
 
 # Состав на момент проверки (`indexnow.json`). Используется, когда реестр
 # недоступен — например, в CI без сети. Актуальный список берётся из реестра.
@@ -67,15 +68,17 @@ def fetch_participants(cache_path_dir: str = None, timeout: int = 15,
     """
     import urllib.request
     import http.client
-    cache_path = os.path.join(cache_path_dir or cache_dir(), REGISTRY_CACHE)
-    if os.path.exists(cache_path):
+    folder = cache_path_dir or cache_dir()
+    cache_path = os.path.join(folder, REGISTRY_CACHE) if folder else ""
+    if cache_path and os.path.exists(cache_path):
         try:
             age = time.time() - os.path.getmtime(cache_path)
             with open(cache_path, "r", encoding="utf-8") as fh:
                 cached = json.load(fh)
             if age < CACHE_TTL and isinstance(cached, dict) and cached:
                 return {"participants": cached, "source": tr("кэш")}
-        except (OSError, json.JSONDecodeError):
+        except (OSError, ValueError, RecursionError):
+            # Битый кэш (не UTF-8, обрезанный JSON) — просто нет кэша.
             pass
 
     if offline:
@@ -85,10 +88,10 @@ def fetch_participants(cache_path_dir: str = None, timeout: int = 15,
         from .core import request
         with urllib.request.urlopen(request(REGISTRY_URL), timeout=timeout) as resp:
             data = json.loads(resp.read().decode("utf-8"))
-        if isinstance(data, dict) and data:
+        if isinstance(data, dict) and data and cache_path:
+            from .core import write_file
             try:
-                with open(cache_path, "w", encoding="utf-8") as fh:
-                    json.dump(data, fh, ensure_ascii=False, indent=2)
+                write_file(cache_path, json.dumps(data, ensure_ascii=False, indent=2))
             except OSError:
                 pass
             return {"participants": data, "source": tr("реестр indexnow.org")}

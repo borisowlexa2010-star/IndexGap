@@ -24,6 +24,9 @@ JSON-RPC 2.0, по сообщению в строке. Поддерживают�
   с объяснением, а не тихий запрос.
 - Пишется только в `out_dir`. Не задан — во временный каталог, путь к которому
   возвращается. Отчёты, sitemap и манифест ложатся туда же.
+- Пути аргументов и `out_dir` — только внутри каталога, где запущен сервер,
+  или каталогов из INDEXGAP_MCP_ROOTS. Хранилище ключей и файлы `.env` не
+  читаются никогда, а значения ключей в ответе заменены на `***`.
 """
 
 from __future__ import annotations
@@ -33,6 +36,7 @@ import csv
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import traceback
@@ -61,21 +65,23 @@ MAX_TEXT = 200_000
 #   отдельно); тип "boolean" превращается в флаг без значения, "array" —
 #   в повторённый флаг.
 #   свойства: "required" — обязательный; "net" — ходит в сеть, нужен send;
-#   "url" — ходит в сеть, только если значение — адрес http(s).
+#   "url" — ходит в сеть, только если значение — адрес http(s); "path" —
+#   путь, который должен лежать внутри разрешённых каталогов (`allowed_roots`);
+#   "path?" — то же, если значение похоже на путь (brand: файл или имя).
 
 def P(name, kind, flag, about, *props):
     return {"name": name, "type": kind, "flag": flag, "about": about, "props": set(props)}
 
 
-_ROOT = P("root", "string", "", N_("каталог со сборкой или страницами; по умолчанию из indexgap.json"))
+_ROOT = P("root", "string", "", N_("каталог со сборкой или страницами; по умолчанию из indexgap.json"), "path")
 _SITE = P("site", "string", "--site", N_("адрес сайта целиком, со схемой"))
-_CONFIG = P("config", "string", "--config", N_("путь к indexgap.json"))
+_CONFIG = P("config", "string", "--config", N_("путь к indexgap.json"), "path")
 _PROFILE = P("profile", "string", "--profile", N_("тип контента: catalog, events, ugc, product"))
 _SITEMAP = P("sitemap", "array", "--sitemap",
-             N_("путь к sitemap.xml; адрес http(s) скачивается и требует send: true"), "url")
+             N_("путь к sitemap.xml; адрес http(s) скачивается и требует send: true"), "url", "path")
 _INDEXED = P("indexed", "array", "--indexed",
-             N_("выгрузки индексации: [движок=]файл (CSV, XLSX, JSON)"))
-_DATASET = P("dataset", "string", "--dataset", N_("семантика (CSV или XLSX) для сверки фактов"))
+             N_("выгрузки индексации: [движок=]файл (CSV, XLSX, JSON)"), "path")
+_DATASET = P("dataset", "string", "--dataset", N_("семантика (CSV или XLSX) для сверки фактов"), "path")
 _SEND = P("send", "boolean", "-",
           N_("разрешить сеть: без него аргументы, которые ходят в сеть, отклоняются"))
 
@@ -88,10 +94,10 @@ TOOLS = [
                  "sitemap по адресу ходят в сеть и требуют send: true; send с market CN "
                  "отправляет китайские страницы в Baidu."),
      "params": [_ROOT, _SITE, _CONFIG, _PROFILE, _SITEMAP, _INDEXED,
-                P("logs", "array", "--logs", N_("access-логи сервера (combined, JSON, .gz)")),
-                P("cite", "array", "--cite", N_("результаты indexgap cite (JSON)")),
+                P("logs", "array", "--logs", N_("access-логи сервера (combined, JSON, .gz)"), "path"),
+                P("cite", "array", "--cite", N_("результаты indexgap cite (JSON)"), "path"),
                 P("market", "array", "--market", N_("рынок, например CN")),
-                P("baseline", "string", "--baseline", N_("прошлый JSON doctor для сравнения")),
+                P("baseline", "string", "--baseline", N_("прошлый JSON doctor для сравнения"), "path"),
                 P("live", "boolean", "--live", N_("проверить вживую адреса, которых нет на сайте"), "net"),
                 P("probe_bots", "boolean", "--probe-bots", N_("открыть главную как боты ИИ"), "net"),
                 P("probe_robots", "boolean", "--probe-robots", N_("прочитать живой robots.txt"), "net"),
@@ -104,8 +110,8 @@ TOOLS = [
                  "отчёта check. Без сети, если sitemap — файл."),
      "params": [_ROOT, _SITE, _CONFIG, _PROFILE, _SITEMAP, _INDEXED, _DATASET,
                 P("keyword", "string", "--keyword", N_("колонка с ключом в датасете")),
-                P("robots", "string", "--robots", N_("путь к robots.txt проекта")),
-                P("baseline", "string", "--baseline", N_("прошлый JSON check: старые находки — долг")),
+                P("robots", "string", "--robots", N_("путь к robots.txt проекта"), "path"),
+                P("baseline", "string", "--baseline", N_("прошлый JSON check: старые находки — долг"), "path"),
                 P("no_content", "boolean", "--no-content", N_("пропустить проверки текста")),
                 P("no_aeo", "boolean", "--no-aeo", N_("пропустить проверки машинной читаемости")),
                 P("forms", "boolean", "--forms", N_("искать формы без поля «Откуда вы о нас узнали?»")),
@@ -114,8 +120,8 @@ TOOLS = [
      "title": N_("Две сборки: что сломает деплой"),
      "about": N_("Сравнивает сборку с прода и новую: пропавшие и закрытые страницы, "
                  "смена заголовков по шаблону, новые критичные находки. Без сети."),
-     "params": [P("old", "string", "", N_("каталог сборки, которая сейчас на проде"), "required"),
-                P("new", "string", "", N_("каталог новой сборки"), "required"),
+     "params": [P("old", "string", "", N_("каталог сборки, которая сейчас на проде"), "required", "path"),
+                P("new", "string", "", N_("каталог новой сборки"), "required", "path"),
                 _SITE, _CONFIG, _PROFILE, _DATASET,
                 P("no_checks", "boolean", "--no-checks", N_("только сравнение страниц, без check"))]},
     {"name": "cite_import", "command": ["cite"], "out": ("--out", "indexgap-cite.json"),
@@ -124,12 +130,12 @@ TOOLS = [
                  "open-geo, canonry, JSON cite), по prompts.csv и brand.json: кого называют, "
                  "рекомендуют и цитируют. Ничего не спрашивает у ИИ и ничего не тратит; "
                  "fetch скачивает процитированные страницы и требует send: true."),
-     "params": [P("import", "array", "--import", N_("ответы: каталог или файл; можно несколько"), "required"),
-                P("prompts", "string", "--prompts", N_("prompts.csv с вопросами"), "required"),
-                P("brand", "string", "--brand", N_("brand.json или название бренда"), "required"),
+     "params": [P("import", "array", "--import", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
+                P("prompts", "string", "--prompts", N_("prompts.csv с вопросами"), "required", "path"),
+                P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
                 _SITE,
                 P("facts", "boolean", "--facts", N_("сверить цены и проценты из ответов с сайтом")),
-                P("root", "string", "--root", N_("каталог сборки сайта для facts")),
+                P("root", "string", "--root", N_("каталог сборки сайта для facts"), "path"),
                 _DATASET,
                 P("fetch", "boolean", "--fetch", N_("скачать процитированные страницы"), "net"),
                 _SEND]},
@@ -161,7 +167,7 @@ TOOLS = [
      "title": N_("Каталоги и площадки"),
      "about": N_("Короткий чек-лист каталогов и площадок для продукта из brand.json. "
                  "fetch проверяет страницы из listings и требует send: true."),
-     "params": [P("brand", "string", "--brand", N_("brand.json или название бренда"), "required"),
+     "params": [P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
                 P("only", "string", "--only", N_("группы через запятую")),
                 P("fetch", "boolean", "--fetch", N_("скачать страницы из listings"), "net"),
                 _SEND]},
@@ -176,8 +182,8 @@ TOOLS = [
      "title": N_("Проверить набор вопросов"),
      "about": N_("Проверяет prompts.csv до сбора ответов: бренд в вопросах без бренда, "
                  "слова категории, дубли, слишком мало вопросов. Без сети."),
-     "params": [P("csv", "string", "", N_("prompts.csv"), "required"),
-                P("brand", "string", "--brand", N_("brand.json или название бренда")),
+     "params": [P("csv", "string", "", N_("prompts.csv"), "required", "path"),
+                P("brand", "string", "--brand", N_("brand.json или название бренда"), "path?"),
                 P("category_words", "string", "--category-words", N_("слова категории через запятую"))]},
     {"name": "profiles", "command": ["profiles"], "out": None, "text": True,
      "title": N_("Профили типов контента"),
@@ -233,6 +239,65 @@ class ToolError(Exception):
     """Ошибка аргументов: уходит модели как результат с isError, а не как сбой протокола."""
 
 
+ROOTS_ENV = "INDEXGAP_MCP_ROOTS"
+
+
+def allowed_roots() -> list:
+    """
+    Каталоги, внутри которых инструменты читают и пишут: каталог, где запущен
+    сервер (проект), или список из INDEXGAP_MCP_ROOTS через os.pathsep.
+
+    Модель, которой подсунули текст со страницы, могла попросить `cite_import`
+    прочитать ~/.ssh или хранилище ключей и получить его текст в ответе.
+    """
+    raw = os.environ.get(ROOTS_ENV) or ""
+    roots = [p for p in raw.split(os.pathsep) if p.strip()] or [os.getcwd()]
+    return [os.path.realpath(os.path.expanduser(p.strip())) for p in roots]
+
+
+def _secret_place(real: str) -> bool:
+    """Хранилище ключей и файлы .env не отдаются ни при каких корнях."""
+    from . import keys
+    store = os.path.realpath(os.path.dirname(keys.store_path()))
+    name = os.path.basename(real).lower()
+    return (_within(real, store) or name == keys.FILE_NAME
+            or name == ".env" or name.startswith(".env."))
+
+
+def _within(path: str, root: str) -> bool:
+    try:
+        return os.path.commonpath([path, root]) == root
+    except ValueError:                        # разные диски Windows
+        return False
+
+
+def check_path(value: str, name: str, roots: list = None) -> None:
+    """Путь аргумента — внутри разрешённых каталогов и не к ключам. Иначе ToolError."""
+    real = os.path.realpath(os.path.abspath(os.path.expanduser(value)))
+    if _secret_place(real):
+        raise ToolError(tr("{a0}: {a1} — файл ключей; сервер MCP его не читает",
+                           a0=name, a1=value))
+    roots = allowed_roots() if roots is None else roots
+    if not any(_within(real, root) for root in roots):
+        raise ToolError(tr("{a0}: {a1} — вне каталога проекта ({a2}). Сервер MCP читает и "
+                           "пишет только там; другие каталоги перечисли в {a3}",
+                           a0=name, a1=value, a2=os.pathsep.join(roots), a3=ROOTS_ENV))
+
+
+def _path_of(param: dict, value: str) -> str:
+    """Путь в значении аргумента — или пусто, если это адрес или имя бренда."""
+    if _is_url(value):
+        return ""
+    if param["name"] == "indexed" and re.match(r"^[A-Za-z][\w-]*=", value) \
+            and not os.path.exists(value):
+        value = value.split("=", 1)[1]        # движок=файл
+    if "path?" in param["props"] and not (
+            os.path.exists(value) or value.lower().endswith(".json")
+            or "/" in value or os.sep in value):
+        return ""                             # brand: название, а не файл
+    return value
+
+
 def _is_url(value: str) -> bool:
     return str(value).lower().startswith(("http://", "https://"))
 
@@ -267,6 +332,11 @@ def build_argv(spec: dict, arguments: dict, out_dir: str) -> list:
                          or ("url" in param["props"] and any(_is_url(v) for v in values))):
             raise ToolError(tr("{a0} ходит в сеть: добавь send: true, если это и нужно",
                                a0=name))
+        if param["props"] & {"path", "path?"}:
+            for item in values:
+                path = _path_of(param, item)
+                if path:
+                    check_path(path, name)
         if param["flag"] == "-":
             continue
         if param["flag"] == "":
@@ -332,6 +402,8 @@ def call_tool(name: str, arguments: dict) -> dict:
         out_dir = arguments.get("out_dir") or ""
         if out_dir and not isinstance(out_dir, str):
             raise ToolError(tr("out_dir — строка"))
+        if out_dir:
+            check_path(out_dir, "out_dir")
         if spec["out"] is not None:
             out_dir = os.path.abspath(out_dir) if out_dir else tempfile.mkdtemp(prefix="indexgap-mcp-")
             os.makedirs(out_dir, exist_ok=True)
@@ -370,7 +442,13 @@ def call_tool(name: str, arguments: dict) -> dict:
 
 
 def _result(payload: dict, is_error: bool) -> dict:
-    text = json.dumps(payload, ensure_ascii=False, indent=1, default=str)
+    from . import keys
+    # Журнал команды и её JSON уходят модели: значения ключей — только `***`.
+    text = keys.mask_report(json.dumps(payload, ensure_ascii=False, indent=1, default=str))
+    try:
+        payload = json.loads(text)
+    except ValueError:                        # маска задела разметку JSON — отдаём текст
+        payload = {"text": text}
     if len(text) > MAX_TEXT:
         # Отчёт на тысячи страниц не помещается в контекст модели: в тексте
         # — начало и путь к файлу, целиком он в structuredContent и на диске.
@@ -430,7 +508,8 @@ class Server:
             return None if notification else _error(rid, exc.code, exc.message, exc.data)
         except Exception as exc:              # noqa: BLE001 — сервер не должен падать
             traceback.print_exc(file=sys.stderr)
-            return None if notification else _error(rid, INTERNAL_ERROR, str(exc))
+            from . import keys
+            return None if notification else _error(rid, INTERNAL_ERROR, keys.mask(exc))
         if notification:
             return None
         if stateless in STATELESS_VERSIONS and isinstance(result, dict):
