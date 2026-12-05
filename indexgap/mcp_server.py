@@ -140,8 +140,8 @@ TOOLS = [
                  "open-geo, canonry, JSON cite), по prompts.csv и brand.json: кого называют, "
                  "рекомендуют и цитируют. Ничего не спрашивает у ИИ и ничего не тратит; "
                  "fetch скачивает процитированные страницы и требует send: true."),
-     # Аргумент `import_answers` — как флаг CLI `--import-answers`; старый
-     # аргумент `import` удалён в 3.0 (stability.REMOVED_MCP_ARGS).
+     # Аргумент `import_answers` — как флаг CLI `--import-answers`; старое имя
+     # `import` принимается молча (stability.MCP_ARG_ALIASES), в схеме его нет.
      "params": [P("import_answers", "array", "--import-answers", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
                 P("prompts", "string", "--prompts", N_("prompts.csv с вопросами"), "required", "path"),
                 P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
@@ -157,7 +157,7 @@ TOOLS = [
      "title": N_("Карта рынков"),
      "about": N_("Какие поисковики, консоли и ИИ-поверхности нужны странам проекта, с "
                  "долями поиска и датой. Без сети."),
-     # Старый аргумент `countries` удалён в 3.0 (stability.REMOVED_MCP_ARGS).
+     # Старое имя `countries` принимается молча (stability.MCP_ARG_ALIASES).
      "params": [P("market", "string", "--market",
                   N_("рынки: коды стран или группы (ARAB, GCC) через запятую, например RU,KZ")),
                 _CONFIG]},
@@ -368,15 +368,34 @@ def _is_url(value: str) -> bool:
     return str(value).lower().startswith(("http://", "https://"))
 
 
+def resolve_aliases(spec: dict, arguments: dict) -> dict:
+    """
+    Старые имена аргументов (stability.MCP_ARG_ALIASES) → новые, молча, как в
+    2.4. Переданы оба — значения складываются, как повторённый флаг.
+    """
+    if not isinstance(arguments, dict):
+        return arguments
+    known = {p["name"]: p for p in spec["params"] + _common()}
+    out = dict(arguments)
+    for old, new in stability.MCP_ARG_ALIASES.items():
+        if old not in out or old in known or new not in known:
+            continue
+        value = out.pop(old)
+        if new not in out or out[new] in (None, "", []):
+            out[new] = value
+        elif known[new]["type"] == "array":
+            as_list = (lambda v: v if isinstance(v, list) else [v])
+            out[new] = as_list(out[new]) + as_list(value)
+        elif isinstance(out[new], str) and isinstance(value, str) and value:
+            out[new] = f"{out[new]},{value}"
+    return out
+
+
 def build_argv(spec: dict, arguments: dict, out_dir: str) -> list:
     """Аргументы инструмента → argv команды. Нарушение правил — ToolError."""
+    arguments = resolve_aliases(spec, arguments)
     known = {p["name"]: p for p in spec["params"] + _common()}
     unknown = sorted(set(arguments) - set(known))
-    for name in unknown:
-        new = stability.REMOVED_MCP_ARGS.get(name)
-        if new in known:
-            # Удалённое в 3.0 имя аргумента: ошибка называет новое.
-            raise ToolError(stability.removed(name, new))
     if unknown:
         raise ToolError(tr("неизвестные аргументы: {a0}", a0=", ".join(unknown)))
     send = arguments.get("send") is True
@@ -467,6 +486,7 @@ def call_tool(name: str, arguments: dict) -> dict:
     try:
         if not isinstance(arguments, dict):
             raise ToolError(tr("arguments — объект"))
+        arguments = resolve_aliases(spec, arguments)
         if spec["command"] is None:
             build_argv(spec, arguments, "")
             return _result({"tool": name, "exit_code": 0, "data": _skills_data()}, False)

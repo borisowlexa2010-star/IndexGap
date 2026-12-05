@@ -441,7 +441,7 @@ COMMANDS = [
   "to .indexgap-indexnow.jsonl next to indexgap.json, and the next run starts from it. The first "
   "--send without a log and without --since needs --first, so a missing log never resubmits a "
   "whole site by accident. A sitemap given as a URL is downloaded only with --fetch. "
-  "push --source manifest (the notify command before 3.0; the pages directory goes right "
+  "push --source manifest (the old notify command is its alias; the pages directory goes right "
   "after push) submits only what changed since the last run, using the content manifest, "
   "so a thousand-page site does not resubmit itself daily. One request goes to the global "
   "endpoint api.indexnow.org, which shares it with every participant, in batches of up to "

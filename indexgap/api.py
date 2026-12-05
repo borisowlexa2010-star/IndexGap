@@ -167,6 +167,7 @@ def _flags(command: str, positional: list, args: Iterable[str], sink) -> dict:
             error("unrecognized arguments: %s" % " ".join(extra))
     except _Stop as exc:
         raise IndexgapError(str(exc), 2, str(exc) + "\n")
+    cli._apply_aliases(ns)
     cli._apply_online(ns)
     with _messages.to(sink):
         for key in getattr(ns, "_deprecated_flags", None) or ():

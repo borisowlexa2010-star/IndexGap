@@ -152,8 +152,9 @@ indexgap markets --market GCC,KZ        # the ARAB and GCC groups, comma lists
 
 The market is `--market` everywhere: country codes, comma lists, `KSA`, `UAE` and the
 `ARAB` and `GCC` groups; without it the `"markets"` list in indexgap.json is used. The
-2.x names (`--countries`, `maps --perf`, `cite --import` and others) were removed in 3.0:
-each now stops with an error that names its replacement (STABILITY.md lists them all).
+old names still work: `notify`, `--countries`, `maps --perf`, `cite --import` and the
+other 2.x names are silent aliases of the current ones and behave exactly as before.
+IndexGap removes nothing; STABILITY.md lists the aliases.
 
 ### No build? Fetch the live site
 
@@ -517,7 +518,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -541,7 +542,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -1405,7 +1406,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.0
+  rev: v3.0.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

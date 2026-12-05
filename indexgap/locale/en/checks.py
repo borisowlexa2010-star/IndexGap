@@ -224,7 +224,18 @@ MESSAGES = {
     "Даты обязаны быть машиночитаемыми: в JSON-LD `Event.startDate` или во фронтматтере. Иначе ни проверить, ни показать в выдаче.":
         "Dates must be machine-readable: in JSON-LD `Event.startDate` or in the "
         "frontmatter. Otherwise they can neither be checked nor shown in results.",
+    "Десятки страниц, а не тысячи. Дубли не проблема; проблема — машинная читаемость и попадание в ответы ИИ-поиска.":
+        "Dozens of pages, not thousands. Duplication is not the issue; machine "
+        "readability and getting into AI-search answers are.",
+    "Здесь окупается AEO-часть: прямой ответ в первом абзаце, вопросные подзаголовки, валидная разметка, открытые ИИ-краулеры.":
+        "This is where the AEO checks pay off: a direct answer in the first "
+        "paragraph, question-shaped subheadings, valid markup, AI crawlers not "
+        "blocked.",
     "Каталог или справочник": "Catalogue or directory",
+    "Лендинги продукта или SaaS": "Product or SaaS landing pages",
+    "На двух десятках страниц статистика дублей и шаблонности недостоверна — пакет это скажет сам, и спорить не надо.":
+        "Across twenty pages the duplicate and boilerplate statistics are not "
+        "reliable — the tool says so itself, and it is right.",
     "Обсуждения, отзывы, публикации людей. Страницы не порождаются датасетом, поэтому половина проверок пакета здесь неприменима — и честнее их выключить, чем показывать пустой результат.":
         "Threads, reviews, things people posted. These pages are not generated "
         "from a dataset, so half the checks do not apply — and switching them off "

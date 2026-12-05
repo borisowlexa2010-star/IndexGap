@@ -362,16 +362,17 @@ class TestHelp(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotRegex(out, "[а-яА-Я]")
 
-    def test_removed_flags_are_hidden_and_rejected(self):
+    def test_old_flags_are_hidden_but_work(self):
+        # 3.0.1: старые имена — тихие синонимы: в справке их нет, разбор как в 2.4.
         for command in ("check", "doctor"):
             _, out = run(command, "--help")
             self.assertNotIn("--gsc", out)
-            code, out = run(command, "--gsc", "gsc.csv")
-            self.assertEqual(code, 2)
-            self.assertFalse(hasattr(cli.build_parser().parse_args([command]), "gsc"))
+            args = cli.build_parser().parse_args([command, "--gsc", "gsc.csv"])
+            cli._apply_aliases(args)
+            self.assertEqual(args.indexed, ["google=gsc.csv"])
         _, out = run("integrations", "--help")
         self.assertNotIn("--no-check", out)
-        self.assertEqual(run("integrations", "--no-check")[0], 2)
+        self.assertEqual(run("integrations", "--no-check", "--json")[0], 0)
 
 
 class TestDefaults(Base):
@@ -449,11 +450,11 @@ class TestDefaults(Base):
 
 
 class TestAliases(Base):
-    def test_engines_map_was_removed_for_markets(self):
-        self.assertEqual(run("engines", "--map", "--market", "RU,KZ"), (2, ""))
+    def test_engines_map_is_markets(self):
         code, out = run("markets", "--market", "RU,KZ")
         self.assertEqual(code, 0)
         self.assertIn("KZ", out)
+        self.assertEqual(run("engines", "--map", "--market", "RU,KZ"), (code, out))
 
     def test_entity_common_crawl(self):
         found = {"domain": "lumenly.example", "index": "CC-MAIN-2026-49", "queries": [],

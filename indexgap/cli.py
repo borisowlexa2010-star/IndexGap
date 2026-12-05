@@ -169,7 +169,7 @@ def _setup_output():
 
 # Команды, которые читают ключи: им `--env-file` и после имени команды.
 # До команды (`indexgap --env-file .env …`) флаг принимает любая.
-KEY_COMMANDS = ("cite", "indexnow", "doctor", "integrations")
+KEY_COMMANDS = ("cite", "notify", "indexnow", "doctor", "integrations")
 
 
 def _print_baseline(path: str, diff: dict) -> None:
@@ -3185,13 +3185,6 @@ class _RootParser(argparse.ArgumentParser):
 
     command_help: dict = None
 
-    def _check_value(self, action, value):
-        # Удалённая команда (`notify`) называет замену, а не список команд.
-        if isinstance(action, argparse._SubParsersAction) \
-                and value in stability.REMOVED_COMMANDS:
-            self.error(stability.removed(value, stability.REMOVED_COMMANDS[value]))
-        super()._check_value(action, value)
-
     def format_help(self):
         import shutil
         import textwrap
@@ -3236,7 +3229,7 @@ class _RootParser(argparse.ArgumentParser):
 #     `--live`, `--probe-bots`…) или общим `--online` — он включает все чтения
 #     команды, перечисленные в ONLINE_READS;
 #   * одно имя флага — один смысл во всех командах. Если смысл разный, у
-#     каждого своё имя, а старое работает как устаревший синоним до 3.0.
+#     каждого своё имя, а старое остаётся тихим синонимом (stability.FLAG_ALIASES).
 
 # Команда → её флаги чтения из сети, которые включает `--online`.
 ONLINE_READS = {
@@ -3325,30 +3318,37 @@ def _renamed(p, new: str, old: str, key: str, **kwargs):
     return p.add_argument(new, old, old_names={old: key}, **kwargs)
 
 
-class _RemovedFlag(argparse.Action):
+def _add_aliases(commands: dict) -> None:
     """
-    Флаг, удалённый в 3.0 (stability.REMOVED_FLAGS): не работает, но вместо
-    «unrecognized arguments» называет замену. Код возврата 2, как у любой
-    ошибки разбора. Точное имя у argparse сильнее сокращения, поэтому
-    `plan --json FILE` не станет молча `--json-out FILE`.
+    Старые имена флагов (stability.FLAG_ALIASES) — тихие синонимы, как в 2.4,
+    но без предупреждения. Если новое имя — один флаг, старое становится вторым
+    именем того же действия: тот же dest, тот же разбор, и точное старое имя
+    сильнее сокращения (`plan --json FILE` — это `--json-out FILE`, а не
+    сокращение). В справке старое имя не показывается (`_FlagHelpFormatter`).
+    Особые случаи — скрытые флаги с поведением 2.4 (`_apply_aliases`).
     """
+    for (command, old), new in stability.FLAG_ALIASES.items():
+        sub = commands[command]
+        if stability.same_flag(new):
+            action = sub._option_string_actions[new]
+            action.option_strings.append(old)
+            action.old_names = dict(getattr(action, "old_names", None) or {}, **{old: ""})
+            sub._option_string_actions[old] = action
+        elif old == "--gsc":
+            # `--gsc ФАЙЛ` — то же, что `--indexed google=ФАЙЛ` (дописывается в конец).
+            sub.add_argument(old, help=argparse.SUPPRESS)
+        else:
+            # `engines --map` — карта рынков; `integrations --no-check` ничего не делает.
+            sub.add_argument(old, action="store_true", help=argparse.SUPPRESS)
 
-    removed = True
 
-    def __init__(self, option_strings, dest, replacement=None, **kwargs):
-        kwargs.update(nargs="?", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
-        super().__init__(option_strings, dest, **kwargs)
-        self.replacement = replacement
-
-    def __call__(self, parser, namespace, values, option_string=None):
-        parser.error(stability.removed(option_string, self.replacement))
-
-
-def _add_removed_flags(commands: dict) -> None:
-    """Удалённые в 3.0 флаги — скрытыми действиями, которые называют замену."""
-    for (command, flag), replacement in stability.REMOVED_FLAGS.items():
-        commands[command].add_argument(flag, action=_RemovedFlag, replacement=replacement,
-                                       dest=f"_removed_{_flag_dest(flag)}")
+def _apply_aliases(args) -> None:
+    """Особые старые флаги → то, что они делали в 2.4. Молча."""
+    gsc = getattr(args, "gsc", None)
+    if gsc:
+        args.indexed = list(getattr(args, "indexed", None) or []) + [f"google={gsc}"]
+    if getattr(args, "cmd", None) == "engines" and getattr(args, "map", False):
+        args.func = cmd_markets
 
 
 def _market(p) -> None:
@@ -3534,6 +3534,40 @@ def _add_build_parsers(sub):
     p.add_argument("--public-prefix", default="",
                    help=tr("путь, по которому файлы будут доступны на сайте, если --out-dir не корень публикации"))
     p.set_defaults(func=cmd_sitemap)
+
+
+def _add_alias_parsers(sub):
+    """
+    Старые команды — тихие синонимы (stability.COMMAND_ALIASES). Разбор — ровно
+    как в 2.4, в справке и списке команд их нет.
+    """
+    # `notify` — это `indexnow push --source manifest`: те же флаги и вывод,
+    # что в 2.4, а код один — cmd_indexnow.
+    p = sub.add_parser("notify", description=tr("сообщить об изменившихся страницах через "
+                                                "IndexNow; то же, что indexnow push "
+                                                "--source manifest"))
+    _common(p)
+    p.add_argument("--key", default="",
+                   help=tr("ключ IndexNow: 8–128 символов латиницы и цифр, который ты "
+                           "придумываешь сам. Без флага — из \"indexnow\" в indexgap.json, "
+                           "потом INDEXNOW_KEY из окружения или хранилища ключей"))
+    p.add_argument("--key-location", help=tr("URL файла ключа, если он не в корне"))
+    p.add_argument("--out-dir", help=tr("каталог публикации"))
+    p.add_argument("--key-dir", help=tr("куда положить файл ключа — это КОРЕНЬ САЙТА"))
+    p.add_argument("--write-key", action="store_true", help=tr("создать файл ключа"))
+    p.add_argument("--send", action="store_true",
+                   help=tr("действительно отправить; без него — пробный прогон"))
+    p.add_argument("--first", action="store_true",
+                   help=tr("первая отправка: манифеста ещё нет, и уйти должен весь сайт"))
+    p.add_argument("--manifest", help=tr("путь к манифесту; по умолчанию рядом с indexgap.json"))
+    p.add_argument("--offline", action="store_true",
+                   help=tr("не ходить за реестром участников, взять встроенный список"))
+    p.add_argument("--yandex-recrawl", action="store_true",
+                   help=tr("с --send ещё и поставить изменённые адреса в очередь переобхода "
+                           "Яндекс Вебмастера, в пределах суточной квоты из API. Токен — "
+                           "YANDEX_WEBMASTER_TOKEN"))
+    p.set_defaults(func=cmd_indexnow, action="push", source="manifest", portfolio="",
+                   urls="")
 
 
 def _add_submit_parsers(sub):
@@ -4114,7 +4148,12 @@ def build_parser():
     _add_visibility_parsers(sub)
     _add_index_parsers(sub)
     ap._subparsers_map = dict(sub.choices)
-    _add_removed_flags(ap._subparsers_map)
+    _add_aliases(ap._subparsers_map)
+    # Старые команды (stability.COMMAND_ALIASES) — после карты команд: в
+    # справке, списке команд и документации их нет, но они работают.
+    sub.add_parser = _add_parser
+    _add_alias_parsers(sub)
+    ap._aliases_map = {name: sub.choices[name] for name in stability.COMMAND_ALIASES}
     return ap
 
 
@@ -4129,7 +4168,9 @@ def _fill_late_positionals(parser, args, extra: list) -> list:
     позиционным аргументам команды по порядку; Python 3.13+ сюда их уже
     не присылает.
     """
-    sub = getattr(parser, "_subparsers_map", {}).get(getattr(args, "cmd", None))
+    name = getattr(args, "cmd", None)
+    sub = (getattr(parser, "_subparsers_map", {}).get(name)
+           or getattr(parser, "_aliases_map", {}).get(name))
     if sub is None or not extra:
         return extra
     rest = list(extra)
@@ -4165,7 +4206,8 @@ def main(argv=None):
                         help=env_help)
     # После команды флаги тоже принимаются, но в её справке не повторяются:
     # они общие и описаны один раз, в `indexgap --help`.
-    for name, subparser in getattr(parser, "_subparsers_map", {}).items():
+    for name, subparser in [*getattr(parser, "_subparsers_map", {}).items(),
+                            *getattr(parser, "_aliases_map", {}).items()]:
         subparser.add_argument("--lang", choices=i18n.LANGS, help=argparse.SUPPRESS)
         if name in KEY_COMMANDS:
             subparser.add_argument("--env-file", default=argparse.SUPPRESS, metavar=".env",
@@ -4184,6 +4226,7 @@ def main(argv=None):
     # Один запуск — каждое предупреждение об устаревшем не больше одного раза.
     stability.reset()
     _warn_deprecated(args)
+    _apply_aliases(args)
     _apply_online(args)
     out = sys.stdout
     sys.stdout = _PipeGuard(out)

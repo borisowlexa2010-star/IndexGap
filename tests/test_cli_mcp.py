@@ -189,11 +189,11 @@ class TestStdioServer(unittest.TestCase):
         data = self.s.call("markets", market="RU,KZ")["structuredContent"]["data"]
         self.assertEqual([m["code"] for m in data["markets"]], ["RU", "KZ"])
 
-    def test_removed_argument_names_the_new_one(self):
-        # 3.0: аргумент `countries` удалён — ошибка инструмента называет `market`.
-        result = self.s.call("markets", countries="RU,KZ")
-        self.assertTrue(result["isError"])
-        self.assertIn("`market`", result["content"][0]["text"])
+    def test_old_argument_works_as_the_new_one(self):
+        # 3.0.1: старое имя `countries` — тихий синоним `market`, как в 2.4.
+        old = self.s.call("markets", countries="RU,KZ")
+        self.assertFalse(old["isError"])
+        self.assertEqual(old, self.s.call("markets", market="RU,KZ"))
 
     def test_analytics_and_listings(self):
         data = self.s.call("analytics", ga4=True)["structuredContent"]["data"]

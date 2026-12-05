@@ -187,7 +187,7 @@ indexgap check --out indexgap-baseline.json                # once; commit the fi
 indexgap check --baseline indexgap-baseline.json --strict  # fails only on new critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.0.0` with `root`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.0.1` with `root`,
 `site`, and optional `baseline` and `args`.
 
 ## Before a deploy

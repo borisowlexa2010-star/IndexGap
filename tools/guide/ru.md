@@ -197,9 +197,9 @@ indexgap markets --market GCC,KZ        # группы ARAB и GCC, коды ч�
 
 Рынок везде задаётся `--market`: коды стран, списки через запятую, `KSA`,
 `UAE` и группы `ARAB` и `GCC`; без флага берётся `"markets"` из indexgap.json.
-Имена 2.x (`--countries`, `maps --perf`, `cite --import` и другие) удалены
-в 3.0: каждое теперь останавливается с ошибкой, которая называет замену (полный
-список — в STABILITY.md).
+Старые имена по-прежнему работают: `notify`, `--countries`, `maps --perf`,
+`cite --import` и другие имена 2.x — тихие синонимы текущих и ведут себя ровно
+как раньше. IndexGap ничего не удаляет; список синонимов — в STABILITY.md.
 
 **Сборки нет, есть только адрес** — чужой сайт на аудите, CMS, которую не
 собрать у себя. `fetch` скачивает страницы из sitemap (`--sitemap`, иначе
@@ -545,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -569,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -1594,7 +1594,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.0
+  rev: v3.0.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
