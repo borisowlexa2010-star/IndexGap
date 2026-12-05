@@ -45,7 +45,9 @@ def marked_keys():
     import pathlib
     root = pathlib.Path(__file__).resolve().parent.parent / "indexgap"
     keys = set()
-    for path in sorted(root.glob("*.py")):
+    # С 3.0 логика команд живёт и в подпакете `indexgap/commands/`; каталог
+    # переводов (`locale/`) — сам словарь, а не размеченные строки.
+    for path in sorted(p for p in root.rglob("*.py") if "locale" not in p.parts):
         tree = ast.parse(path.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
@@ -227,7 +229,7 @@ class TestNothingRussianLeaks(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNoRussian(out, "sitemap")
         code, out = self.run_cli(
-            ["notify", os.path.join(self.dir, "content"), "--site", SITE,
+            ["indexnow", "push", os.path.join(self.dir, "content"), "--source", "manifest", "--site", SITE,
              "--lang", "en", "--key", "a" * 32, "--offline"])
         self.assertEqual(code, 0)
         self.assertNoRussian(out, "notify")

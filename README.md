@@ -98,7 +98,7 @@ generated; both read rank-tracker exports with `--positions`.
 
 * **Indexes:** Google, Bing, Yandex, Baidu, Naver, Seznam, Cốc Cốc, Petal,
   Sogou, 360 Search, Shenma, Daum, Brave, and the independent Mojeek and Yep
-  (listed, never required). `markets --countries` says which consoles your
+  (listed, never required). `markets --market` says which consoles your
   countries need, from StatCounter shares.
 * **AI assistants and AI browsers:** the crawlers and referrers of ChatGPT,
   Perplexity, Claude, Gemini, Copilot, DeepSeek, Alice AI and others; cloud
@@ -108,7 +108,7 @@ generated; both read rank-tracker exports with `--positions`.
   (Yandex Browser → Yandex, Edge → Bing, Whale → Naver), and the in-app
   browsers that turn visits into "direct" traffic.
 * **Arabic-speaking markets:** SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ
-  and LB, with `--countries ARAB` and `--countries GCC`; right-to-left pages
+  and LB, with `--market ARAB` and `--market GCC`; right-to-left pages
   without `dir="rtl"` (`rtl-no-dir`); Arabic dates and currencies read on pages;
   hreflang codes such as `ar-KSA` and `ar-AR` flagged.
 
@@ -128,7 +128,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.0
   with:
     root: out
     site: https://example.com
@@ -139,7 +139,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.4.0
+  rev: v3.0.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -202,16 +202,14 @@ configs for Desktop, Cursor and VS Code:
 | [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | which map listings your markets need, NAP, listing statistics |
 | [`timeline`](https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html) | which content worked, against when it was published and edited |
 
-**Deprecated:** [`notify`](https://borisowlexa2010-star.github.io/IndexGap/commands/notify.html)
-— use `indexgap indexnow push --source manifest`.
-
 ## Stability
 
-IndexGap follows semantic versioning. Within 2.x the stable commands, their
+IndexGap follows semantic versioning. Within 3.x the stable commands, their
 flags, the JSON keys of their reports and the finding codes do not break;
-experimental commands may change between minor releases; deprecated commands
-keep working, with a warning, until 3.0. The details are in
-[STABILITY.md](STABILITY.md).
+experimental commands may change between minor releases. 3.0 removed what 2.x
+had deprecated (`notify`, `--gsc`, `--countries` and the other old flag names,
+the `product` profile); an old name now stops with an error that names its
+replacement. The details are in [STABILITY.md](STABILITY.md).
 
 ## What it does not do
 

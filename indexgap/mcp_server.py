@@ -7,11 +7,15 @@ JSON-RPC 2.0, по сообщению в строке. Поддерживают�
 2026-07-28 без сессии — `server/discover` и версия протокола в `_meta`
 каждого запроса. Возможность у сервера одна — инструменты (`tools`).
 
-**Инструмент — одна запись в TOOLS.** Запись говорит, какую команду CLI
-звать, какие аргументы инструмента в какие флаги превращаются, где лежит JSON
-результата и какие аргументы ходят в сеть. Команда выполняется в том же
-процессе через `cli.main`, её печать собирается в журнал (`log`), а JSON
-читается из файла, который она записала, или из её вывода.
+**Инструмент — одна запись в TOOLS.** Запись говорит, какой команде он
+соответствует, какие аргументы инструмента в какие флаги превращаются, где
+лежит JSON результата и какие аргументы ходят в сеть. Инструменты с ключом
+`api` (check, doctor, markets, sitemap) зовут функцию `indexgap.api` с
+именованными аргументами: она возвращает данные и строки хода работы (`log`)
+и ничего не печатает. Остальные пока выполняют команду в том же процессе
+через `cli.main`: её печать собирается в журнал, а JSON читается из файла,
+который она записала, или из её вывода. `argv` в ответе — равносильная
+командная строка.
 
 Правила безопасности, которые здесь не обойти:
 
@@ -77,7 +81,7 @@ def P(name, kind, flag, about, *props):
 _ROOT = P("root", "string", "", N_("каталог со сборкой или страницами; по умолчанию из indexgap.json"), "path")
 _SITE = P("site", "string", "--site", N_("адрес сайта целиком, со схемой"))
 _CONFIG = P("config", "string", "--config", N_("путь к indexgap.json"), "path")
-_PROFILE = P("profile", "string", "--profile", N_("тип контента: catalog, events, ugc, product"))
+_PROFILE = P("profile", "string", "--profile", N_("тип контента: catalog, events, ugc"))
 _SITEMAP = P("sitemap", "array", "--sitemap",
              N_("путь к sitemap.xml; адрес http(s) скачивается и требует send: true"), "url", "path")
 _INDEXED = P("indexed", "array", "--indexed",
@@ -87,7 +91,8 @@ _SEND = P("send", "boolean", "-",
           N_("разрешить сеть: без него аргументы, которые ходят в сеть, отклоняются"))
 
 TOOLS = [
-    {"name": "doctor", "command": ["doctor"], "out": ("--out", "indexgap-doctor.json"),
+    {"name": "doctor", "command": ["doctor"], "api": "doctor",
+     "out": ("--out", "indexgap-doctor.json"),
      "title": N_("Воронка: сгенерировано → sitemap → индекс"),
      "about": N_("Воронка от сгенерированных страниц через sitemap к индексам поисковиков "
                  "по выгрузкам консолей, логам ботов и замерам цитирования; возвращает JSON "
@@ -107,7 +112,8 @@ TOOLS = [
                   N_("все чтения из сети команды сразу: live, probe_bots, probe_robots, "
                      "verify_bots"), "net"),
                 dict(_SEND, flag="--send")]},
-    {"name": "check", "command": ["check"], "out": ("--out", "indexgap-check.json"),
+    {"name": "check", "command": ["check"], "api": "check",
+     "out": ("--out", "indexgap-check.json"),
      "title": N_("Проверка сгенерированных страниц"),
      "about": N_("Все локальные проверки сборки: выдуманные числа, индексация, дубли, "
                  "hreflang, заголовки, разметка, машинная читаемость; возвращает JSON "
@@ -134,9 +140,9 @@ TOOLS = [
                  "open-geo, canonry, JSON cite), по prompts.csv и brand.json: кого называют, "
                  "рекомендуют и цитируют. Ничего не спрашивает у ИИ и ничего не тратит; "
                  "fetch скачивает процитированные страницы и требует send: true."),
-     # Аргумент инструмента по-прежнему `import`; флаг CLI — новое имя
-     # `--import-answers` (старое `--import` устарело в 2.4).
-     "params": [P("import", "array", "--import-answers", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
+     # Аргумент `import_answers` — как флаг CLI `--import-answers`; старый
+     # аргумент `import` удалён в 3.0 (stability.REMOVED_MCP_ARGS).
+     "params": [P("import_answers", "array", "--import-answers", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
                 P("prompts", "string", "--prompts", N_("prompts.csv с вопросами"), "required", "path"),
                 P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
                 _SITE,
@@ -146,15 +152,14 @@ TOOLS = [
                 P("fetch", "boolean", "--fetch", N_("скачать процитированные страницы"), "net"),
                 P("online", "boolean", "--online", N_("все чтения из сети команды; здесь — то же, что fetch"), "net"),
                 _SEND]},
-    {"name": "markets", "command": ["markets", "--json"], "out": None,
+    {"name": "markets", "command": ["markets", "--json"], "api": "markets",
+     "rename": {"market": "countries"}, "out": None,
      "title": N_("Карта рынков"),
      "about": N_("Какие поисковики, консоли и ИИ-поверхности нужны странам проекта, с "
                  "долями поиска и датой. Без сети."),
-     # `market` — общее имя 2.4; `countries` принимается, как раньше. Оба
-     # передаются флагом --market (старый --countries устарел).
+     # Старый аргумент `countries` удалён в 3.0 (stability.REMOVED_MCP_ARGS).
      "params": [P("market", "string", "--market",
                   N_("рынки: коды стран или группы (ARAB, GCC) через запятую, например RU,KZ")),
-                P("countries", "string", "--market", N_("коды стран через запятую, например RU,KZ")),
                 _CONFIG]},
     {"name": "integrations", "command": ["integrations", "--json"], "out": None,
      "title": N_("Внешние сервисы и ключи"),
@@ -183,7 +188,7 @@ TOOLS = [
                 P("fetch", "boolean", "--fetch", N_("скачать страницы из listings"), "net"),
                 P("online", "boolean", "--online", N_("все чтения из сети команды; здесь — то же, что fetch"), "net"),
                 _SEND]},
-    {"name": "sitemap", "command": ["sitemap"], "out": "dir",
+    {"name": "sitemap", "command": ["sitemap"], "api": "sitemap", "out": "dir",
      "title": N_("Собрать sitemap"),
      "about": N_("Собирает sitemap из найденных страниц в out_dir (шарды, честный lastmod); "
                  "манифест публикации — там же. Пишет только в out_dir. Без сети."),
@@ -367,6 +372,11 @@ def build_argv(spec: dict, arguments: dict, out_dir: str) -> list:
     """Аргументы инструмента → argv команды. Нарушение правил — ToolError."""
     known = {p["name"]: p for p in spec["params"] + _common()}
     unknown = sorted(set(arguments) - set(known))
+    for name in unknown:
+        new = stability.REMOVED_MCP_ARGS.get(name)
+        if new in known:
+            # Удалённое в 3.0 имя аргумента: ошибка называет новое.
+            raise ToolError(stability.removed(name, new))
     if unknown:
         raise ToolError(tr("неизвестные аргументы: {a0}", a0=", ".join(unknown)))
     send = arguments.get("send") is True
@@ -472,6 +482,8 @@ def call_tool(name: str, arguments: dict) -> dict:
     except ToolError as exc:
         return _result({"tool": name, "error": str(exc)}, True)
 
+    if spec.get("api"):
+        return _call_api(name, spec, arguments, argv, out_dir)
     code, log = _run_cli(argv)
     payload = {"tool": name, "exit_code": code, "argv": ["indexgap"] + argv}
     data = None
@@ -491,6 +503,51 @@ def call_tool(name: str, arguments: dict) -> dict:
                         data = json.load(fh)
     except (ValueError, OSError) as exc:
         payload["data_error"] = str(exc)
+    if out_dir:
+        payload["out_dir"] = out_dir
+        payload["files"] = sorted(
+            os.path.relpath(os.path.join(d, f), out_dir).replace(os.sep, "/")
+            for d, _, names in os.walk(out_dir) for f in names)
+    payload["log"] = log.strip()
+    if data is not None:
+        payload["data"] = data
+    return _result(payload, code == 2)
+
+
+def api_kwargs(spec: dict, arguments: dict, out_dir: str) -> dict:
+    """
+    Аргументы инструмента → именованные аргументы функции `indexgap.api`.
+    Проверены они уже в build_argv (сеть, пути, типы).
+    """
+    rename = spec.get("rename") or {}
+    kwargs = {}
+    for param in spec["params"]:
+        value = arguments.get(param["name"])
+        if param["flag"] == "-" or value is None or value is False or value == "" \
+                or value == []:
+            continue
+        if param["type"] == "array" and isinstance(value, str):
+            value = [value]
+        kwargs[rename.get(param["name"], param["name"])] = value
+    if spec["out"] == "dir":
+        kwargs.update(out_dir=out_dir, manifest=os.path.join(out_dir, ".indexgap-manifest.json"))
+    elif spec["out"]:
+        kwargs["out"] = os.path.join(out_dir, spec["out"][1])
+    if arguments.get("lang"):
+        kwargs["lang"] = arguments["lang"]
+    return kwargs
+
+
+def _call_api(name: str, spec: dict, arguments: dict, argv: list, out_dir: str) -> dict:
+    """Инструмент через `indexgap.api`: без командной строки и без перехвата stdout."""
+    from . import api
+    data = None
+    try:
+        data = getattr(api, spec["api"])(**api_kwargs(spec, arguments, out_dir))
+        code, log = data.pop("exit_code"), data.pop("output")
+    except api.IndexgapError as exc:
+        code, log = exc.code, exc.output
+    payload = {"tool": name, "exit_code": code, "argv": ["indexgap"] + argv}
     if out_dir:
         payload["out_dir"] = out_dir
         payload["files"] = sorted(

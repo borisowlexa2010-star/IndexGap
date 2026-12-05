@@ -157,8 +157,15 @@ def _warn_loose(path: str) -> None:
     if path in _WARNED or not _loose(path):
         return
     _WARNED.add(path)
-    print(tr("! {a0} доступен группе или всем на этой машине. Ключи должны читаться "
-             "только тобой: chmod 600 {a0}", a0=path), file=sys.stderr)
+    text = tr("! {a0} доступен группе или всем на этой машине. Ключи должны читаться "
+              "только тобой: chmod 600 {a0}", a0=path)
+    # Внутри команды (командная строка, indexgap.api) — в приёмник сообщений:
+    # api не пишет в stderr. Прямой вызов модуля печатает, как раньше.
+    from . import messages
+    if messages.active():
+        messages.say(text, file=sys.stderr)
+    else:
+        print(text, file=sys.stderr)
 
 
 def read_file(path: str, warn: bool = False) -> dict:
@@ -241,7 +248,7 @@ def sources_map(names) -> dict:
 
 _SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD)$", re.I)
 # Ключ IndexNow открыт по замыслу протокола: файл с ним лежит в корне сайта,
-# и его имя законно стоит в отчётах `notify` и `indexnow`.
+# и его имя законно стоит в отчётах `indexnow`.
 PUBLIC_NAMES = frozenset({"INDEXNOW_KEY"})
 
 

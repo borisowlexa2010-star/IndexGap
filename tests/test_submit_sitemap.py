@@ -491,11 +491,11 @@ class TestManifestUpgrade(BaseSitemap130):
         self.assertEqual(code, 0, out)
         with open(os.path.join(site, "sitemap.xml"), encoding="utf-8") as fh:
             self.assertEqual(fh.read().count("2025-01-01"), 2)
-        code, out = run("notify", site, "--site", SITE_SITEMAP130, "--key", KEY,
+        code, out = run("indexnow", "push", site, "--source", "manifest", "--site", SITE_SITEMAP130, "--key", KEY,
                         "--manifest", manifest_path)
         self.assertIn("Отправлять нечего", out)
         self.pages(TEXT.replace("-5", "+5"))
-        code, out = run("notify", site, "--site", SITE_SITEMAP130, "--key", KEY,
+        code, out = run("indexnow", "push", site, "--source", "manifest", "--site", SITE_SITEMAP130, "--key", KEY,
                         "--manifest", manifest_path)
         self.assertIn(SITE_SITEMAP130 + "/price/", out)
         self.assertIn("Изменённых: 1", out)
@@ -505,7 +505,7 @@ class TestManifestUpgrade(BaseSitemap130):
         manifest_path = self.path("manifest.json")
         with open(manifest_path, "w", encoding="utf-8") as fh:
             json.dump(self.old_manifest(pages), fh)
-        code, out = run("notify", self.path("site"), "--site", SITE_SITEMAP130, "--key", KEY,
+        code, out = run("indexnow", "push", self.path("site"), "--source", "manifest", "--site", SITE_SITEMAP130, "--key", KEY,
                         "--manifest", manifest_path, "--send")
         self.assertEqual(code, 0, out)
         with open(manifest_path, encoding="utf-8") as fh:
@@ -598,7 +598,7 @@ class TestRejectedDoctor(BaseSitemap130):
 
     def doctor(self, gsc, out, *extra):
         return run("doctor", self.path("site"), "--site", SITE_SITEMAP130, "--sitemap",
-                   self.path("sitemap.xml"), "--gsc", gsc, "--out", out, *extra)
+                   self.path("sitemap.xml"), "--indexed", f"google={gsc}", "--out", out, *extra)
 
     def test_everything_rejected_is_lost_and_dropped(self):
         code, out = self.doctor(self.path("run1.csv"), self.path("r1.html"))
@@ -815,7 +815,7 @@ class TestSitemapCommandReviewPublish(Cli):
         root = self.project()
         with mock.patch("urllib.request.urlopen", side_effect=AssertionError("сеть")), \
                 mock.patch("urllib.request.OpenerDirector.open", side_effect=AssertionError("сеть")):
-            code, out = self.run_cli(["notify", "--key", "k" * 32, "--send", "--offline"], cwd=root)
+            code, out = self.run_cli(["indexnow", "push", "--source", "manifest", "--key", "k" * 32, "--send", "--offline"], cwd=root)
         self.assertEqual(code, 2)
         self.assertIn("--first", out)
 

@@ -1,5 +1,113 @@
 # Changelog
 
+## 3.0.0 — 2026-12-05
+
+The planned breaking release: everything 2.3 and 2.4 deprecated "for removal in 3.0" is gone,
+and the Python API no longer goes through the command line. A removed name is not silently ignored: it stops with exit code 2 and
+an error that names its replacement, for example
+``indexgap markets: error: `--countries` was removed in 3.0: use `--market` ``.
+The table of removed names lives in `indexgap/stability.py` (`REMOVED_COMMANDS`,
+`REMOVED_FLAGS`, `REMOVED_PROFILES`, `REMOVED_MCP_ARGS`), next to the deprecation mechanism,
+which stays for future renames. `INDEXGAP_NO_DEPRECATION` is still accepted; with nothing
+deprecated it has no effect.
+
+### Removed
+
+* **`indexgap notify`** → `indexgap indexnow push --source manifest` (same flags, same output;
+  the pages directory goes right after `push`). Its docs page `commands/notify.html` is gone.
+* **`check --gsc FILE`, `doctor --gsc FILE`** → `--indexed google=FILE`.
+* **`integrations --no-check`** → nothing: it had no effect (without `--send` keys are not
+  checked). Drop it.
+* **The `product` profile** → `saas` (the same thresholds plus the page-type check), or `app`
+  for a mobile app's site. `--profile product` or `"profile": "product"` in indexgap.json or a
+  portfolio now fails with an error naming `saas`.
+* **`engines --map`** → `indexgap markets`.
+* **`--countries`** (`markets`, `engines`, `maps`) → `--market`.
+* **`maps --perf FILE`** → `maps --gbp-performance FILE`.
+* **`timeline --perf FILE`** → `timeline --search-performance FILE`.
+* **`cite --import DIR`** → `cite --import-answers DIR`.
+* **`crawlers --import FORMAT`** → `crawlers --import-format FORMAT`.
+* **`crawlers --json FILE`, `plan --json FILE`** → `--json-out FILE`. (An exact old name is
+  matched before argparse's prefix matching, so `plan --json FILE` errors instead of quietly
+  becoming `--json-out`.)
+* **`domain-check --offline FILE`** → `domain-check --cdx-file FILE`.
+* **`init --key`** → `init --new-key`.
+* **MCP arguments**: `countries` of the `markets` tool → `market`; `import` of the
+  `cite_import` tool → `import_answers`. The old name returns a tool error naming the new one.
+* `api.commands()` no longer lists `notify`; no command is `deprecated` in 3.0.
+
+### Changed
+
+* **The Python API no longer runs the command line.** The logic of `check`, `doctor`,
+  `brief`, `plan`, `sitemap`, `indexnow`, `markets` and `engines` moved out of `cli.py`
+  into library functions in `indexgap/commands/` that take Python arguments, return a
+  dict and never print, call `sys.exit` or read `sys.argv`. `indexgap.cli` parses the
+  flags, calls them and renders the same text, HTML and JSON as before (text output is
+  byte-for-byte unchanged); `indexgap.api` calls them directly, with no argv, subprocess
+  or stdout capture; the MCP tools `check`, `doctor`, `markets` and `sitemap` call `api`.
+  The other commands still run through the command line; their behaviour is unchanged.
+  * New `api` functions: `brief`, `plan`, `sitemap`, `indexnow`, `markets`, `engines`.
+  * `api.check` and `api.doctor` keep their 2.4 signature and take flags as keyword
+    arguments (`dataset="rows.csv"`, `no_aeo=True`, `indexed=["google=gsc.csv"]`,
+    `lang=`, `env_file=`); `args=[...]` still works. An unknown keyword is a `TypeError`.
+    `out="report.html"` writes the HTML report and its JSON as `--out` does; without it
+    nothing is written (2.4 wrote them to a temporary directory and deleted them).
+  * `output` now holds only the progress lines printed before the command's summary
+    (parsed pages, warnings, notes), not the whole console text: the summary is rendered
+    from the returned data. Every other key, `exit_code` included, is the same.
+  * An input error (missing directory, foreign report file, bad flag in `args`) raises
+    `IndexgapError` with `code` 2 and the error text at the end of `output`; the message
+    is that error text instead of `indexgap check failed (exit code 2)`. A bad flag no
+    longer prints argparse usage to stderr.
+  * MCP `check`, `doctor`, `markets` and `sitemap`: `log` holds those progress lines
+    only, and the error text on failure; `data`, `files` and `exit_code` are unchanged.
+  * See STABILITY.md, "Python API".
+* **Vendor pages re-read directly.** Entries that had been checked only through search
+  snippets or third-party sources were re-read on the vendor's own page on 2026-12-05 and
+  now carry `checked: "official-page"`:
+  * `bots.json` (10): DuckDuckBot and DuckAssistBot (with the User-Agent each page quotes),
+    Applebot and Applebot-Extended, YandexBot, YandexRenderResourcesBot and YandexAdditional
+    (source moved to the reachable yandex.ru page; YandexBot and YandexRenderResourcesBot
+    now carry the quoted User-Agent), Google-CloudVertexBot (Google's common-crawlers page:
+    common-crawlers IP list and googlebot.com rDNS), 360Spider (the full User-Agent from
+    so.com's spider page; 360 says its spider cannot be checked by reverse DNS, so no rDNS is
+    set) and MojeekBot (rDNS `mojeek.com` and the `mojeekbot.json` IP list, both from
+    Mojeek's bot page).
+  * `browsers.json` (8): Huawei Browser, Tor Browser, Brave, Vivaldi, DuckDuckGo, Safari,
+    Edge and Opera, with what each page does not say recorded in `checked_note`.
+  * `ai_browsers.json` (3): Safari, DuckDuckGo browser, Vivaldi.
+* **Corrections from those pages.**
+  * Vivaldi's UA note said desktop Vivaldi has sent Chrome's UA "since 2020" and that only
+    old versions keep the `Vivaldi/` token. Vivaldi's own post (2019-12-10) says the change
+    came with the next release and that the full UA is still sent to Vivaldi's sites and to
+    DuckDuckGo, Ecosia, Qwant and Startpage.
+  * Tor Browser's source moved to the page the old `tbb-24` address now redirects to.
+  * Safari's Japan choice screen is now sourced to Apple's developer page instead of the
+    press; it is a search-engine choice on Safari's Start Page from iOS 26.2.
+  * Opera's Google default now cites Opera's help page; the Yandex default in Russia,
+    Belarus and Kazakhstan still rests only on forum moderators.
+  * Apple's AI controls in `ai_browsers.json` add the `nosnippet` meta tag, which About
+    Applebot names as the way to keep content out of AI answers in Siri and Apple's search.
+* `tools/vendor_watch.json` watches the Applebot, DuckDuckBot, DuckAssistBot, MojeekBot and
+  360 spider pages, and the Google common-crawlers and Yandex robots pages now list
+  `bots.json`.
+
+### Upgrading from 2.x
+
+1. Run your scripts with 2.4 first: every item above printed a warning naming its
+   replacement on stderr (unless `INDEXGAP_NO_DEPRECATION=1` hid it).
+2. Replace `indexgap notify DIR …` with `indexgap indexnow push DIR --source manifest …`.
+3. Rename the flags: `--countries` → `--market`, `--gsc F` → `--indexed google=F`,
+   `maps --perf` → `--gbp-performance`, `timeline --perf` → `--search-performance`,
+   `cite --import` → `--import-answers`, `crawlers --import` → `--import-format`,
+   `plan`/`crawlers --json FILE` → `--json-out FILE`, `domain-check --offline` →
+   `--cdx-file`, `init --key` → `--new-key`; drop `integrations --no-check`; use
+   `indexgap markets` instead of `engines --map`.
+4. Change `"profile": "product"` to `"saas"` (or `"app"`) in indexgap.json and portfolio
+   files.
+5. MCP clients: pass `market` and `import_answers` instead of `countries` and `import`.
+
+
 ## 2.4.0 — 2026-12-05
 
 One flag vocabulary across the commands. Nothing is removed: every 2.3 flag still works.

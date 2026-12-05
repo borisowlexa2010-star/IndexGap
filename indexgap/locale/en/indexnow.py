@@ -169,10 +169,10 @@ MESSAGES = {
     "push: изменившиеся адреса — по lastmod sitemap или по git diff":
         "push: changed URLs — by sitemap lastmod or by git diff",
     "push: готовый список адресов, по одному в строке": "push: a ready list of URLs, one per line",
-    "push: откуда брать изменения — lastmod sitemap, git diff или манифест содержимого "
-    "(как у notify); по умолчанию sitemap":
-        "push: where changes come from — sitemap lastmod, git diff or the content manifest "
-        "(as notify does); sitemap by default",
+    "push: откуда брать изменения — lastmod sitemap, git diff или манифест содержимого; "
+    "по умолчанию sitemap":
+        "push: where changes come from — sitemap lastmod, git diff or the content manifest; "
+        "sitemap by default",
     "push --source manifest: каталог со страницами; по умолчанию из indexgap.json":
         "push --source manifest: the pages directory; from indexgap.json by default",
     "--source manifest — изменившиеся страницы одного проекта по манифесту; --portfolio и "

@@ -77,11 +77,11 @@ MESSAGES = {
     # profiles
     "B2B SaaS": "B2B SaaS",
     "Продукт по подписке: возможности, цены, интеграции, сценарии и отрасли, сравнения с "
-    "конкурентами, документация, история изменений, блог. Богаче профиля product: кроме "
-    "порогов, проверяет, есть ли страницы, на которые приходит спрос.":
+    "конкурентами, документация, история изменений, блог. Кроме порогов, проверяет, есть "
+    "ли страницы, на которые приходит спрос.":
         "A subscription product: features, pricing, integrations, use cases and industries, "
-        "comparisons with rivals, docs, a changelog, a blog. Richer than the product profile: "
-        "besides the thresholds it checks that the pages demand arrives at exist.",
+        "comparisons with rivals, docs, a changelog, a blog. Besides the "
+        "thresholds it checks that the pages demand arrives at exist.",
     "Спрос SaaS приходит на цены, сравнения («X vs Y», «альтернативы X»), интеграции и "
     "сценарии «X для Y» — у каждого запроса должна быть своя страница.":
         "SaaS demand arrives at pricing, comparisons (“X vs Y”, “X alternatives”), "

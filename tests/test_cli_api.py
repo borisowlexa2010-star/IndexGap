@@ -4,6 +4,7 @@
 вес для сортировки и мелкие правки интеграций перед 2.0.
 """
 
+import contextlib
 import dataclasses
 import io
 import json
@@ -260,9 +261,13 @@ class TestSetupNeedsSend(unittest.TestCase):
         self.assertIn("Сохранено ключей: 1", out)
         self.assertNotIn(SECRET, out)
 
-    def test_no_check_is_an_accepted_no_op(self):
-        code, out, calls = self.run_setup("--no-check")
-        self.assertEqual(code, 0, out)
+    def test_no_check_was_removed(self):
+        # 3.0: `--no-check` ничего не делал и удалён — ошибка называет это, сети нет.
+        try:
+            code, out, calls = self.run_setup("--no-check")
+        except SystemExit as exc:
+            code, calls = exc.code, []
+        self.assertEqual(code, 2)
         self.assertEqual(calls, [])
 
     def test_send_checks_the_entered_key(self):
@@ -277,6 +282,201 @@ class TestPrivacy(unittest.TestCase):
             text = (ROOT / name).read_text(encoding="utf-8")
             for host in re.findall(r"https?://([a-z0-9.-]+)", text):
                 self.assertTrue(host.endswith(".example"), (name, host))
+
+
+# ============================================================================
+# 3.0: API без командной строки.
+#
+# Функции api зовут библиотечные функции indexgap.commands напрямую: ничего
+# не печатают, возвращают словарь по схеме и совпадают с тем, что командная
+# строка пишет в JSON (--out, --json, --json-out) для тех же входов.
+# ============================================================================
+
+DEMO = ROOT / "examples" / "demo-site"
+DEMO_SITE = "https://demo.example"
+
+
+def _strip(data: dict) -> dict:
+    """Данные без полей, которые добавляет только api."""
+    return {k: v for k, v in data.items() if k not in ("exit_code", "output")}
+
+
+class TestLibraryApi(unittest.TestCase):
+    """api.<команда>() — без печати, по схеме и как JSON командной строки."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="indexgap-api3-")
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+
+    def quiet(self, fn, *args, **kwargs):
+        """Вызов api: stdout и stderr обязаны остаться пустыми."""
+        out, err = io.StringIO(), io.StringIO()
+        with mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", err):
+            result = fn(*args, **kwargs)
+        self.assertEqual(out.getvalue(), "", f"{fn.__name__} напечатал в stdout")
+        self.assertEqual(err.getvalue(), "", f"{fn.__name__} напечатал в stderr")
+        return result
+
+    def cli(self, *argv) -> tuple:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            code = cli.main([str(a) for a in argv])
+        return code, out.getvalue()
+
+    def sitemap_file(self) -> str:
+        path = os.path.join(self.tmp, "sitemap.xml")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write('<?xml version="1.0"?><urlset xmlns="http://www.sitemaps.org/schemas/'
+                     'sitemap/0.9"><url><loc>https://lumenly.example/</loc></url></urlset>')
+        return path
+
+    def assertValid(self, data, name):
+        from test_cli_schema import validate
+        self.assertEqual(validate(data, api.schema(name)), [], f"{name}: не по схеме")
+
+    # ── без печати ───────────────────────────────────────────────────────────
+
+    def test_no_function_prints(self):
+        site = str(FIXTURE)
+        self.quiet(api.check, site, site="https://lumenly.example")
+        self.quiet(api.doctor, site, site="https://lumenly.example",
+                   sitemap=self.sitemap_file())
+        self.quiet(api.brief, site, site="https://lumenly.example")
+        self.quiet(api.plan, str(ROOT / "examples" / "keywords.example.csv"))
+        self.quiet(api.markets, "RU,KZ")
+        self.quiet(api.engines, site="https://lumenly.example")
+        self.quiet(api.sitemap, site, site="https://lumenly.example",
+                   out_dir=os.path.join(self.tmp, "public"),
+                   manifest=os.path.join(self.tmp, "m.json"))
+        with self.assertRaises(api.IndexgapError):
+            self.quiet(api.doctor, site, site="https://lumenly.example")
+
+    def test_progress_goes_to_output_not_to_the_console(self):
+        result = self.quiet(api.check, str(FIXTURE), site="https://lumenly.example")
+        self.assertIn("Разобрано страниц", result["output"])
+        # Строки хода работы — начало того, что печатает командная строка.
+        code, printed = self.cli("check", FIXTURE, "--site", "https://lumenly.example",
+                                 "--out", os.path.join(self.tmp, "c.html"))
+        self.assertEqual(code, 0)
+        self.assertTrue(printed.startswith(result["output"]), printed[:300])
+
+    def test_library_function_without_a_sink_is_silent(self):
+        from indexgap.commands import check
+        out = io.StringIO()
+        with mock.patch.object(sys, "stdout", out), mock.patch.object(sys, "stderr", out):
+            result = check.run(str(FIXTURE), "https://lumenly.example")
+        self.assertEqual(out.getvalue(), "")
+        self.assertIsInstance(result, dict)
+        self.assertEqual(result.exit_code, 0)
+        self.assertIn("issues", result)
+
+    # ── схемы ────────────────────────────────────────────────────────────────
+
+    def test_check_doctor_brief_match_their_schemas(self):
+        self.assertValid(api.check(str(FIXTURE), site="https://lumenly.example"), "check")
+        self.assertValid(api.doctor(str(FIXTURE), site="https://lumenly.example",
+                                    sitemap=[self.sitemap_file()]), "doctor")
+        briefs = api.brief(str(FIXTURE), site="https://lumenly.example")["briefs"]
+        self.assertTrue(briefs)
+        self.assertValid(briefs, "brief")
+
+    # ── то же, что JSON командной строки ─────────────────────────────────────
+
+    def test_check_matches_the_cli_json(self):
+        out = os.path.join(self.tmp, "check.html")
+        code, _ = self.cli("check", DEMO, "--site", DEMO_SITE, "--out", out,
+                           "--dataset", DEMO / "cities.csv")
+        with open(os.path.join(self.tmp, "check.json"), encoding="utf-8") as fh:
+            on_disk = json.load(fh)
+        got = api.check(str(DEMO), site=DEMO_SITE, dataset=str(DEMO / "cities.csv"))
+        self.assertEqual(got["exit_code"], code)
+        self.assertEqual(_strip(got), on_disk)
+
+    def test_doctor_matches_the_cli_json(self):
+        sitemap = str(DEMO / "sitemap.xml")
+        out = os.path.join(self.tmp, "doctor.html")
+        code, _ = self.cli("doctor", DEMO, "--site", DEMO_SITE, "--sitemap", sitemap,
+                           "--out", out)
+        with open(os.path.join(self.tmp, "doctor.json"), encoding="utf-8") as fh:
+            on_disk = json.load(fh)
+        got = api.doctor(str(DEMO), site=DEMO_SITE, sitemap=[sitemap])
+        self.assertEqual(got["exit_code"], code)
+        self.assertEqual(_strip(got), on_disk)
+
+    def test_out_writes_the_same_report_pair(self):
+        got = api.check(str(DEMO), site=DEMO_SITE, out=os.path.join(self.tmp, "r.html"))
+        self.assertTrue(os.path.isfile(os.path.join(self.tmp, "r.html")))
+        with open(os.path.join(self.tmp, "r.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh), _strip(got))
+
+    def test_markets_and_engines_match_cli_json(self):
+        code, printed = self.cli("markets", "--market", "RU,KZ", "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(_strip(api.markets("RU,KZ")), json.loads(printed))
+        code, printed = self.cli("engines", "--market", "RU", "--site", DEMO_SITE, "--json")
+        self.assertEqual(code, 0)
+        self.assertEqual(_strip(api.engines(countries="RU", site=DEMO_SITE)),
+                         json.loads(printed))
+
+    def test_plan_matches_json_out(self):
+        dataset = str(ROOT / "examples" / "keywords.example.csv")
+        path = os.path.join(self.tmp, "plan.json")
+        code, _ = self.cli("plan", dataset, "--json-out", path)
+        self.assertEqual(code, 0)
+        with open(path, encoding="utf-8") as fh:
+            on_disk = json.load(fh)
+        self.assertEqual(_strip(api.plan(dataset)), on_disk)
+
+    # ── аргументы ────────────────────────────────────────────────────────────
+
+    def test_keyword_arguments_and_legacy_flags_agree(self):
+        dataset = str(DEMO / "cities.csv")
+        new = api.check(str(DEMO), site=DEMO_SITE, dataset=dataset, no_aeo=True)
+        old = api.check(str(DEMO), site=DEMO_SITE, args=["--dataset", dataset, "--no-aeo"])
+        self.assertEqual(_strip(new), _strip(old))
+        self.assertFalse(new["coverage"]["aeo"])
+
+    def test_unknown_keyword_is_a_type_error(self):
+        with self.assertRaises(TypeError):
+            api.check(str(FIXTURE), site="https://lumenly.example", no_such_flag=True)
+
+    def test_bad_legacy_flag_is_an_error_without_printing(self):
+        with self.assertRaises(api.IndexgapError) as caught:
+            self.quiet(api.check, str(FIXTURE), site="https://lumenly.example",
+                       args=["--no-such-flag"])
+        self.assertEqual(caught.exception.code, 2)
+        self.assertIn("--no-such-flag", caught.exception.output)
+
+    def test_strict_exit_code(self):
+        loose = api.check(str(DEMO), site=DEMO_SITE, dataset=str(DEMO / "cities.csv"))
+        strict = api.check(str(DEMO), site=DEMO_SITE, dataset=str(DEMO / "cities.csv"),
+                           strict=True)
+        self.assertEqual(loose["exit_code"], 0)
+        critical = any(i["level"] == "critical" for i in strict["issues"])
+        self.assertEqual(strict["exit_code"], 1 if critical else 0)
+
+    def test_indexnow_dry_run_does_not_touch_the_network(self):
+        calls = []
+
+        def opener(request, timeout=None):
+            calls.append(getattr(request, "full_url", request))
+            raise AssertionError("сеть без send")
+
+        with mock.patch("urllib.request.urlopen", side_effect=opener):
+            got = self.quiet(api.indexnow, "push", str(DEMO), site=DEMO_SITE,
+                             source="manifest", key="a" * 32,
+                             manifest=os.path.join(self.tmp, "m.json"))
+        self.assertEqual(calls, [])
+        self.assertEqual(got["exit_code"], 0)
+        self.assertTrue(got["urls"])
+        self.assertFalse(got["send"])
+        self.assertFalse(os.path.exists(os.path.join(self.tmp, "m.json")))
+
+    def test_every_command_function_is_documented_and_exported(self):
+        for name in ("check", "doctor", "brief", "plan", "sitemap", "indexnow", "markets",
+                     "engines"):
+            self.assertIn(name, api.__all__)
+            self.assertTrue(getattr(api, name).__doc__, name)
 
 
 if __name__ == "__main__":

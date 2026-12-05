@@ -538,7 +538,7 @@ class CliTest(Temp):
 
     def test_notify_write_key_error_goes_to_stderr(self):
         root = self.demo()
-        code, out, err = run_g21("notify", root, "--site", SITE_G21, "--key", "abcdefgh1234",
+        code, out, err = run_g21("indexnow", "push", root, "--source", "manifest", "--site", SITE_G21, "--key", "abcdefgh1234",
                              "--offline", "--write-key")
         self.assertEqual(code, 1)
         self.assertIn("--write-key", err)
@@ -673,7 +673,7 @@ class Intent(unittest.TestCase):
         out = os.path.join(root, "plan.json")
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(io.StringIO()):
-            self.assertEqual(cli.main(["plan", path, "--json", out]), 0)
+            self.assertEqual(cli.main(["plan", path, "--json-out", out]), 0)
         self.assertIn("покупка 1", buf.getvalue())
         data = json.loads(pathlib.Path(out).read_text(encoding="utf-8"))
         self.assertEqual({k["keyword"]: k["intent"] for k in data["keep"]},

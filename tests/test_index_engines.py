@@ -338,7 +338,7 @@ class TestCommand(Base):
         self.assertEqual(code, 1)
 
     def test_no_facts_note(self):
-        code, out = run("engines", "--countries", "US", "--config", self.path("none.json"))
+        code, out = run("engines", "--market", "US", "--config", self.path("none.json"))
         self.assertEqual(code, 0)
         self.assertIn("Фактов в прогоне нет", out)
 
@@ -362,7 +362,7 @@ class TestCommand(Base):
         self.assertNotRegex(out, r"[А-Яа-яЁё]")
 
     def test_markets_prints_country_note(self):
-        code, out = run("markets", "--countries", "JP")
+        code, out = run("markets", "--market", "JP")
         self.assertEqual(code, 0)
         self.assertIn("~ Yahoo! JAPAN", out)
 
