@@ -142,7 +142,7 @@ def _setup_output():
 PROJECT_FILES = ("indexgap.json", ".indexgap.json")
 # Команды, которые читают ключи: им `--env-file` и после имени команды.
 # До команды (`indexgap --env-file .env …`) флаг принимает любая.
-KEY_COMMANDS = ("cite", "notify", "indexnow", "doctor", "integrations")
+KEY_COMMANDS = ("cite", "indexnow", "doctor", "integrations")
 
 
 def apply_project_defaults(args) -> str:
@@ -377,7 +377,7 @@ def resolve_keyword_field(args, fields: list, path: str) -> str:
 
 def _collect_indexed(args, rejected: dict = None) -> tuple:
     """
-    Собирает выгрузки из --indexed (можно несколько) и --gsc.
+    Собирает выгрузки из --indexed (можно несколько).
 
     Возвращает две части: панели вебмастера и всё остальное — Ahrefs, Semrush,
     краулеры, аналитику. Смешивать их в одну кучу нельзя: у них разный смысл,
@@ -387,8 +387,6 @@ def _collect_indexed(args, rejected: dict = None) -> tuple:
     назвала не проиндексированными, — `{источник: {адрес: причина}}`.
     """
     specs = list(getattr(args, "indexed", None) or [])
-    if getattr(args, "gsc", None):
-        specs.append(f"google={args.gsc}")
     if not specs:
         return {}, {}, {}, []
     result = doctor.read_sources(specs, site=getattr(args, "site", "") or "")
@@ -1701,7 +1699,7 @@ def _print_sample(urls: list, limit: int, indent: str) -> None:
 
 def _push_manifest(args):
     """
-    `indexnow push --source manifest` (он же `notify`): изменившиеся страницы
+    `indexnow push --source manifest`: изменившиеся страницы
     одного проекта по манифесту содержимого.
     """
     config_path = apply_project_defaults(args)
@@ -1912,7 +1910,7 @@ def _print_push(result: dict, send: bool) -> int:
 
 
 def cmd_indexnow(args):
-    """`indexnow setup|push`; `notify` — это `indexnow push --source manifest`."""
+    """`indexnow setup|push`; `push --source manifest` — по манифесту содержимого."""
     if args.action == "push" and args.source == "manifest":
         if args.portfolio or args.urls:
             raise SourceError(tr("--source manifest — изменившиеся страницы одного проекта "
@@ -2239,8 +2237,6 @@ def cmd_doctor(args):
                      "покажет --live (проверит каждый адрес по сети)."))
 
     specs = list(getattr(args, "indexed", None) or [])
-    if getattr(args, "gsc", None):
-        specs.append(f"google={args.gsc}")
     near = doctor.near_page_one(specs, pages, args.site, notes=notes)
     if near:
         print(tr("\nУ первой страницы выдачи — {a0} страниц(ы): позиция 8–20 и показы есть. "
@@ -2373,7 +2369,7 @@ def _print_demand() -> None:
 def _baidu_push(args, pages: list, robots) -> dict:
     """
     Baidu link push: без --send — сколько адресов ушло бы, с ним — отправка.
-    Baidu в IndexNow не участвует, `indexgap notify` до него не доходит.
+    Baidu в IndexNow не участвует, `indexgap indexnow push` до него не доходит.
     """
     urls = china.push_urls(pages, robots, args.site or "")
     out = {"urls": len(urls), "sent": False}
@@ -3786,9 +3782,6 @@ def cmd_engines(args):
     Покрытие индексов: по каждому индексу проекта — зелёный, жёлтый или
     красный по фактам прогона. Сеть не нужна: читаются только файлы.
     """
-    if getattr(args, "map", False):
-        stability.warn("engines-map")
-        return cmd_markets(args)
     if args.portfolio:
         return _engines_portfolio(args)
     path = apply_project_defaults(args)
@@ -4276,7 +4269,7 @@ def _profile_business() -> str:
 
 
 def _profile_help() -> str:
-    return (tr("тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`")
+    return (tr("тип контента: catalog, events, ugc. Меняет пороги и набор проверок — см. `indexgap profiles`")
             + _profile_business())
 
 
@@ -4285,9 +4278,6 @@ def cmd_profiles(args):
     for name in sorted(profiles.PROFILES):
         profile = profiles.PROFILES[name]
         print(f"  {name}  —  {tr(profile['title'])}")
-        if name == "product":
-            print(tr("      устарел: будет удалён в {a0}; вместо него — saas, для сайта "
-                     "мобильного приложения — app", a0=stability.REMOVAL))
         print(f"      {tr(profile['about'])}")
         for note in profile["notes"]:
             print(f"      · {tr(note)}")
@@ -4501,7 +4491,7 @@ def _integrations_setup(args) -> int:
     Ввод ключей по шагам: сгруппировано по цели, ввод скрыт, Enter — пропуск.
     С `--send` после каждого введённого ключа — та же бесплатная проверка, что
     у списка. Без него сеть не трогается: правило пакета — сеть только по
-    явному флагу. `--no-check` принимается ради старых скриптов и ничего не меняет.
+    явному флагу.
     """
     import getpass
     integ, items = _integration_items()
@@ -5116,8 +5106,7 @@ def preset_language(argv=None):
 
 # Группы команд в `indexgap --help`: что делают каждый день, а что — раз.
 COMMAND_GROUPS = (
-    (N_("Каждый день"), ("status", "init", "check", "diff", "brief", "sitemap", "notify",
-                         "indexnow")),
+    (N_("Каждый день"), ("status", "init", "check", "diff", "brief", "sitemap", "indexnow")),
     (N_("Индексация"), ("doctor", "engines", "markets", "bing", "crawlers", "ctr-gap",
                         "timeline", "maps")),
     (N_("Видимость в ИИ"), ("cite", "prompts", "analytics", "entity", "listings")),
@@ -5137,6 +5126,13 @@ class _RootParser(argparse.ArgumentParser):
     """
 
     command_help: dict = None
+
+    def _check_value(self, action, value):
+        # Удалённая команда (`notify`) называет замену, а не список команд.
+        if isinstance(action, argparse._SubParsersAction) \
+                and value in stability.REMOVED_COMMANDS:
+            self.error(stability.removed(value, stability.REMOVED_COMMANDS[value]))
+        super()._check_value(action, value)
 
     def format_help(self):
         import shutil
@@ -5271,12 +5267,38 @@ def _renamed(p, new: str, old: str, key: str, **kwargs):
     return p.add_argument(new, old, old_names={old: key}, **kwargs)
 
 
+class _RemovedFlag(argparse.Action):
+    """
+    Флаг, удалённый в 3.0 (stability.REMOVED_FLAGS): не работает, но вместо
+    «unrecognized arguments» называет замену. Код возврата 2, как у любой
+    ошибки разбора. Точное имя у argparse сильнее сокращения, поэтому
+    `plan --json FILE` не станет молча `--json-out FILE`.
+    """
+
+    removed = True
+
+    def __init__(self, option_strings, dest, replacement=None, **kwargs):
+        kwargs.update(nargs="?", default=argparse.SUPPRESS, help=argparse.SUPPRESS)
+        super().__init__(option_strings, dest, **kwargs)
+        self.replacement = replacement
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        parser.error(stability.removed(option_string, self.replacement))
+
+
+def _add_removed_flags(commands: dict) -> None:
+    """Удалённые в 3.0 флаги — скрытыми действиями, которые называют замену."""
+    for (command, flag), replacement in stability.REMOVED_FLAGS.items():
+        commands[command].add_argument(flag, action=_RemovedFlag, replacement=replacement,
+                                       dest=f"_removed_{_flag_dest(flag)}")
+
+
 def _market(p) -> None:
-    """`--market` для команд, где выбираются рынки; `--countries` — устаревший синоним."""
-    _renamed(p, "--market", "--countries", "countries", dest="countries",
-             action="append", metavar="RU,KZ",
-             help=tr("рынки: коды стран или группы (ARAB, GCC) через запятую, можно "
-                     "повторять; по умолчанию — \"markets\" из indexgap.json"))
+    """`--market` для команд, где выбираются рынки (dest — countries)."""
+    p.add_argument("--market", dest="countries",
+                   action="append", metavar="RU,KZ",
+                   help=tr("рынки: коды стран или группы (ARAB, GCC) через запятую, можно "
+                           "повторять; по умолчанию — \"markets\" из indexgap.json"))
 
 
 class _FlagHelpFormatter(argparse.HelpFormatter):
@@ -5322,11 +5344,11 @@ def _add_setup_parsers(sub):
     p.add_argument("--site", default="", help=tr("адрес сайта, если определить не удалось"))
     p.add_argument("--content", default="", help=tr("каталог со страницами"))
     p.add_argument("--profile", default="",
-                   help=tr("тип контента: catalog, events, ugc, product")
+                   help=tr("тип контента: catalog, events, ugc")
                    + _profile_business())
     p.add_argument("--dataset", default="", help=tr("CSV с семантикой"))
-    _renamed(p, "--new-key", "--key", "init-key", dest="key", action="store_true",
-             help=tr("сгенерировать новый ключ IndexNow для этого проекта"))
+    p.add_argument("--new-key", dest="key", action="store_true",
+                   help=tr("сгенерировать новый ключ IndexNow для этого проекта"))
     p.add_argument("--agents", action="store_true",
                    help=tr("создать AGENTS.md для Codex, если его нет"))
     p.add_argument("--force", action="store_true",
@@ -5378,8 +5400,8 @@ def _add_build_parsers(sub):
     p.add_argument("--min-filled", type=float, default=0.0,
                    help=tr("доля заполненных колонок, ниже которой строка отбраковывается (по умолчанию 0 — не отбраковывать)"))
     p.add_argument("--brief", help=tr("файл со своим шаблоном брифа вместо стандартного"))
-    _renamed(p, "--json-out", "--json", "plan-json", dest="json",
-             help=tr("куда записать разбор целиком"))
+    p.add_argument("--json-out", dest="json",
+                   help=tr("куда записать разбор целиком"))
     p.add_argument("--write", action="store_true", help=tr("действительно создать файлы"))
     p.set_defaults(func=cmd_plan)
 
@@ -5389,8 +5411,6 @@ def _add_build_parsers(sub):
                    help=tr("путь или URL sitemap.xml для сверки"))
     p.add_argument("--indexed", action="append", metavar=tr("[источник=]файл"),
                    help=tr("выгрузка со списком страниц: панель вебмастера, Ahrefs, Semrush, Screaming Frog, GA4, цитирования Copilot из Bing AI Performance и другие. CSV, XLSX, JSON или список адресов. Можно указывать несколько раз: --indexed google=gsc.csv --indexed ahrefs=pages.xlsx. Источник определяется сам; метка нужна, когда имя файла ни о чём не говорит"))
-    # Устаревший синоним --indexed google=…: работает, но в справке не показывается.
-    p.add_argument("--gsc", help=argparse.SUPPRESS)
     p.add_argument("--out", default="indexgap-check.html",
                    help=tr("куда положить HTML-отчёт; данные для машин ложатся рядом, с расширением .json. Имя с .json — это имя данных, отчёт тогда рядом, .html"))
     p.add_argument("--dataset", help=tr("семантика (CSV или XLSX) — включает сверку фактов с данными строк"))
@@ -5459,33 +5479,7 @@ def _add_build_parsers(sub):
 
 
 def _add_submit_parsers(sub):
-    """Отправка в поисковики: notify (псевдоним indexnow push), indexnow, bing."""
-    p = sub.add_parser("notify", help=tr("сообщить об изменившихся страницах через IndexNow; "
-                                         "то же, что indexnow push --source manifest"))
-    _common(p)
-    p.add_argument("--key", default="",
-                   help=tr("ключ IndexNow: 8–128 символов латиницы и цифр, который ты "
-                           "придумываешь сам. Без флага — из \"indexnow\" в indexgap.json, "
-                           "потом INDEXNOW_KEY из окружения или хранилища ключей"))
-    p.add_argument("--key-location", help=tr("URL файла ключа, если он не в корне"))
-    p.add_argument("--out-dir", help=tr("каталог публикации"))
-    p.add_argument("--key-dir", help=tr("куда положить файл ключа — это КОРЕНЬ САЙТА"))
-    p.add_argument("--write-key", action="store_true", help=tr("создать файл ключа"))
-    p.add_argument("--send", action="store_true",
-                   help=tr("действительно отправить; без него — пробный прогон"))
-    p.add_argument("--first", action="store_true",
-                   help=tr("первая отправка: манифеста ещё нет, и уйти должен весь сайт"))
-    p.add_argument("--manifest", help=tr("путь к манифесту; по умолчанию рядом с indexgap.json"))
-    p.add_argument("--offline", action="store_true",
-                   help=tr("не ходить за реестром участников, взять встроенный список"))
-    p.add_argument("--yandex-recrawl", action="store_true",
-                   help=tr("с --send ещё и поставить изменённые адреса в очередь переобхода "
-                           "Яндекс Вебмастера, в пределах суточной квоты из API. Токен — "
-                           "YANDEX_WEBMASTER_TOKEN"))
-    # Псевдоним: те же флаги и вывод, что раньше, а код один — cmd_indexnow.
-    p.set_defaults(func=cmd_indexnow, action="push", source="manifest", portfolio="",
-                   urls="")
-
+    """Отправка в поисковики: indexnow, bing."""
     p = sub.add_parser("indexnow",
                        help=tr("IndexNow для проекта или всего портфеля: setup — ключ и файл "
                                "ключа, push — изменившиеся адреса"))
@@ -5514,7 +5508,7 @@ def _add_submit_parsers(sub):
                    help=tr("push: готовый список адресов, по одному в строке"))
     p.add_argument("--source", choices=("sitemap", "git", "manifest"), default="sitemap",
                    help=tr("push: откуда брать изменения — lastmod sitemap, git diff или "
-                           "манифест содержимого (как у notify); по умолчанию sitemap"))
+                           "манифест содержимого; по умолчанию sitemap"))
     p.add_argument("--sitemap", default="",
                    help=tr("sitemap.xml сборки; по умолчанию \"indexnow\".sitemap из "
                            "indexgap.json или поле sitemap проекта в портфеле"))
@@ -5528,7 +5522,7 @@ def _add_submit_parsers(sub):
     _online(p, "indexnow")
     p.add_argument("--send", action="store_true",
                    help=tr("действительно отправить; без него — пробный прогон"))
-    # Флаги режима manifest — те же, что у notify.
+    # Флаги режима manifest.
     p.add_argument("--manifest", help=tr("путь к манифесту; по умолчанию рядом с indexgap.json"))
     p.add_argument("--key-location", help=tr("URL файла ключа, если он не в корне"))
     p.add_argument("--out-dir", help=tr("каталог публикации"))
@@ -5609,8 +5603,8 @@ def _add_visibility_parsers(sub):
                    help=tr("прошлый замер: показать, что изменилось, и что из этого не шум"))
     p.add_argument("--against", default="", metavar="new-cite.json",
                    help=tr("сравнить --baseline с готовым замером, ничего не отправляя"))
-    _renamed(p, "--import-answers", "--import", "cite-import", dest="import_",
-             action="append", metavar="answers/",
+    p.add_argument("--import-answers", dest="import_",
+                   action="append", metavar="answers/",
                    help=tr("разобрать готовые ответы: каталог answers/<engine>/<id>.md "
                            "(папки движков — chatgpt, claude, gemini, perplexity, copilot, "
                            "alice, gigachat, deepseek, qwen, quark, reddit, comet, neon, dia, leo и другие из `indexgap "
@@ -5699,8 +5693,8 @@ def _add_visibility_parsers(sub):
     p.add_argument("--fetch", action="store_true",
                    help=tr("запросить CDX API и снимки архива. Без флага сеть не трогается"))
     _online(p, "domain-check")
-    _renamed(p, "--cdx-file", "--offline", "domain-check-offline", dest="offline",
-             default="", metavar="cdx.json",
+    p.add_argument("--cdx-file", dest="offline",
+                   default="", metavar="cdx.json",
                    help=tr("сохранённый ответ CDX (output=json) или каталог с <домен>.json"))
     p.add_argument("--snapshots", default="", metavar="DIR",
                    help=tr("каталог сохранённых снимков <timestamp>.html для --cdx-file"))
@@ -5796,8 +5790,8 @@ def _add_visibility_parsers(sub):
                    help=tr("скачать карточки из brand.json и сверить название, индекс и "
                            "телефон. Без флага сеть не трогается"))
     _online(p, "maps")
-    _renamed(p, "--gbp-performance", "--perf", "maps-perf", dest="perf",
-             action="append", metavar="gbp.json",
+    p.add_argument("--gbp-performance", dest="perf",
+                   action="append", metavar="gbp.json",
                    help=tr("JSON-ответ Business Profile Performance API "
                            "(fetchMultiDailyMetricsTimeSeries); можно несколько"))
     p.add_argument("--stats", action="append", metavar="[yandex|apple|2gis=]FILE",
@@ -5822,8 +5816,8 @@ def _add_index_parsers(sub):
                        help=tr("визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или "
                                "access-лога: по индексам за 30 дней и страницы, которых ИИ-боты "
                                "не получали"))
-    _renamed(p, "--import-format", "--import", "crawlers-import", dest="fmt", required=True,
-             choices=list(crawl_import.FORMATS),
+    p.add_argument("--import-format", dest="fmt", required=True,
+                   choices=list(crawl_import.FORMATS),
                    help=tr("формат выгрузки: cloudflare — Logpush http_requests (JSON-строки); "
                            "ahrefs-bot — ответ Ahrefs API v3 bot-analytics/"
                            "crawled-pages-by-crawler (JSON или CSV); raw — access-лог "
@@ -5841,8 +5835,8 @@ def _add_index_parsers(sub):
                            "{a0}", a0=crawl_import.DEFAULT_DAYS))
     p.add_argument("--out", default="", metavar="crawls.csv",
                    help=tr("записать общие строки (date, bot, url, status, index, visits) в CSV"))
-    _renamed(p, "--json-out", "--json", "crawlers-json", dest="json", default="",
-             metavar="crawlers.json", help=tr("записать отчёт в JSON"))
+    p.add_argument("--json-out", dest="json", default="",
+                   metavar="crawlers.json", help=tr("записать отчёт в JSON"))
     p.set_defaults(func=cmd_crawlers)
 
     p = sub.add_parser("markets",
@@ -5877,8 +5871,6 @@ def _add_index_parsers(sub):
     p.add_argument("--json", action="store_true", help=tr("вывести покрытие в JSON"))
     p.add_argument("--strict", action="store_true",
                    help=tr("ненулевой код возврата, если есть красные индексы — для CI"))
-    p.add_argument("--map", action="store_true",
-                   help=tr("напечатать карту рынков — то же, что indexgap markets"))
     p.set_defaults(func=cmd_engines, root=None)
     p = sub.add_parser("integrations",
                        help=tr("внешние сервисы и ключи: что подключено и где взять "
@@ -5898,9 +5890,6 @@ def _add_index_parsers(sub):
     p.add_argument("--group", choices=("ai", "index", "cdn", "markets", "other"),
                    help=tr("для setup: только одна группа — ai (ответы ИИ), index "
                            "(индексация), cdn (логи и CDN), markets (рынки)"))
-    # Устарел и ничего не делает (без --send ключ и так не проверяется):
-    # принимается ради старых скриптов, в справке не показывается.
-    p.add_argument("--no-check", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--force", action="store_true",
                    help=tr("писать хранилище ключей, даже если его путь внутри рабочей "
                            "копии git"))
@@ -5920,8 +5909,8 @@ def _add_index_parsers(sub):
                    help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
     p.add_argument("--config", default="",
                    help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
-    _renamed(p, "--search-performance", "--perf", "timeline-perf", dest="perf",
-             action="append", metavar="[google[@START..END]=]pages.csv",
+    p.add_argument("--search-performance", dest="perf",
+                   action="append", metavar="[google[@START..END]=]pages.csv",
                    help=tr("выгрузка «Эффективность → Страницы» (Search Console, Bing, "
                            "Вебмастер): с колонкой даты или одна на период — период в имени "
                            "файла или в метке google@2026-01-01..2026-01-28=pages.csv. "
@@ -5958,8 +5947,6 @@ def _add_index_parsers(sub):
                            "сайте их нет: стоит ли редирект, закрыт ли хост. Ходит в сеть"))
     p.add_argument("--indexed", action="append", metavar=tr("[движок=]файл.csv"),
                    help=tr("выгрузка индексации или цитирований Copilot из Bing AI Performance; несколько раз для разных источников"))
-    # Устаревший синоним --indexed google=…: работает, но в справке не показывается.
-    p.add_argument("--gsc", help=argparse.SUPPRESS)
     p.add_argument("--logs", action="append", metavar=tr("access.log"),
                    help=tr("access-лог сервера (combined или JSON-строки, можно .gz): какие страницы забирали боты ИИ-поиска; несколько раз для нескольких файлов"))
     p.add_argument("--baseline", default="", metavar="old-doctor.json",
@@ -6029,13 +6016,6 @@ def _warn_deprecated(args) -> None:
     """Устаревшие команды и флаги: работают как раньше, предупреждение — в stderr."""
     if getattr(args, "cmd", None) in stability.DEPRECATED_COMMANDS:
         stability.warn(args.cmd)
-    if getattr(args, "gsc", None):
-        stability.warn("gsc")
-    if getattr(args, "cmd", None) == "integrations" and getattr(args, "no_check", False):
-        stability.warn("integrations-no-check")
-    if (getattr(args, "profile", "") or "").strip().lower() == "product":
-        # Профиль из indexgap.json предупреждает в profiles.apply.
-        stability.warn("profile-product")
     # Старые имена переименованных флагов (`_renamed`): работают, но предупреждают.
     for key in getattr(args, "_deprecated_flags", None) or ():
         stability.warn(key)
@@ -6076,6 +6056,7 @@ def build_parser():
     _add_visibility_parsers(sub)
     _add_index_parsers(sub)
     ap._subparsers_map = dict(sub.choices)
+    _add_removed_flags(ap._subparsers_map)
     return ap
 
 

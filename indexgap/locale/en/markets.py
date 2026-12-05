@@ -50,7 +50,7 @@ MESSAGES = {
         "“non-Google layer” block and the market-engine-missing finding when the run "
         "has no export from a console the markets need.",
 
-    # ── cli.py: notify --yandex-recrawl ─────────────────────────────────────
+    # ── cli.py: indexnow push --yandex-recrawl ─────────────────────────────────────
     "с --send ещё и поставить изменённые адреса в очередь переобхода Яндекс Вебмастера, в пределах суточной квоты из API. Токен — YANDEX_WEBMASTER_TOKEN":
         "with --send, also put the changed URLs into the Yandex Webmaster recrawl queue, "
         "within the daily quota read from the API. Token: YANDEX_WEBMASTER_TOKEN",

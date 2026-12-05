@@ -241,7 +241,7 @@ def sources_map(names) -> dict:
 
 _SECRET_NAME = re.compile(r"(KEY|TOKEN|SECRET|PASSWORD)$", re.I)
 # Ключ IndexNow открыт по замыслу протокола: файл с ним лежит в корне сайта,
-# и его имя законно стоит в отчётах `notify` и `indexnow`.
+# и его имя законно стоит в отчётах `indexnow`.
 PUBLIC_NAMES = frozenset({"INDEXNOW_KEY"})
 
 

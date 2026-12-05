@@ -362,15 +362,16 @@ class TestHelp(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNotRegex(out, "[а-яА-Я]")
 
-    def test_deprecated_flags_are_hidden_but_accepted(self):
+    def test_removed_flags_are_hidden_and_rejected(self):
         for command in ("check", "doctor"):
             _, out = run(command, "--help")
             self.assertNotIn("--gsc", out)
-            args = cli.build_parser().parse_args([command, "--gsc", "gsc.csv"])
-            self.assertEqual(args.gsc, "gsc.csv")
+            code, out = run(command, "--gsc", "gsc.csv")
+            self.assertEqual(code, 2)
+            self.assertFalse(hasattr(cli.build_parser().parse_args([command]), "gsc"))
         _, out = run("integrations", "--help")
         self.assertNotIn("--no-check", out)
-        self.assertTrue(cli.build_parser().parse_args(["integrations", "--no-check"]).no_check)
+        self.assertEqual(run("integrations", "--no-check")[0], 2)
 
 
 class TestDefaults(Base):
@@ -448,11 +449,11 @@ class TestDefaults(Base):
 
 
 class TestAliases(Base):
-    def test_engines_map_prints_the_markets_table(self):
-        self.assertEqual(run("engines", "--map", "--countries", "RU,KZ"),
-                         run("markets", "--countries", "RU,KZ"))
-        self.assertEqual(run("engines", "--map", "--countries", "US", "--json"),
-                         run("markets", "--countries", "US", "--json"))
+    def test_engines_map_was_removed_for_markets(self):
+        self.assertEqual(run("engines", "--map", "--market", "RU,KZ"), (2, ""))
+        code, out = run("markets", "--market", "RU,KZ")
+        self.assertEqual(code, 0)
+        self.assertIn("KZ", out)
 
     def test_entity_common_crawl(self):
         found = {"domain": "lumenly.example", "index": "CC-MAIN-2026-49", "queries": [],

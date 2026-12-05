@@ -784,7 +784,7 @@ class Tabular(unittest.TestCase):
 # test_accesslog.py
 #
 # Один разборщик access-логов (2.1): `doctor --logs`, `crawlers` и
-# `crawlers --import raw` читают файл одинаково — с BOM, сжатый без
+# `crawlers --import-format raw` читают файл одинаково — с BOM, сжатый без
 # расширения .gz и обрезанный .gz.
 # ============================================================================
 

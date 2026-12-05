@@ -173,7 +173,6 @@ MESSAGES = {
     "сверить цены и проценты из ответов с сайтом": "check prices and percentages in the answers against the site",
     "каталог сборки сайта для facts": "site build directory for facts",
     "скачать процитированные страницы": "download the cited pages",
-    "коды стран через запятую, например RU,KZ": "country codes, comma-separated, for example RU,KZ",
     "только GA4": "GA4 only",
     "только Яндекс Метрика": "Yandex Metrica only",
     "только поле формы": "the form field only",

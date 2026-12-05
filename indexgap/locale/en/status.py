@@ -73,6 +73,4 @@ MESSAGES = {
     "indexgap.json или brand.json рядом с ним.":
         "A brand is needed: --brand brand.json (or the name). By default it is \"brand\" from "
         "indexgap.json or brand.json next to it.",
-    "напечатать карту рынков — то же, что indexgap markets":
-        "print the market map — the same as indexgap markets",
 }

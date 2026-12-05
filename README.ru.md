@@ -102,7 +102,7 @@ CTR и намерения запросов (цена, «X vs Y», альтерн
 
 * **Индексы:** Google, Bing, Яндекс, Baidu, Naver, Seznam, Cốc Cốc, Petal,
   Sogou, 360 Search, Shenma, Daum, Brave и независимые Mojeek и Yep (в списке,
-  но не обязательны). `markets --countries` по долям StatCounter говорит, какие
+  но не обязательны). `markets --market` по долям StatCounter говорит, какие
   консоли нужны вашим странам.
 * **ИИ-ассистенты и ИИ-браузеры:** краулеры и рефереры ChatGPT, Perplexity,
   Claude, Gemini, Copilot, DeepSeek, Алисы AI и других; облачные браузерные
@@ -112,7 +112,7 @@ CTR и намерения запросов (цена, «X vs Y», альтерн
   (Яндекс Браузер → Яндекс, Edge → Bing, Whale → Naver), и встроенные браузеры
   приложений, из-за которых визиты становятся «прямыми заходами».
 * **Арабоязычные рынки:** SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ и LB,
-  группами `--countries ARAB` и `--countries GCC`; страницы с письмом справа
+  группами `--market ARAB` и `--market GCC`; страницы с письмом справа
   налево без `dir="rtl"` (`rtl-no-dir`); арабские даты и валюты на страницах;
   коды hreflang вроде `ar-KSA` и `ar-AR` — находки.
 
@@ -206,15 +206,14 @@ claude mcp add --scope user indexgap -- uvx indexgap mcp
 | [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | какие карточки на картах нужны рынкам, NAP, статистика карточек |
 | [`timeline`](https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html) | какой контент сработал — рядом с датой публикации и правками |
 
-**Устарела:** [`notify`](https://borisowlexa2010-star.github.io/IndexGap/commands/notify.html)
-— вместо неё `indexgap indexnow push --source manifest`.
-
 ## Стабильность
 
-IndexGap следует семантическому версионированию. В пределах 2.x стабильные
+IndexGap следует семантическому версионированию. В пределах 3.x стабильные
 команды, их флаги, ключи JSON в отчётах и коды находок не ломаются;
-экспериментальные команды могут меняться между минорными релизами; устаревшие
-работают с предупреждением до 3.0. Подробности — в [STABILITY.md](STABILITY.md).
+экспериментальные команды могут меняться между минорными релизами. В 3.0 удалено
+то, что устарело в 2.x (`notify`, `--gsc`, `--countries` и другие старые имена
+флагов, профиль `product`); старое имя теперь останавливается с ошибкой, которая
+называет замену. Подробности — в [STABILITY.md](STABILITY.md).
 
 ## Чего он не делает
 

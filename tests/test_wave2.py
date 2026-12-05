@@ -134,7 +134,7 @@ class TestHalfDoneFixes(Fixture):
 
     def test_bad_key_is_a_human_message_not_a_traceback(self):
         self.write("a.md", "---\ntitle: А\n---\n\nТекст")
-        code, out = self.run_cli(["notify", self.dir, "--site", SITE,
+        code, out = self.run_cli(["indexnow", "push", self.dir, "--source", "manifest", "--site", SITE,
                                   "--key", "<свой-ключ>", "--offline"])
         self.assertEqual(code, 2)
 

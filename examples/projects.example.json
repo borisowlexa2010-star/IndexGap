@@ -28,7 +28,7 @@
       "name": "blog",
       "root": "../blog/out",
       "site": "https://blog.example",
-      "profile": "product"
+      "profile": "saas"
     }
   ]
 }

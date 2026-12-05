@@ -40,7 +40,7 @@ from indexgap.signals import _title_h1_apart
 #
 # * `indexgap/data/markets.json` — доли с источником и датой, таблица
 #   «поверхность → индекс»; упаковка data/*.json в колесо.
-# * `indexgap markets --countries RU,KZ` — какие поисковики и консоли нужны.
+# * `indexgap markets --market RU,KZ` — какие поисковики и консоли нужны.
 # * `doctor` с `"markets"` в indexgap.json — блок «Не-Google слой» и находка
 #   `market-engine-missing`.
 # ============================================================================
@@ -228,7 +228,7 @@ class TestConsoles(unittest.TestCase):
 
 class TestCommand(Base):
     def test_markets_prints_required_consoles(self):
-        code, out = run("markets", "--countries", "RU,KZ")
+        code, out = run("markets", "--market", "RU,KZ")
         self.assertEqual(code, 0)
         self.assertIn("RU — Россия (2026-11)", out)
         self.assertIn("69,58%", out)
@@ -243,12 +243,12 @@ class TestCommand(Base):
         self.assertIn("Wordstat", out)
 
     def test_markets_without_yandex_has_no_wordstat_note(self):
-        code, out = run("markets", "--countries", "US")
+        code, out = run("markets", "--market", "US")
         self.assertEqual(code, 0)
         self.assertNotIn("Wordstat", out)
 
     def test_markets_json(self):
-        code, out = run("markets", "--countries", "KZ", "--json")
+        code, out = run("markets", "--market", "KZ", "--json")
         self.assertEqual(code, 0)
         data = json.loads(out)
         self.assertEqual(data["markets"][0]["code"], "KZ")
@@ -279,12 +279,12 @@ class TestCommand(Base):
         self.assertIn("KZ", out)
 
     def test_unknown_country_only_is_an_error(self):
-        code, out = run("markets", "--countries", "XX")
+        code, out = run("markets", "--market", "XX")
         self.assertEqual(code, 2)
         self.assertIn("XX", out)
 
     def test_markets_in_english(self):
-        code, out = run("markets", "--countries", "RU,KZ", "--lang", "en")
+        code, out = run("markets", "--market", "RU,KZ", "--lang", "en")
         self.assertEqual(code, 0)
         self.assertIn("Yandex Webmaster", out)
         self.assertIn("69.58%", out)
