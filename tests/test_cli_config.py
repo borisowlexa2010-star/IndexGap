@@ -230,7 +230,7 @@ class Freshness(Base):
 
 class ProfileSimilar(unittest.TestCase):
     def test_own_near_duplicate_lowers_the_profile_similar(self):
-        for name, nd in (("ugc", 0.75), ("product", 0.6)):
+        for name, nd in (("ugc", 0.75), ("saas", 0.6)):
             project = profiles.apply({"checks": {"near_duplicate": nd}}, name)
             checks.validate_config(project["checks"])
             self.assertLessEqual(project["checks"]["similar"], nd)

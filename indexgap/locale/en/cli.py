@@ -44,8 +44,6 @@ MESSAGES = {
     "заменить sitemap.xml, даже если его написал не indexgap, и записать его, даже если все страницы закрыты":
         "replace sitemap.xml even if indexgap did not write it, and write it even "
         "when every page is closed",
-    "первая отправка: манифеста ещё нет, и уйти должен весь сайт":
-        "first submission: there is no manifest yet and the whole site should go",
     "принято, ключ ещё проверяется — убедись, что файл ключа открывается по своему адресу":
         "accepted, key validation pending — make sure the key file opens at its address",
     "путь к манифесту; по умолчанию рядом с indexgap.json":
@@ -286,11 +284,6 @@ MESSAGES = {
     "каталог со страницами": "directory of pages",
     "каталог со страницами; по умолчанию из indexgap.json":
         "directory of pages; taken from indexgap.json by default",
-    "ключ IndexNow: 8–128 символов латиницы и цифр, который ты придумываешь сам. Без флага — "
-    "из \"indexnow\" в indexgap.json, потом INDEXNOW_KEY из окружения или хранилища ключей":
-        "the IndexNow key: 8–128 latin characters and digits that you invent yourself. Without "
-        "the flag, the one under \"indexnow\" in indexgap.json, then INDEXNOW_KEY from the "
-        "environment or the key store",
     "колонка с ключом": "the keyword column",
     "колонка с ключом в датасете": "the keyword column in the dataset",
     "  строк датасета без страницы: {a0} — например: {a1}":
@@ -346,8 +339,6 @@ MESSAGES = {
     "куда класть заготовки": "where to put the stubs",
     "куда писать; по умолчанию рядом со страницами":
         "where to write; next to the pages by default",
-    "куда положить файл ключа — это КОРЕНЬ САЙТА":
-        "where to put the key file — this is the SITE ROOT",
     "не ходить за реестром участников, взять встроенный список":
         "do not fetch the participant registry, use the built-in list",
     "ненулевой код возврата при критичных находках — для CI":
@@ -380,13 +371,10 @@ MESSAGES = {
     "создать AGENTS.md для Codex, если его нет":
         "create AGENTS.md for Codex if it is missing",
     "создать файл ключа": "create the key file",
-    "сообщить об изменившихся страницах через IndexNow; "
-    "то же, что indexnow push --source manifest":
-        "tell IndexNow which pages changed; same as indexnow push --source manifest",
-    "тип контента: catalog, events, ugc, product":
-        "content type: catalog, events, ugc, product",
-    "тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`":
-        "content type: catalog, events, ugc, product. Changes thresholds and which "
+    "тип контента: catalog, events, ugc":
+        "content type: catalog, events, ugc",
+    "тип контента: catalog, events, ugc. Меняет пороги и набор проверок — см. `indexgap profiles`":
+        "content type: catalog, events, ugc. Changes thresholds and which "
         "checks run — see `indexgap profiles`",
     "установить в проект: скиллы для агента и конфиг":
         "install into this project: the agent skills and a config",

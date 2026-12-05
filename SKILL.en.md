@@ -50,7 +50,7 @@ The stage skills for every project, without a clone:
 
 **An IndexNow key does not carry over between projects.** It is bound to the
 domain by a file in the site root; someone else's key gets a 403. Mint a new
-one with `indexgap init --key`.
+one with `indexgap init --new-key`.
 
 ## Stages and skills
 
@@ -85,7 +85,7 @@ to match the site root" — when you see it, fix the path, not the linking.
 
 A catalogue, an events listing, a feed and a landing page break in different
 ways, and their thresholds differ in substance, not in taste. Ask, and set the
-profile: `--profile catalog | events | ugc | product`. `indexgap profiles`
+profile: `--profile catalog | events | ugc`. `indexgap profiles`
 prints what each one changes.
 
 When the site is a business site with a blog and landing pages rather than a

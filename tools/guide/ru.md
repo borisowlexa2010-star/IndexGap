@@ -81,7 +81,7 @@ indexgap init
 `.claude/skills/`, чтобы агент подхватил их сам, и дописывает рабочие файлы в
 `.gitignore`. Между проектами ничего не переносится. **Особенно ключ
 IndexNow:** он привязан к домену файлом в корне сайта, чужой даёт 403; новый
-выдаёт `indexgap init --key`.
+выдаёт `indexgap init --new-key`.
 
 `indexgap` без команды (то же, что `indexgap status`) показывает, что нашёл:
 сводку `check` в одну строку, у каких шагов уже есть данные — `sitemap.xml`
@@ -118,9 +118,8 @@ indexgap diff ./prod-build ./out --site https://example.com --strict
 # 5. Собрать sitemap
 indexgap sitemap ./content --site https://example.com --out-dir ./public
 
-# 6. Сообщить об изменениях (по умолчанию — пробный прогон);
-#    notify устарел — это indexnow push --source manifest
-indexgap notify ./content --site https://example.com --key <свой-ключ>
+# 6. Сообщить об изменениях по манифесту содержимого (по умолчанию — пробный прогон)
+indexgap indexnow push ./content --source manifest --site https://example.com --key <свой-ключ>
 
 # 7. IndexNow по всему портфелю: ключ и файл ключа у каждого проекта, потом изменения
 indexgap indexnow setup --portfolio projects.json
@@ -130,12 +129,12 @@ indexgap indexnow push --changed --portfolio projects.json --since 2026-12-01
 indexgap bing pull
 
 # 9. Какие поисковики и консоли нужны рынкам проекта
-indexgap markets --countries RU,KZ
+indexgap markets --market RU,KZ
 
 # 10. Какие индексы проекта зелёные, жёлтые и красные и что сделать сегодня
 indexgap engines --doctor indexgap-doctor.json --cite indexgap-cite.json
 # 11. Визиты ботов по индексам из Cloudflare Logpush, Ahrefs Bot Analytics или лога
-indexgap crawlers --import cloudflare logpush.json --sitemap ./public/sitemap.xml
+indexgap crawlers --import-format cloudflare logpush.json --sitemap ./public/sitemap.xml
 
 # 12. Понять, где теряется трафик — по всем поисковикам сразу
 indexgap doctor ./content --site https://example.com \
@@ -163,7 +162,7 @@ indexgap listings --brand brand.json
 indexgap entity --brand brand.json --fetch
 indexgap cite --common-crawl example.com   # есть ли домен в последнем индексе Common Crawl
 # … и карты: какие карточки нужны рынкам, есть ли они, NAP, выгрузка Business Profile
-indexgap maps --countries RU,KZ --brand brand.json --fetch --perf gbp.json
+indexgap maps --market RU,KZ --brand brand.json --fetch --gbp-performance gbp.json
 
 # 18. Домен перед покупкой: история в Wayback Machine, тема, следы спама
 indexgap domain-check oldocs.example --project brand.json --fetch
@@ -174,7 +173,7 @@ indexgap integrations --send        # проверить каждый ключ �
 indexgap integrations setup         # ввести ключи один раз, скрыто, в ~/.config/indexgap/keys.env
 
 # 20. Какой контент сработал — рядом с датой публикации и правками
-indexgap timeline ./content --site https://example.com --perf gsc-pages-daily.csv
+indexgap timeline ./content --site https://example.com --search-performance gsc-pages-daily.csv
 
 # 21. Скиллы для любого агента и MCP-сервер — см. «Скиллы и MCP без клона»
 indexgap skills install --global
@@ -198,9 +197,9 @@ indexgap markets --market GCC,KZ        # группы ARAB и GCC, коды ч�
 
 Рынок везде задаётся `--market`: коды стран, списки через запятую, `KSA`,
 `UAE` и группы `ARAB` и `GCC`; без флага берётся `"markets"` из indexgap.json.
-Старые имена (`--countries`, `maps --perf`, `cite --import` и другие)
-работают, как раньше, и предупреждают в stderr — замены перечислены в
-CHANGELOG.
+Имена 2.x (`--countries`, `maps --perf`, `cite --import` и другие) удалены
+в 3.0: каждое теперь останавливается с ошибкой, которая называет замену (полный
+список — в STABILITY.md).
 
 **Сборки нет, есть только адрес** — чужой сайт на аудите, CMS, которую не
 собрать у себя. `fetch` скачивает страницы из sitemap (`--sitemap`, иначе
@@ -546,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.0
   with:
     root: out
     site: https://example.com
@@ -570,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.0
   with:
     root: out
     site: https://example.com
@@ -736,7 +735,7 @@ sitemap раздела. Раздел сравнивается с остальн�
 
 ### Кому уходит уведомление
 
-`notify` показывает состав перед отправкой и тянет его из реестра протокола,
+`indexnow push --source manifest` показывает состав перед отправкой и тянет его из реестра протокола,
 а не из зашитого списка — он меняется:
 
 ```
@@ -770,7 +769,7 @@ sitemap раздела. Раздел сравнивается с остальн�
 ничего не уходит.
 
 **Рецепт для Vercel.** Отправлять очередь нужно, когда новая версия уже
-открывается, а не во время сборки: `notify --send` в задаче, которую запускает
+открывается, а не во время сборки: `indexnow push --source manifest --send` в задаче, которую запускает
 успешный деплой, — GitHub Actions на `deployment_status` или вебхук Vercel на
 `deployment.succeeded`. Deploy Hook только запускает сборку, поэтому сайт,
 который пересобирается Deploy Hook (по расписанию, из CMS), отправляет очередь
@@ -788,8 +787,8 @@ indexnow push --changed` отправляет адреса sitemap с `lastmod` 
 последней принятой отправки (или `--since`), а с `--source git --since HEAD~1` —
 страницы, чьи файлы изменились; без `--send` это пробный прогон, с ним каждый
 ответ дописывается в `.indexgap-indexnow.jsonl`. `doctor` и `portfolio` выдают
-`indexnow-missing` проекту без ключа или без файла ключа. `notify` работает
-по-прежнему и теперь тоже берёт ключ из `indexgap.json`. На Vercel отправка — из
+`indexnow-missing` проекту без ключа или без файла ключа. `push --source
+manifest` тоже берёт ключ из `indexgap.json`. На Vercel отправка — из
 CI после успешного деплоя:
 
 ```yaml
@@ -820,7 +819,7 @@ Submission API в пределах суточной квоты из API. Энд�
 
 ### Рынки: какие консоли обязательны
 
-`indexgap markets --countries RU,KZ` печатает поисковики этих стран с долями
+`indexgap markets --market RU,KZ` печатает поисковики этих стран с долями
 (StatCounter, месяц у каждой страны; `indexgap/data/markets.json`), консоли,
 без которых не обойтись (у индекса от 10% поиска хотя бы на одном рынке; Yahoo
 и DuckDuckGo считаются вместе с Bing — у них его индекс), и таблицу «поверхность
@@ -886,8 +885,8 @@ Brave; Perplexity — свой индекс; Алиса AI — Яндекс (ц�
 ```bash
 indexgap prompts lint prompts.csv --brand brand.json      # вопросы словами покупателя и словами категории, без бренда
 indexgap prompts pack prompts.csv --out paste-pack.md     # пакет для ручного сбора ответов в приложениях
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json --out cite-2026-12
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json --out cite-2026-12
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json \
   --facts --root ./public --targets targets.csv --fetch --out cite-2026-12
 ```
 
@@ -965,7 +964,7 @@ Glama, MCP Market и Claude Connectors Directory (только удалённы�
 ищутся имя бренда и домен; страница, которую не удалось прочитать, — «не
 прочитано», а не «нет».
 
-**Карты.** `indexgap maps --countries RU,KR` (или `"markets"` из indexgap.json)
+**Карты.** `indexgap maps --market RU,KR` (или `"markets"` из indexgap.json)
 печатает ключевые карты каждого рынка и те, что стоит завести, с кабинетом
 владельца: Google Business Profile, Apple Business Connect, Bing Places, Яндекс
 Бизнес, 2ГИС, Naver Smart Place, Kakao, Baidu Maps, Amap, Petal Maps, Firmy.cz
@@ -974,7 +973,7 @@ Glama, MCP Market и Claude Connectors Directory (только удалённы�
 у вендора. `--brand brand.json` проверяет карточки в `"profiles"`
 (`maps-listing-missing`) и метки UTM у ссылок на сайт в `"website_links"`
 (`maps-link-untagged`); `--fetch` сверяет на карточках название, индекс и
-телефон; `--perf` читает JSON-ответ Business Profile Performance API (показы,
+телефон; `--gbp-performance` читает JSON-ответ Business Profile Performance API (показы,
 звонки, маршруты, клики на сайт). `indexgap analytics` печатает ещё канал
 «Maps» для GA4 и сегмент Метрики, `doctor --logs` считает людей с карт (нижняя
 граница: приложения карт обычно не передают referrer).
@@ -984,7 +983,7 @@ Glama, MCP Market и Claude Connectors Directory (только удалённы�
 каждой карте:
 
 ```bash
-indexgap maps --perf gbp.json --stats yandex=yandex-stat.xlsx \
+indexgap maps --gbp-performance gbp.json --stats yandex=yandex-stat.xlsx \
   --stats apple=insights.csv --stats 2gis=2gis.xlsx
 ```
 
@@ -1158,7 +1157,6 @@ Referral; встроенный канал AI Assistant не включает Per
 | `catalog` | страницы из строк данных: города, услуги, товары | сверка фактов главная; дубль от 0,80; тонкая — меньше 250 слов |
 | `events` | афиша, расписания, площадки | дубль от 0,88 — две карточки одного тура законно похожи; тонкая — меньше 120 слов; включается `stale-event` |
 | `ugc` | лента, обсуждения, отзывы | сверка фактов выключена целиком и об этом сказано вслух; дубль от 0,92 |
-| `product` | десятки лендингов, а не тысячи страниц | дубли не главное; окупается AEO-часть |
 
 Профиль задаётся флагом `--profile` или полем в описании портфеля. **Явная
 настройка в `indexgap.json` всегда сильнее пресета.**
@@ -1244,7 +1242,7 @@ Semrush, SE Ranking, Serpstat, SISTRIX и Keys.so читаются по сино
     {"name": "community",  "root": "../community/content", "site": "https://community.example",
      "profile": "ugc"},
     {"name": "blog", "root": "../blog/out",     "site": "https://blog.example",
-     "profile": "product"}
+     "profile": "saas"}
   ]
 }
 ```
@@ -1253,7 +1251,7 @@ Semrush, SE Ranking, Serpstat, SISTRIX и Keys.so читаются по сино
   · catalog   2933 стр.  критично  412  внимание  980  [catalog]
   · events    840 стр.  критично   61  внимание  210  [events]
   · community 5100 стр.  критично    0  внимание  430  [ugc]
-  · blog      34 стр.  критично    2  внимание   18  [product]
+  · blog      34 стр.  критично    2  внимание   18  [saas]
 
 Общие грабли на страницах (доля страниц проекта):
   orphan       3 проекта: catalog 41%, events 38%, blog 35%
@@ -1283,7 +1281,7 @@ Bing или Вебмастера (с колонкой даты или по фа�
 
 ```bash
 indexgap timeline ./content --site https://lumenly.example \
-    --perf google=gsc-pages-daily.csv --out timeline.json --out timeline.csv
+    --search-performance google=gsc-pages-daily.csv --out timeline.json --out timeline.csv
 ```
 
 По каждой странице — дата публикации, число правок, последняя существенная
@@ -1308,7 +1306,8 @@ brand.json --fetch` читает историю главной через CDX AP
 (поля API Ahrefs или `domain,anchor,first_seen`) для `spam-anchors` и
 `link-spike`. Вердикт — buy-and-build, redirect-only или skip, с заметкой о
 политике Google против злоупотребления истёкшими доменами. Без `--fetch` только
-печатает запросы; `--save` и `--offline` повторяют прогон по сохранённому.
+печатает запросы; `--save` сохраняет данные, а `--cdx-file` со `--snapshots`
+повторяют прогон по сохранённому.
 
 ---
 
@@ -1347,14 +1346,14 @@ stdin, `--send` — проверить), `indexgap integrations unset OPENAI_API
 
 ```yaml
 # .github/workflows/indexgap.yml
-- name: Check keys and notify
+- name: Check keys and push to IndexNow
   env:
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
     YANDEX_WEBMASTER_TOKEN: ${{ secrets.YANDEX_WEBMASTER_TOKEN }}
   run: |
     indexgap integrations --json > integrations.json   # только источники, без значений
-    indexgap notify --send
+    indexgap indexnow push --source manifest --send
 ```
 
 **Коннекторы.** IndexGap не ставит и не вызывает MCP-серверы — он читает файлы,
@@ -1364,7 +1363,7 @@ Perplexity, Topvisor, Bing Webmaster, Semrush, Serpstat, SE Ranking, SISTRIX,
 SpyFu, Keys.so и Similarweb, есть ли официальный MCP, как его подключить, какая
 команда читает выгрузку и в каком формате и что проверено. Например: Ahrefs
 `gsc-pages` → `ctr-gap`; ответ SERP API DataForSEO (Google Organic) →
-`ctr-gap --serp`; файлы Logpush → `crawlers --import cloudflare`; Bing — через
+`ctr-gap --serp`; файлы Logpush → `crawlers --import-format cloudflare`; Bing — через
 `indexgap bing pull`, а не неофициальный MCP; ключи из любого трекера → `plan`,
 выгрузки позиций → `plan --positions` и `ctr-gap --positions`.
 Неофициальный сервер получает ваш ключ API — сначала прочитайте его код.
@@ -1424,7 +1423,7 @@ title и description — вдвое короче. Язык берётся из �
 очереди IndexNow и список файлов sitemap, которые пакет создал сам. **Его нужно
 коммитить.** В нём записано, когда страница менялась и что уже отправлено: без
 него чистая сборка в CI считает весь сайт новым, ставит всем сегодняшний
-`lastmod`, а `notify --send` откажется слать сайт целиком без флага `--first`.
+`lastmod`, а `indexnow push --source manifest --send` откажется слать сайт целиком без флага `--first`.
 Кэш реестра поисковиков лежит в домашнем каталоге и в проект не попадает.
 
 Пакет убирает за собой только те файлы `sitemap-*.xml`, которые создал сам
@@ -1595,8 +1594,32 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.4.0
+  rev: v3.0.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
 ```
+
+### Python API
+
+Те же команды функциями, без командной строки. Они возвращают данные, которые команда
+пишет в JSON (`check` и `doctor` — по `api.schema(...)`), плюс `exit_code` и `output` —
+строки хода работы; ничего не печатают и ходят в сеть только по просьбе
+(`live=True`, `online=True`, `send=True`, …).
+
+```python
+from indexgap import api
+
+result = api.check("public", site="https://example.com", dataset="rows.csv", strict=True)
+for issue in result["issues"]:
+    print(issue["level"], issue["code"], issue["url"])
+
+funnel = api.doctor("public", site="https://example.com", sitemap=["public/sitemap.xml"],
+                    indexed=["google=gsc.csv"], out="indexgap-doctor.html")["funnel"]
+api.markets("RU,KZ")["markets"]
+```
+
+Флаги становятся именованными аргументами (`--no-aeo` → `no_aeo=True`); прежняя форма
+2.x — `args=["--dataset", "rows.csv"]` — работает. Ещё: `brief`, `plan`, `sitemap`,
+`indexnow`, `engines`, а также `findings()`, `finding(code)`, `commands()`, `schema(name)`.
+Что стабильно — в STABILITY.md, раздел «Python API».

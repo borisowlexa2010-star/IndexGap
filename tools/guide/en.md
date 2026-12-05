@@ -69,7 +69,7 @@ working files to `.gitignore`.
 Nothing project-specific is ever copied between projects — it is detected
 fresh each time. **The IndexNow key in particular is never carried over:**
 it is bound to one domain by a file at that site's root, and a borrowed key
-returns 403. `indexgap init --key` mints a new one for this project.
+returns 403. `indexgap init --new-key` mints a new one for this project.
 
 After that, the daily command is just:
 
@@ -98,21 +98,22 @@ indexgap check                      # everything local: text, structure, machine
 indexgap diff ./prod ./out          # two builds before a deploy: what this deploy breaks
 indexgap brief --write              # turn the findings into work orders in indexgap-briefs/
 indexgap sitemap --out-dir ./public # sitemap with sharding and an honest lastmod
-indexgap notify --key <your-key>    # deprecated: indexnow push --source manifest
+indexgap indexnow push ./public --source manifest --key <your-key>
+                                    # changed pages by the content manifest
 indexgap indexnow setup --portfolio projects.json
                                     # an IndexNow key and key file for every project
 indexgap indexnow push --changed    # changed URLs by sitemap lastmod or git diff
 indexgap bing pull                  # Bing queries, pages and crawl errors to CSV
-indexgap markets --countries RU,KZ  # which search engines and consoles your markets need
+indexgap markets --market RU,KZ     # which search engines and consoles your markets need
 indexgap engines                    # which indexes are green, amber or red, and what to do today
 indexgap ctr-gap gsc-export.zip --dir ./public
                                     # snippets below your own CTR curve → ctr_targets.csv
-indexgap crawlers --import cloudflare logpush.json --sitemap ./public/sitemap.xml  # bot visits by index
+indexgap crawlers --import-format cloudflare logpush.json --sitemap ./public/sitemap.xml  # bot visits by index
 indexgap doctor --sitemap ./public/sitemap.xml --indexed gsc.csv
 indexgap portfolio projects.json    # every site you own, in one run
 indexgap profiles                   # what the content-type presets change
 indexgap prompts lint prompts.csv  # a buyer prompt set for measuring AI answers
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json
                                     # does AI name, recommend and cite you?
 indexgap analytics                  # GA4 channel, Metrica segment and form field for AI visits
 indexgap listings --brand brand.json
@@ -121,14 +122,14 @@ indexgap domain-check oldocs.example --project brand.json --fetch
                                     # a domain's Wayback history before you buy it
 indexgap entity --brand brand.json --fetch
                                     # do Crunchbase, Wikidata, reviews and maps say the same facts?
-indexgap maps --countries RU,KZ --brand brand.json --fetch --perf gbp.json
+indexgap maps --market RU,KZ --brand brand.json --fetch --gbp-performance gbp.json
                                     # which map listings the markets need, NAP, GBP performance
 indexgap cite --common-crawl example.com   # is the domain in the latest Common Crawl index?
 indexgap fetch https://example.com --out-dir ./live
                                     # no build? download the live site for check
 indexgap integrations               # which API keys are set and where to get the rest
 indexgap integrations setup         # enter keys once, hidden, into ~/.config/indexgap/keys.env
-indexgap timeline ./content --perf gsc-pages-daily.csv
+indexgap timeline ./content --search-performance gsc-pages-daily.csv
                                     # which content worked, against when it was published and edited
 indexgap skills install --global    # the skills for any agent, no clone needed
 indexgap mcp                        # the same commands as MCP tools over stdio
@@ -151,8 +152,8 @@ indexgap markets --market GCC,KZ        # the ARAB and GCC groups, comma lists
 
 The market is `--market` everywhere: country codes, comma lists, `KSA`, `UAE` and the
 `ARAB` and `GCC` groups; without it the `"markets"` list in indexgap.json is used. The
-old names (`--countries`, `maps --perf`, `cite --import` and others) work as before and
-warn on stderr; the replacements are listed in the CHANGELOG.
+2.x names (`--countries`, `maps --perf`, `cite --import` and others) were removed in 3.0:
+each now stops with an error that names its replacement (STABILITY.md lists them all).
 
 ### No build? Fetch the live site
 
@@ -215,10 +216,10 @@ risk. What `fetch` still
 cannot see: URLs with query strings that are not in the sitemap, and, without
 `--crawl`, pages that are not in the sitemap.
 
-`sitemap` and `notify` keep their state in `.indexgap-manifest.json`, next to
+`sitemap` and `indexnow push --source manifest` keep their state in `.indexgap-manifest.json`, next to
 `indexgap.json`: when each page last changed and what has been submitted.
 **Commit it.** Without it a clean CI checkout sees every page as new — today's
-`lastmod` everywhere — and `notify --send` refuses to submit the whole site
+`lastmod` everywhere — and `indexnow push --source manifest --send` refuses to submit the whole site
 unless you say `--first`. On the 5,546-page Apache APISIX build a full `check`
 takes about 30 seconds and under 600 MB of memory (Apple M1 Max); on a generated
 50,000-page site, about 2.5 minutes and 5 GB. Pages are parsed in parallel —
@@ -516,7 +517,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.0
   with:
     root: out
     site: https://example.com
@@ -540,7 +541,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.0
   with:
     root: out
     site: https://example.com
@@ -596,7 +597,7 @@ runs over panels only.
 quality or speed question that technical fixes rarely solve. Without the split
 the two look identical and people fix the wrong thing.
 
-**Which panels your markets need.** `indexgap markets --countries RU,KZ` prints
+**Which panels your markets need.** `indexgap markets --market RU,KZ` prints
 the search engines of those countries with their shares (StatCounter, with the
 month of each country; `indexgap/data/markets.json`), the consoles that are
 required — an index with 10% of searches or more in at least one market, with
@@ -622,18 +623,19 @@ and `no-measure`. `--portfolio portfolio.json` does it for every project, and
 `portfolio` shows "indexes green/total". The registry is
 `indexgap/data/engines_map.json`.
 
-**IndexNow, and what it does not reach.** `notify` sends one request to the
+**IndexNow, and what it does not reach.** `indexnow push --source manifest` sends one
+request to the
 global `api.indexnow.org`, in batches of up to 10,000 URLs (the protocol's
 limit); the fallback participant list and the endpoint live in
 `indexgap/data/indexnow.json`. Google does not take part in IndexNow. Google's
 Indexing API is allowed only for `JobPosting` and `BroadcastEvent` pages, and
 spreading submissions over several accounts to get around its quota is against
 its terms, so the package never sends ordinary pages there; paid "indexers" are
-not supported or recommended. `notify --yandex-recrawl --send` also puts the
+not supported or recommended. `--yandex-recrawl --send` also puts the
 changed URLs into the Yandex Webmaster recrawl queue (OAuth token in
 `YANDEX_WEBMASTER_TOKEN`, daily quota read from the API every time; what does
 not fit is left to IndexNow). **On Vercel**, send after the new version is
-live, not during the build: run `notify --send` from a job that a successful
+live, not during the build: run `indexnow push --source manifest --send` from a job that a successful
 deployment triggers — GitHub Actions on `deployment_status`, or a Vercel webhook
 for `deployment.succeeded`. A Deploy Hook only starts a build, so a site rebuilt
 by a Deploy Hook (on a schedule, from a CMS) still sends from that follow-up
@@ -651,7 +653,7 @@ newer than the last accepted submission (or `--since`), or with `--source git
 --since HEAD~1` the pages whose files changed; without `--send` it is a dry
 run, and with it every answer is appended to `.indexgap-indexnow.jsonl`. `doctor`
 and `portfolio` report `indexnow-missing` for a project with no key or no key
-file. `notify` keeps working and now also takes the key from `indexgap.json`.
+file. `push --source manifest` also takes the key from `indexgap.json`.
 On Vercel, send from CI once the deployment has succeeded:
 
 ```yaml
@@ -777,8 +779,8 @@ cite your blog while recommending three competitors. 1.31 measures all three:
 ```bash
 indexgap prompts lint prompts.csv --brand brand.json      # buyer prompts vs category prompts, no brand names
 indexgap prompts pack prompts.csv --out paste-pack.md     # a pack for collecting answers in the apps by hand
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json --out cite-2026-12
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json --out cite-2026-12
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json \
   --facts --root ./public --targets targets.csv --fetch --out cite-2026-12
 ```
 
@@ -857,7 +859,7 @@ With `--fetch` the pages you name under `"listings"` in brand.json are
 downloaded and searched for the brand and domain; a page that cannot be read is
 reported as unread, never as "not listed".
 
-**Maps.** `indexgap maps --countries RU,KR` (or `"markets"` from indexgap.json)
+**Maps.** `indexgap maps --market RU,KR` (or `"markets"` from indexgap.json)
 prints the key maps of each market and the others worth a listing, with the
 owner product behind each: Google Business Profile, Apple Business Connect,
 Bing Places, Yandex Business, 2GIS, Naver Smart Place, Kakao, Baidu Maps, Amap,
@@ -866,7 +868,7 @@ reference is `indexgap/data/maps.json`; every fact names its page and says
 whether it was read on the vendor's site. `--brand brand.json` checks the
 listings under `"profiles"` (`maps-listing-missing`) and UTM tags on the
 website links under `"website_links"` (`maps-link-untagged`); `--fetch`
-compares the name, postal code and phone on the listings; `--perf` reads a
+compares the name, postal code and phone on the listings; `--gbp-performance` reads a
 Business Profile Performance API response (views, calls, direction requests,
 website clicks). `indexgap analytics` adds a "Maps" channel for GA4 and a
 Metrica segment, and `doctor --logs` counts people referred by a map (a lower
@@ -877,7 +879,7 @@ them in one table with Google Business Profile — map views, calls, directions,
 website clicks per map:
 
 ```bash
-indexgap maps --perf gbp.json --stats yandex=yandex-stat.xlsx \
+indexgap maps --gbp-performance gbp.json --stats yandex=yandex-stat.xlsx \
   --stats apple=insights.csv --stats 2gis=2gis.xlsx
 ```
 
@@ -1049,7 +1051,6 @@ where there is no dataset at all.
 | `catalog` | pages generated from data rows | fact-checking is primary; duplicate threshold 0.80; thin under 250 words |
 | `events` | listings, schedules, venues | threshold 0.88 — two dates of one tour are legitimately similar; adds `stale-event` |
 | `ugc` | feeds, threads, reviews | fact-checking is switched off *and says so*; threshold 0.92 |
-| `product` | dozens of landing pages, not thousands | duplicates aren't the issue; the AI-readability checks are |
 
 `stale-event` catches an event whose date has passed while the page stays open
 to indexing. That isn't a traffic problem, it's a trust problem: someone drives
@@ -1126,7 +1127,7 @@ question you can't see in them: **what breaks the same way everywhere.**
   · catalog    2933 pages  critical  412  [catalog]
   · events      840 pages  critical   61  [events]
   · feed       5100 pages  critical    0  [ugc]
-  · product      34 pages  critical    2  [product]
+  · product      34 pages  critical    2  [saas]
 
 Shared problems, as a share of each project's pages:
   orphan        3 projects: catalog 41%, events 38%, product 35%
@@ -1150,7 +1151,7 @@ Console, Bing or Yandex Webmaster (with a date column, or one file per period).
 
 ```bash
 indexgap timeline ./content --site https://lumenly.example \
-    --perf google=gsc-pages-daily.csv --out timeline.json --out timeline.csv
+    --search-performance google=gsc-pages-daily.csv --out timeline.json --out timeline.csv
 ```
 
 Per page: published, edits, last substantive edit, the clicks and impressions
@@ -1174,8 +1175,8 @@ doorways, language changes, parking, off-niche casino/pharma/adult words and
 PBN traces. `--links` adds an export you made (Ahrefs API fields or
 `domain,anchor,first_seen`) for `spam-anchors` and `link-spike`. The verdict is
 buy-and-build, redirect-only or skip, with a note on Google's expired domain
-abuse policy. Without `--fetch` it only prints the requests; `--save` and
-`--offline` rerun from saved data.
+abuse policy. Without `--fetch` it only prints the requests; `--save` keeps the
+data, and `--cdx-file` with `--snapshots` reruns from it.
 
 ---
 
@@ -1214,14 +1215,14 @@ them to the environment of the step.
 
 ```yaml
 # .github/workflows/indexgap.yml
-- name: Check keys and notify
+- name: Check keys and push to IndexNow
   env:
     OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
     INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
     YANDEX_WEBMASTER_TOKEN: ${{ secrets.YANDEX_WEBMASTER_TOKEN }}
   run: |
     indexgap integrations --json > integrations.json   # sources only, no values
-    indexgap notify --send
+    indexgap indexnow push --source manifest --send
 ```
 
 **Connectors.** IndexGap never installs or calls an MCP server; it reads the
@@ -1231,7 +1232,7 @@ Topvisor, Bing Webmaster, Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so
 and Similarweb, whether an official MCP exists, how to connect it, which command
 reads its output and in which format, and what was verified. Examples: Ahrefs
 `gsc-pages` → `ctr-gap`; a DataForSEO Google Organic SERP response →
-`ctr-gap --serp`; Logpush files → `crawlers --import cloudflare`; Bing through
+`ctr-gap --serp`; Logpush files → `crawlers --import-format cloudflare`; Bing through
 `indexgap bing pull` rather than an unofficial MCP; keyword exports from any
 tracker → `plan`, position exports → `plan --positions` and
 `ctr-gap --positions`. Unofficial servers get your API key — review their code first.
@@ -1404,8 +1405,32 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.4.0
+  rev: v3.0.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
 ```
+
+### Python API
+
+The same commands as functions, without the command line. They return the data the
+command writes as JSON (`check` and `doctor` by `api.schema(...)`) plus `exit_code` and
+`output`, the progress lines; they print nothing and touch the network only when asked
+(`live=True`, `online=True`, `send=True`, …).
+
+```python
+from indexgap import api
+
+result = api.check("public", site="https://example.com", dataset="rows.csv", strict=True)
+for issue in result["issues"]:
+    print(issue["level"], issue["code"], issue["url"])
+
+funnel = api.doctor("public", site="https://example.com", sitemap=["public/sitemap.xml"],
+                    indexed=["google=gsc.csv"], out="indexgap-doctor.html")["funnel"]
+api.markets("RU,KZ")["markets"]
+```
+
+Flags become keyword arguments (`--no-aeo` → `no_aeo=True`); the 2.x form
+`args=["--dataset", "rows.csv"]` still works. Also: `brief`, `plan`, `sitemap`,
+`indexnow`, `engines`, and `findings()`, `finding(code)`, `commands()`, `schema(name)`.
+What is stable is in STABILITY.md, "Python API".

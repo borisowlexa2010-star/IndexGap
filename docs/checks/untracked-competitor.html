@@ -110,11 +110,11 @@ font-size:.85rem;color:var(--ink3)}
 <h2>How to fix it</h2><div class="fix"><p>Add the brand to competitors in brand.json (with its domain and aliases) and score again.</p></div>
 
 <h2>How it behaves at scale</h2>
-<p>Reported by <code>indexgap prompts lint</code> or <code>indexgap cite --import</code>, not by <code>indexgap check</code>: it is about the prompt set or the collected AI answers, not about a page of the site.</p>
+<p>Reported by <code>indexgap prompts lint</code> or <code>indexgap cite --import-answers</code>, not by <code>indexgap check</code>: it is about the prompt set or the collected AI answers, not about a page of the site.</p>
 
 <h2>Finding it</h2>
 <pre><code>indexgap prompts lint prompts.csv --brand brand.json
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json --out cite.json</code></pre><p>See <a href="../commands/prompts.html"><code>indexgap prompts</code></a> and <a href="../commands/cite.html"><code>indexgap cite</code></a>.</p>
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json --out cite.json</code></pre><p>See <a href="../commands/prompts.html"><code>indexgap prompts</code></a> and <a href="../commands/cite.html"><code>indexgap cite</code></a>.</p>
 
 <h2>Related checks in measuring ai answers (prompts and cite --import-answers)</h2>
 <ul class="plain"><li><a href="prompt-branded-in-discovery.html">prompt-branded-in-discovery</a><span>prompt branded in discovery</span></li><li><a href="prompt-category-leak.html">prompt-category-leak</a><span>prompt category leak</span></li><li><a href="prompt-words-imbalance.html">prompt-words-imbalance</a><span>prompt words imbalance</span></li><li><a href="prompt-few.html">prompt-few</a><span>prompt few</span></li><li><a href="prompt-dup.html">prompt-dup</a><span>prompt dup</span></li><li><a href="up-for-grabs.html">up-for-grabs</a><span>up for grabs</span></li><li><a href="cited-not-named.html">cited-not-named</a><span>cited not named</span></li><li><a href="own-page-dependence.html">own-page-dependence</a><span>own page dependence</span></li><li><a href="ai-fact-wrong.html">ai-fact-wrong</a><span>ai fact wrong</span></li></ul>
@@ -122,8 +122,8 @@ indexgap cite --import answers/ --prompts prompts.csv --brand brand.json --out c
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.4.0.</p>
-  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
+  for indexgap 3.0.0.</p>
+  <p>indexgap 3.0.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

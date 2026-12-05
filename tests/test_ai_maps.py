@@ -35,7 +35,7 @@ from indexgap.core import SourceError
 #
 # 2.0, карты: `indexgap maps`, группа «Maps» в `indexgap analytics`, переходы с
 # карт в `doctor --logs`, находки `maps-listing-missing` и `maps-link-untagged`,
-# выгрузка Business Profile Performance API (`maps --perf`).
+# выгрузка Business Profile Performance API (`maps --gbp-performance`).
 #
 # Сеть выключена: страницы карточек подменены.
 # ============================================================================
@@ -432,7 +432,7 @@ class TestMapsCommand(Base):
         self.assertIn("website clicks", out)
 
 
-# ── maps --perf ─────────────────────────────────────────────────────────────
+# ── maps --gbp-performance ─────────────────────────────────────────────────────────────
 
 class TestPerf(Base):
     def test_totals(self):
@@ -773,7 +773,7 @@ class TestTrackerCommands(Temp):
     def test_plan_from_a_tracker_export_alone(self):
         report = os.path.join(self.tmp, "plan.json")
         code, out = run("plan", "--positions", os.path.join(TRACK, "topvisor-positions.csv"),
-                        "--json", report)
+                        "--json-out", report)
         self.assertEqual(code, 0, out)
         self.assertIn("Позиции трекера", out)
         self.assertIn("рядом с топом", out)

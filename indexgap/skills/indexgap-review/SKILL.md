@@ -33,7 +33,7 @@ description: >
 1. `indexgap init` в корне проекта пишет `indexgap.json`; дальше хватает `indexgap check` без флагов.
 2. Покажи человеку, что `init` угадал: каталог страниц, адрес сайта, профиль, датасет. Попроси подтвердить.
 3. Каталог страниц — тот, что на сайте отдаётся как `/`. Ошибка здесь даёт вердикт «все страницы сироты».
-4. Профиль (`catalog`, `events`, `ugc`, `product`) меняет пороги и выключает проверки — его тоже подтверждает человек. Для сайта бизнеса с блогом и посадочными страницами выбирай профиль бизнеса (`saas`, `ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`): `check --profile saas` ещё и называет типы страниц, которые у такого бизнеса обычно есть, а здесь нет (`pagetype-missing`). `init` их не угадывает — спроси.
+4. Профиль (`catalog`, `events`, `ugc`) меняет пороги и выключает проверки — его тоже подтверждает человек. Для сайта бизнеса с блогом и посадочными страницами выбирай профиль бизнеса (`saas`, `ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`): `check --profile saas` ещё и называет типы страниц, которые у такого бизнеса обычно есть, а здесь нет (`pagetype-missing`). `init` их не угадывает — спроси.
 5. Нет команды `indexgap`: запусти без установки — `uvx indexgap …` (нужен uv) или поставь один раз — `pipx install indexgap`; из исходников — `PYTHONPATH=<путь> python3 -m indexgap`.
 
 ## Запуск
@@ -186,7 +186,7 @@ indexgap check --out indexgap-baseline.json                # один раз; ф
 indexgap check --baseline indexgap-baseline.json --strict  # падает только на новых critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v2.4.0` с `root`, `site`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.0.0` с `root`, `site`,
 необязательными `baseline` и `args`.
 
 ## Перед деплоем
