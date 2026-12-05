@@ -331,17 +331,49 @@ PROFILES = {
 
 DEFAULT_PROFILE = "catalog"
 
+# Старые профили — тихие синонимы (stability.PROFILE_ALIASES). Определение
+# `product` — ровно как в 2.4: те же пороги, без проверки типов страниц,
+# поэтому `--profile product` даёт тот же результат, что в 2.4. В списке
+# `indexgap profiles`, в справке и в документации их нет — там советуется
+# `saas` (те же пороги плюс типы страниц) или `app`.
+LEGACY_PROFILES = {
+    "product": {
+        "title": N_("Лендинги продукта или SaaS"),
+        "about": N_("Десятки страниц, а не тысячи. Дубли не проблема; проблема — машинная читаемость и попадание в ответы ИИ-поиска."),
+        "checks": {
+            "thin_words": 300,
+            "near_duplicate": 0.85,
+            "similar": 0.70,
+            "max_click_depth": 3,
+            "boilerplate_min_pages": 12,
+        },
+        "content": {
+            "template_share": 0.90,
+            "min_pages_for_seams": 10,
+        },
+        "aeo": {
+            "answer_min": 60,
+            "answer_max": 280,
+            "question_share": 0.35,
+        },
+        "expects_dataset": False,
+        "notes": [
+            N_("На двух десятках страниц статистика дублей и шаблонности недостоверна — пакет это скажет сам, и спорить не надо."),
+            N_("Здесь окупается AEO-часть: прямой ответ в первом абзаце, вопросные подзаголовки, валидная разметка, открытые ИИ-краулеры."),
+        ],
+    },
+}
+
+
 
 def get(name: str) -> dict:
     """Профиль по имени. Неизвестное имя — ошибка, а не молчаливый дефолт."""
     from .core import SourceError
 
     key = (name or DEFAULT_PROFILE).strip().lower()
-    from . import stability
-    gone = stability.removed_profile(key)
-    if gone:
-        # Профиль удалён в 3.0: ошибка называет замену, а не весь список.
-        raise SourceError(gone)
+    if key in LEGACY_PROFILES:
+        # Старое имя (stability.PROFILE_ALIASES): работает молча, как в 2.4.
+        return LEGACY_PROFILES[key]
     if key not in PROFILES:
         raise SourceError(
             tr("Профиль «{a0}» неизвестен. Доступны: ", a0=name)

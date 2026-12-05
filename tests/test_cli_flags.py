@@ -9,10 +9,11 @@
 * `--online` есть у каждой команды с флагом чтения из сети и включает ровно
   её чтения (cli.ONLINE_READS);
 * у флага, имя которого значило разное в разных командах, с 2.4 своё имя в
-  каждой; старые имена в 2.4 предупреждали, а в 3.0 удалены: старое имя —
-  ошибка разбора (код 2), которая называет замену (stability.REMOVED_FLAGS);
+  каждой; старые имена в 2.4 предупреждали, 3.0 их удалил, а 3.0.1 вернул
+  тихими синонимами (stability.FLAG_ALIASES): старое имя разбирается ровно
+  как в 2.4, ничего не печатает и не показывается в справке;
 * рынок везде задаётся `--market` (запятые, группы ARAB и GCC); `--countries`
-  удалён в 3.0.
+  — его тихий синоним.
 """
 
 import argparse
@@ -37,8 +38,9 @@ MARK = "indexgap: предупреждение:"
 SITE = "https://shop.example"
 
 # Все флаги всех команд выпуска 2.3.0 → dest (снято с build_parser() 2.3.0).
-# Каждый из них обязан разбираться и в 3.x — в тот же dest, — кроме удалённых
-# в 3.0 (stability.REMOVED_FLAGS, REMOVED_COMMANDS): те дают ошибку с заменой.
+# Каждый из них обязан разбираться и в 3.x — в тот же dest и с тем же
+# значением, без единой строки в stderr. Старые имена (`notify`, `--gsc`,
+# `--countries`…) — тихие синонимы, но тоже здесь: IndexGap имён не удаляет.
 BASELINE_2_3 = {
     'status': {'--config': 'config'},
     'init': {'--agents': 'agents', '--content': 'content', '--dataset': 'dataset',
@@ -130,7 +132,7 @@ BASELINE_2_3 = {
               '--out-dir': 'out_dir', '--render': 'render', '--sitemap': 'sitemap'},
 }
 
-# Переименования 2.4, удалённые в 3.0: (команда, старое имя, новое имя).
+# Переименования 2.4: (команда, старое имя, новое имя). Старое — тихий синоним.
 RENAMED = [
     ("markets", "--countries", "--market"),
     ("engines", "--countries", "--market"),
@@ -145,13 +147,12 @@ RENAMED = [
     ("init", "--key", "--new-key"),
 ]
 
-# Прочее, удалённое в 3.0: (argv, что должно быть названо в ошибке).
-REMOVED_OTHER = [
-    (["check", "--gsc", "gsc.csv"], "--indexed google=FILE"),
-    (["doctor", "--gsc", "gsc.csv"], "--indexed google=FILE"),
-    (["integrations", "--no-check"], "--no-check"),
-    (["engines", "--map"], "indexgap markets"),
-    (["notify", "./public"], "indexgap indexnow push --source manifest"),
+# Прочие старые имена: (argv со старым именем, argv с новым) — разбор даёт то же.
+OTHER_ALIASES = [
+    (["check", "--gsc", "gsc.csv"], ["check", "--indexed", "google=gsc.csv"]),
+    (["doctor", "--gsc", "gsc.csv"], ["doctor", "--indexed", "google=gsc.csv"]),
+    (["check", "--indexed", "a.csv", "--gsc", "gsc.csv"],
+     ["check", "--indexed", "a.csv", "--indexed", "google=gsc.csv"]),
 ]
 
 # Минимальный argv команды, чтобы разбор дошёл до флагов.
@@ -161,7 +162,7 @@ PREFIX = {"indexnow": ["indexnow", "push"], "bing": ["bing", "pull"],
           "integrations": ["integrations"]}
 
 # Значение флага с аргументом по (команда, флаг); иначе — первый из choices или файл.
-VALUE = {("crawlers", "--import-format"): "raw"}
+VALUE = {("crawlers", "--import-format"): "raw", ("crawlers", "--import"): "raw"}
 
 # Чтения из сети, которые обязан включать `--online`, по командам.
 ONLINE = {
@@ -199,18 +200,46 @@ def parse(argv):
     return args
 
 
+def commands_of(p=None):
+    """Все команды разборщика: из справки и старые имена (stability.COMMAND_ALIASES)."""
+    p = p or parser()
+    return {**p._subparsers_map, **p._aliases_map}
+
+
 def actions(command):
-    return [a for a in parser()._subparsers_map[command]._actions
+    return [a for a in commands_of()[command]._actions
             if a.option_strings and not isinstance(a, argparse._HelpAction)]
+
+
+def value_for(command, flag, action):
+    if (command, flag) in VALUE:
+        return VALUE[(command, flag)]
+    if action.choices:
+        return list(action.choices)[0]
+    if action.type in (int, float):
+        return "3"
+    return "x.json"
+
+
+def minimal_argv(command, skip=None):
+    """Команда и её обязательные аргументы (кроме `skip`) — чтобы разбор дошёл до флага."""
+    argv, tail = [command], []
+    for action in commands_of()[command]._actions:
+        if action is skip or isinstance(action, argparse._HelpAction):
+            continue
+        if not action.option_strings and action.nargs in (None, "+"):
+            argv.append(str(value_for(command, action.dest, action)))
+        elif action.option_strings and action.required:
+            tail += [action.option_strings[0], str(value_for(command, action.option_strings[0],
+                                                             action))]
+    return argv + tail
 
 
 def argv_for(command, flag, action):
     prefix = list(PREFIX.get(command, [command]))
     if action.nargs == 0:
         return prefix + [flag]
-    value = (VALUE.get((command, flag)) or (action.choices and list(action.choices)[0])
-             or "x.json")
-    return prefix + [flag, str(value)]
+    return prefix + [flag, str(value_for(command, flag, action))]
 
 
 def visible(args):
@@ -240,7 +269,7 @@ class Base(unittest.TestCase):
         return os.path.join(self.dir, *parts)
 
 
-def removed_argv(command, old, new):
+def alias_argv(command, old, new):
     """argv команды со старым именем флага (значение — как у нового)."""
     action = next(a for a in actions(command) if new in a.option_strings)
     argv = argv_for(command, new, action)
@@ -251,32 +280,46 @@ def removed_argv(command, old, new):
 
 
 class TestOldFlagsStillParse(Base):
-    """Флаги 2.3.0 разбираются в 3.x в тот же dest; удалённые — ошибка с заменой."""
+    """Каждый флаг 2.3.0 разбирается в 3.x в тот же dest и с тем же значением."""
 
     def test_every_2_3_flag_is_accepted_with_the_same_dest(self):
-        commands = parser()._subparsers_map
+        commands = commands_of()
         for command, flags in BASELINE_2_3.items():
-            if command in stability.REMOVED_COMMANDS:
-                self.assertNotIn(command, commands)
-                continue
+            self.assertIn(command, commands)
             by_option = {o: a for a in actions(command) for o in a.option_strings}
             for flag, dest in flags.items():
                 with self.subTest(command=command, flag=flag):
-                    self.assertIn(command, commands)
                     self.assertIn(flag, by_option)
-                    if (command, flag) in stability.REMOVED_FLAGS:
-                        self.assertIsInstance(by_option[flag], cli._RemovedFlag)
-                    else:
-                        self.assertEqual(by_option[flag].dest, dest)
+                    self.assertEqual(by_option[flag].dest, dest)
 
-    def test_removed_names_are_exactly_the_table(self):
+    def test_every_2_3_flag_parses_to_its_value_silently(self):
+        for command, flags in BASELINE_2_3.items():
+            by_option = {o: a for a in actions(command) for o in a.option_strings}
+            for flag, dest in flags.items():
+                action = by_option[flag]
+                argv = minimal_argv(command, skip=action) + argv_for(command, flag, action)[
+                    len(PREFIX.get(command, [command])):]
+                with self.subTest(command=command, flag=flag):
+                    err = io.StringIO()
+                    with mock.patch.object(sys, "stderr", err):
+                        args = parse(argv)
+                    self.assertEqual(err.getvalue(), "")
+                    got = getattr(args, dest)
+                    if action.nargs == 0:
+                        self.assertEqual(got, action.const)
+                    else:
+                        value = argv[len(argv) - 1 - argv[::-1].index(flag) + 1]
+                        want = action.type(value) if callable(action.type) else value
+                        self.assertIn(want, got if isinstance(got, list) else [got])
+
+    def test_aliases_are_exactly_the_table(self):
         table = {(c, old): new for c, old, new in RENAMED}
         table.update({("check", "--gsc"): "--indexed google=FILE",
                       ("doctor", "--gsc"): "--indexed google=FILE",
                       ("integrations", "--no-check"): None,
                       ("engines", "--map"): "indexgap markets"})
-        self.assertEqual(stability.REMOVED_FLAGS, table)
-        self.assertEqual(stability.REMOVED_COMMANDS,
+        self.assertEqual(stability.FLAG_ALIASES, table)
+        self.assertEqual(stability.COMMAND_ALIASES,
                          {"notify": "indexgap indexnow push --source manifest"})
 
     def test_concrete_values(self):
@@ -296,8 +339,26 @@ class TestOldFlagsStillParse(Base):
         self.assertIs(parse(["init", "--new-key"]).key, True)
         self.assertEqual(parse(["engines", "--market", "RU", "--market", "GCC"]).countries,
                          ["RU", "GCC"])
-        # Удалённых имён в пространстве имён нет вовсе (default=SUPPRESS).
-        self.assertFalse([k for k in vars(parse(["plan"])) if k.startswith("_removed")])
+        # Старые имена — те же значения, что в 2.4.
+        self.assertEqual(parse(["markets", "--countries", "RU,KZ"]).countries, ["RU,KZ"])
+        self.assertEqual(parse(["maps", "--perf", "gbp.json"]).perf, ["gbp.json"])
+        self.assertEqual(parse(["timeline", "--perf", "a.csv", "--search-performance",
+                                "b.csv"]).perf, ["a.csv", "b.csv"])
+        self.assertEqual(parse(["cite", "--import", "a/", "--import-answers",
+                                "b/"]).import_, ["a/", "b/"])
+        self.assertEqual(parse(["crawlers", "--import", "cloudflare", "f.json"]).fmt,
+                         "cloudflare")
+        self.assertEqual(parse(["crawlers", "--import", "raw", "f.log", "--json",
+                                "c.json"]).json, "c.json")
+        self.assertEqual(parse(["plan", "--json", "plan.json"]).json, "plan.json")
+        self.assertEqual(parse(["domain-check", "a.example", "--project", "p.json",
+                                "--offline", "cdx.json"]).offline, "cdx.json")
+        self.assertIs(parse(["init", "--key"]).key, True)
+        self.assertEqual(parse(["engines", "--countries", "RU", "--market", "GCC"]).countries,
+                         ["RU", "GCC"])
+        self.assertEqual(parse(["check", "--gsc", "g.csv"]).gsc, "g.csv")
+        self.assertIs(parse(["engines", "--map"]).map, True)
+        self.assertIs(parse(["integrations", "--no-check"]).no_check, True)
 
     def test_crawlers_format_is_still_required(self):
         with self.assertRaises(SystemExit):
@@ -441,60 +502,79 @@ class TestOnline(Base):
         self.assertEqual(set(args._online_set), ONLINE["doctor"] - {"probe_bots"})
 
 
-class TestRemovedNames(Base):
-    """Удалённое в 3.0 имя: код 2, ошибка в stderr называет замену, stdout пуст."""
+class TestAliases(Base):
+    """
+    3.0.1: старое имя — тихий синоним. Разбор ровно как у нового имени (и как
+    в 2.4), ни строки в stderr — ни предупреждения, ни ошибки.
+    """
 
-    def assertRemoved(self, argv, *words):
-        code, out, err = run_split(*argv)
-        self.assertEqual(code, 2, err)
-        self.assertEqual(out, "")
-        self.assertIn("3.0", err)
-        for word in words:
-            self.assertIn(word, err)
-        self.assertNotIn("unrecognized arguments", err)
-        self.assertNotIn("Traceback", err)
-        return err
+    def assertSame(self, old_argv, new_argv):
+        old, new = parse(old_argv), parse(new_argv)
+        cli._apply_aliases(old)
+        cli._apply_aliases(new)
+        old, new = visible(old), visible(new)
+        old.pop("gsc", None)
+        new.pop("gsc", None)
+        self.assertEqual(old, new)
 
-    def test_every_renamed_flag_names_its_replacement(self):
+    def test_every_renamed_flag_parses_as_the_new_name(self):
         for command, old, new in RENAMED:
             with self.subTest(command=command, old=old):
-                self.assertRemoved(removed_argv(command, old, new), f"`{old}`", f"`{new}`")
+                action = next(a for a in actions(command) if new in a.option_strings)
+                self.assertSame(alias_argv(command, old, new), argv_for(command, new, action))
 
-    def test_other_removed_names(self):
-        for argv, word in REMOVED_OTHER:
-            with self.subTest(argv=argv):
-                self.assertRemoved(argv, word)
+    def test_other_aliases_parse_as_the_new_form(self):
+        for old_argv, new_argv in OTHER_ALIASES:
+            with self.subTest(argv=old_argv):
+                self.assertSame(old_argv, new_argv)
 
-    def test_the_english_message(self):
+    def test_old_names_run_silently(self):
         self.addCleanup(i18n.set_lang, "ru")
-        err = self.assertRemoved(["--lang", "en", "markets", "--countries", "RU"])
-        self.assertIn("`--countries` was removed in 3.0: use `--market`", err)
-        err = self.assertRemoved(["--lang", "en", "integrations", "--no-check"])
-        self.assertIn("`--no-check` was removed in 3.0: it had no effect", err)
-        err = self.assertRemoved(["--lang", "en", "notify"])
-        self.assertIn("`notify` was removed in 3.0: use "
-                      "`indexgap indexnow push --source manifest`", err)
+        for argv in (["markets", "--countries", "RU", "--json"],
+                     ["engines", "--countries", "RU", "--json"],
+                     ["engines", "--map", "--market", "US", "--json"],
+                     ["integrations", "--no-check", "--json"],
+                     ["--lang", "en", "markets", "--countries", "US", "--json"]):
+            with self.subTest(argv=argv):
+                code, out, err = run_split(*argv)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(err, "")
+                json.loads(out)
 
-    def test_equals_form_and_abbreviation_are_caught_too(self):
-        self.assertRemoved(["markets", "--countries=RU"], "--market")
-        self.assertRemoved(["markets", "--countr", "RU"], "--market")
+    def test_old_names_give_the_same_output_as_the_new(self):
+        pairs = [(["markets", "--countries", "RU,KZ", "--json"],
+                  ["markets", "--market", "RU,KZ", "--json"]),
+                 (["engines", "--countries", "RU", "--json"],
+                  ["engines", "--market", "RU", "--json"]),
+                 (["engines", "--map", "--countries", "US"], ["markets", "--market", "US"]),
+                 (["engines", "--map", "--market", "US", "--json"],
+                  ["markets", "--market", "US", "--json"]),
+                 (["integrations", "--no-check", "--json"], ["integrations", "--json"])]
+        for old, new in pairs:
+            with self.subTest(argv=old):
+                self.assertEqual(run_split(*old), run_split(*new))
+
+    def test_equals_form_and_abbreviation_work_too(self):
+        self.assertSame(["markets", "--countries=RU"], ["markets", "--market", "RU"])
+        self.assertSame(["markets", "--countr", "RU"], ["markets", "--market", "RU"])
 
     def test_exact_old_name_beats_prefix_matching(self):
-        # `--json` — префикс `--json-out`, `--import` — `--import-answers`: без
-        # таблицы argparse молча принял бы старое имя как сокращение нового.
-        self.assertRemoved(["plan", "k.csv", "--json", "out.json"], "--json-out")
-        self.assertRemoved(["cite", "--import", "answers/"], "--import-answers")
+        # `--json` — префикс `--json-out`, `--import` — `--import-answers`: точное
+        # старое имя — синоним того же флага, с тем же смыслом, что в 2.4.
+        args = parse(["plan", "k.csv", "--json", "out.json"])
+        self.assertEqual((args.dataset, args.json), ("k.csv", "out.json"))
+        self.assertEqual(parse(["cite", "--import", "answers/"]).import_, ["answers/"])
 
-    def test_old_name_fails_before_a_missing_required_flag(self):
-        self.assertRemoved(["crawlers", "--import", "raw", "f.log"], "--import-format")
+    def test_old_name_satisfies_a_required_flag(self):
+        self.assertEqual(parse(["crawlers", "--import", "raw", "f.log"]).fmt, "raw")
 
     def test_env_var_is_still_accepted_and_changes_nothing(self):
         os.environ[stability.ENV] = "1"
-        self.assertRemoved(["markets", "--countries", "US"], "--market")
-        code, out, err = run_split("markets", "--market", "US", "--json")
-        self.assertEqual(code, 0)
-        json.loads(out)
-        self.assertEqual(err, "")
+        quiet = run_split("markets", "--countries", "US", "--json")
+        os.environ.pop(stability.ENV)
+        self.assertEqual(quiet, run_split("markets", "--countries", "US", "--json"))
+        self.assertEqual(quiet[0], 0)
+        self.assertEqual(quiet[2], "")
 
     def test_new_names_do_not_warn(self):
         code, out, err = run_split("markets", "--market", "US", "--json")
@@ -555,8 +635,6 @@ class TestOneNameOneMeaning(unittest.TestCase):
             for action in sub._actions:
                 if not action.option_strings or isinstance(action, argparse._HelpAction):
                     continue
-                if getattr(action, "removed", False):
-                    continue                  # удалённое в 3.0 имя — не имя словаря
                 old = getattr(action, "old_names", {}) or {}
                 kind = ("flag" if action.nargs == 0 else
                         "list" if isinstance(action, argparse._AppendAction) else "value")
@@ -579,14 +657,13 @@ class TestOneNameOneMeaning(unittest.TestCase):
             with self.subTest(flag=name):
                 self.assertGreater(len(shapes.get(name, {})), 1)
 
-    def test_removed_names_are_hidden_and_separate_from_the_new(self):
+    def test_old_names_are_hidden_second_names_of_the_new_flag(self):
         for command, old, new in RENAMED:
             with self.subTest(command=command, old=old):
                 action = next(a for a in actions(command) if old in a.option_strings)
-                self.assertIsInstance(action, cli._RemovedFlag)
-                self.assertEqual(action.option_strings, [old])
-                self.assertEqual(action.help, argparse.SUPPRESS)
-                self.assertEqual(action.replacement, new)
+                self.assertEqual(action.option_strings[0], new)
+                self.assertIn(old, action.old_names)
+                self.assertNotEqual(action.help, argparse.SUPPRESS)
 
     def test_send_is_the_only_write_flag_name(self):
         # Флаги, которые пишут во внешний сервис, называются --send — и только они.
@@ -613,7 +690,8 @@ class TestDocumented(unittest.TestCase):
             with self.subTest(old=old):
                 self.assertIn(old, text)
                 self.assertIn(new, text)
-        self.assertIn("## Removed in 3.0", text)
+        self.assertIn("## Aliases", text)
+        self.assertNotIn("## Removed in 3.0", text)
 
 
 class TestMcpAndApi(unittest.TestCase):
@@ -629,21 +707,37 @@ class TestMcpAndApi(unittest.TestCase):
         self.assertIn("market", props["inputSchema"]["properties"])
         self.assertNotIn("countries", props["inputSchema"]["properties"])
 
-    def test_removed_mcp_arguments_name_the_new_one(self):
+    def test_old_mcp_arguments_work_as_the_new_ones(self):
         root = os.getcwd()
-        cases = [("markets", {"countries": "RU,KZ"}, "countries", "market"),
+        out = tempfile.gettempdir()
+        cases = [("markets", {"countries": "RU,KZ"}, {"market": "RU,KZ"}),
                  ("cite_import", {"import": [root], "prompts": root, "brand": "Lumenly"},
-                  "import", "import_answers")]
-        for tool, arguments, old, new in cases:
+                  {"import_answers": [root], "prompts": root, "brand": "Lumenly"})]
+        for tool, old, new in cases:
             with self.subTest(tool=tool):
-                with self.assertRaises(mcp_server.ToolError) as caught:
-                    mcp_server.build_argv(self.spec(tool), arguments, "/tmp/x")
-                text = str(caught.exception)
-                self.assertIn(f"`{old}`", text)
-                self.assertIn(f"`{new}`", text)
-                self.assertIn("3.0", text)
-        self.assertEqual(stability.REMOVED_MCP_ARGS,
+                spec = self.spec(tool)
+                self.assertEqual(mcp_server.build_argv(spec, old, out),
+                                 mcp_server.build_argv(spec, new, out))
+                self.assertEqual(mcp_server.resolve_aliases(spec, old), new)
+        self.assertEqual(stability.MCP_ARG_ALIASES,
                          {"countries": "market", "import": "import_answers"})
+
+    def test_old_and_new_mcp_argument_together_add_up(self):
+        argv = mcp_server.build_argv(self.spec("markets"), {"market": "RU", "countries": "KZ"},
+                                     tempfile.gettempdir())
+        self.assertEqual(argv[argv.index("--market") + 1], "RU,KZ")
+
+    def test_markets_tool_answers_the_same_for_the_old_argument(self):
+        old = mcp_server.call_tool("markets", {"countries": "RU,KZ"})
+        new = mcp_server.call_tool("markets", {"market": "RU,KZ"})
+        self.assertFalse(old["isError"])
+        self.assertEqual(old, new)
+
+    def test_old_mcp_arguments_stay_out_of_the_schema(self):
+        props = {t["name"]: t["inputSchema"]["properties"]
+                 for t in mcp_server.tool_definitions()}
+        self.assertNotIn("countries", props["markets"])
+        self.assertNotIn("import", props["cite_import"])
 
     def test_cite_import_tool_passes_the_new_flag(self):
         spec = self.spec("cite_import")

@@ -261,14 +261,12 @@ class TestSetupNeedsSend(unittest.TestCase):
         self.assertIn("Сохранено ключей: 1", out)
         self.assertNotIn(SECRET, out)
 
-    def test_no_check_was_removed(self):
-        # 3.0: `--no-check` ничего не делал и удалён — ошибка называет это, сети нет.
-        try:
-            code, out, calls = self.run_setup("--no-check")
-        except SystemExit as exc:
-            code, calls = exc.code, []
-        self.assertEqual(code, 2)
+    def test_no_check_is_accepted_and_does_nothing(self):
+        # `--no-check` ничего не делал и в 3.0.1 снова принимается молча: сети нет.
+        code, out, calls = self.run_setup("--no-check")
+        self.assertEqual(code, 0, out)
         self.assertEqual(calls, [])
+        self.assertIn("Сохранено ключей: 1", out)
 
     def test_send_checks_the_entered_key(self):
         code, out, calls = self.run_setup("--send")

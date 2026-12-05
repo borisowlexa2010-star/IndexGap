@@ -1,5 +1,39 @@
 # Changelog
 
+## 3.0.1 — 2026-12-05
+
+### Fixed
+
+* **Every name 3.0.0 removed works again, as a silent alias.** Each behaves exactly as in
+  2.4.0 — same parsing, same output, same exit code — but prints no warning (the 2.4
+  warnings on stderr broke scripts that capture stdout and stderr together) and is hidden
+  from `--help` and the docs, which keep showing the current names. Restored:
+  * `indexgap notify` — `indexgap indexnow push --source manifest`, with the 2.4 flags
+    (`--key`, `--key-location`, `--key-dir`, `--out-dir`, `--write-key`, `--send`,
+    `--first`, `--manifest`, `--offline`, `--yandex-recrawl`, `--site`, `--home`,
+    `--config`, `--profile`) and the same output;
+  * `check --gsc FILE`, `doctor --gsc FILE` — `--indexed google=FILE` (also through
+    `api.check(args=[...])` and `api.doctor(args=[...])`);
+  * `integrations --no-check` — accepted, no effect, as before;
+  * the `product` profile — its own 2.4 definition (thresholds, AEO bounds, no page-type
+    check), so `--profile product` and `"profile": "product"` give the 2.4 results; it is
+    not a mapping to `saas` and is left out of `indexgap profiles`;
+  * `engines --map` — prints the market map, as `indexgap markets`;
+  * `--countries` (`markets`, `engines`, `maps`) — `--market`;
+  * `maps --perf` — `--gbp-performance`; `timeline --perf` — `--search-performance`;
+  * `cite --import` — `--import-answers`; `crawlers --import` — `--import-format`;
+  * `plan --json FILE`, `crawlers --json FILE` — `--json-out FILE` (on these two commands
+    `--json` takes a file path, as in 2.4);
+  * `domain-check --offline FILE` — `--cdx-file FILE`; `init --key` — `--new-key`;
+  * MCP arguments `countries` (`markets` tool) — `market`, and `import` (`cite_import`
+    tool) — `import_answers`; they stay out of the tool schemas.
+* **Policy: IndexGap does not remove commands, flags, profiles, JSON keys or finding codes.**
+  A rename keeps the old name as a silent alias indefinitely. STABILITY.md states the policy
+  and lists the aliases; `indexgap/stability.py` keeps them as a table of old name → new
+  name (`COMMAND_ALIASES`, `FLAG_ALIASES`, `PROFILE_ALIASES`, `MCP_ARG_ALIASES`, replacing
+  the `REMOVED_*` tables), and the "was removed in 3.0" error is gone.
+  `INDEXGAP_NO_DEPRECATION` is still accepted.
+
 ## 3.0.0 — 2026-12-05
 
 The planned breaking release: everything 2.3 and 2.4 deprecated "for removal in 3.0" is gone,

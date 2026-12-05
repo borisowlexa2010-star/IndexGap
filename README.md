@@ -128,7 +128,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -139,7 +139,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.0
+  rev: v3.0.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -204,12 +204,13 @@ configs for Desktop, Cursor and VS Code:
 
 ## Stability
 
-IndexGap follows semantic versioning. Within 3.x the stable commands, their
-flags, the JSON keys of their reports and the finding codes do not break;
-experimental commands may change between minor releases. 3.0 removed what 2.x
-had deprecated (`notify`, `--gsc`, `--countries` and the other old flag names,
-the `product` profile); an old name now stops with an error that names its
-replacement. The details are in [STABILITY.md](STABILITY.md).
+IndexGap follows semantic versioning and never removes anything: commands,
+flags, profiles, the JSON keys of its reports and the finding codes stay;
+experimental commands may change between minor releases. A renamed name keeps
+working as a silent alias, so the 2.x names (`notify`, `--gsc`, `--countries`
+and the other old flag names, the `product` profile) still work exactly as they
+did, while help and docs show the current names. The details are in
+[STABILITY.md](STABILITY.md).
 
 ## What it does not do
 

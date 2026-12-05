@@ -167,7 +167,7 @@ indexgap mcp                        # the same commands as MCP tools over stdio<
 <p>Flags have the same names in every command (since 2.4). Only <code>--send</code> writes to an outside service; without it the command is a dry run. Every network read is opt-in: a fine-grained flag (<code>--fetch</code>, <code>--live</code>, <code>--probe-bots</code>, …) or the umbrella <code>--online</code>, which turns on all reads of that command and sends nothing. In <code>doctor</code> that is <code>--live</code>, <code>--probe-bots</code>, <code>--probe-robots</code> and <code>--verify-bots</code>; in <code>indexnow</code>, <code>bing</code>, <code>cite</code>, <code>listings</code>, <code>entity</code>, <code>maps</code> and <code>domain-check</code> it is <code>--fetch</code>; in <code>integrations</code> the key check. The full table is in STABILITY.md.</p>
 <pre><code>indexgap doctor --site https://shop.example --sitemap ./public/sitemap.xml --online
 indexgap markets --market GCC,KZ        # the ARAB and GCC groups, comma lists</code></pre>
-<p>The market is <code>--market</code> everywhere: country codes, comma lists, <code>KSA</code>, <code>UAE</code> and the <code>ARAB</code> and <code>GCC</code> groups; without it the <code>"markets"</code> list in indexgap.json is used. The 2.x names (<code>--countries</code>, <code>maps --perf</code>, <code>cite --import</code> and others) were removed in 3.0: each now stops with an error that names its replacement (STABILITY.md lists them all).</p>
+<p>The market is <code>--market</code> everywhere: country codes, comma lists, <code>KSA</code>, <code>UAE</code> and the <code>ARAB</code> and <code>GCC</code> groups; without it the <code>"markets"</code> list in indexgap.json is used. The old names still work: <code>notify</code>, <code>--countries</code>, <code>maps --perf</code>, <code>cite --import</code> and the other 2.x names are silent aliases of the current ones and behave exactly as before. IndexGap removes nothing; STABILITY.md lists the aliases.</p>
 <h3 id="no-build-fetch-the-live-site">No build? Fetch the live site</h3>
 <p><code>check</code> reads files. When all you have is a URL — a client's site, a competitor, a CMS you cannot build locally — <code>fetch</code> downloads the pages listed in the sitemap into a directory that <code>check</code> reads as if it were the build:</p>
 <pre><code>indexgap fetch https://example.com --out-dir ./live        # 500 pages by default
@@ -232,7 +232,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Exit codes: <code>0</code> — the run finished (findings or not); <code>1</code> — <code>--strict</code> and there are critical findings (only new ones, with <code>--baseline</code>); <code>2</code> — the input is wrong: a directory or a file that is not there (a typo in <code>--sitemap</code> or <code>--robots</code> included), a site address without a scheme, a foreign file where a report would be written, or a portfolio where no project could be checked; <code>130</code> — interrupted. The JSON carries <code>"schema": 2</code>; it changes only when the meaning of a field does. Steps of the funnel and cross-engine rows have stable <code>id</code>s — the <code>name</code> beside them is translated. For machines, run with <code>--lang en</code>.</p>
 <p>On GitHub it is one step. The summary — counts, new critical findings, the most frequent checks — appears on the run page, and the HTML report is kept as an artifact:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -248,7 +248,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -433,7 +433,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 /plugin install indexgap@indexgap</code></pre>
 <p>As a <a href="https://pre-commit.com">pre-commit</a> hook, run before each push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.0
+  rev: v3.0.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -451,8 +451,8 @@ api.markets("RU,KZ")["markets"]</code></pre>
 <p>Flags become keyword arguments (<code>--no-aeo</code> → <code>no_aeo=True</code>); the 2.x form <code>args=["--dataset", "rows.csv"]</code> still works. Also: <code>brief</code>, <code>plan</code>, <code>sitemap</code>, <code>indexnow</code>, <code>engines</code>, and <code>findings()</code>, <code>finding(code)</code>, <code>commands()</code>, <code>schema(name)</code>. What is stable is in STABILITY.md, "Python API".</p>
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 3.0.0.</p>
-  <p>indexgap 3.0.0 — quality control for programmatic SEO pipelines.
+  for indexgap 3.0.1.</p>
+  <p>indexgap 3.0.1 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

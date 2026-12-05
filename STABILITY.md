@@ -2,27 +2,30 @@
 
 IndexGap follows [semantic versioning](https://semver.org/): `MAJOR.MINOR.PATCH`.
 
+## The policy: nothing is removed
+
+IndexGap does not remove commands, flags, profiles, JSON keys or finding codes — not in a
+minor release and not in a major one. A rename keeps the old name as a **silent alias**,
+indefinitely: it behaves exactly as it did before the rename, prints nothing extra (no
+warning on stderr, so scripts that capture stdout and stderr together keep working) and is
+left out of `--help` and the docs, which show only the current name. The aliases in use
+are listed [below](#aliases). 3.0.0 removed the names 2.x had deprecated; 3.0.1 brought
+every one of them back as such an alias.
+
 ## What each label promises
 
-**Stable** — every command not listed below. Within 3.x a stable command, its flags,
-the keys of its JSON output and its finding codes do not change meaning and do not
-disappear. New flags, keys and codes may be added in a minor release.
+**Stable** — every command not listed below. A stable command, its flags, the keys of
+its JSON output and its finding codes do not change meaning and do not disappear. New
+flags, keys and codes may be added in a minor release.
 
 **Experimental** — may change in a minor release: flags, output and JSON keys can be
-renamed or removed. The label is shown in `indexgap --help`, in the command's own
+renamed (the old name stays as an alias). The label is shown in `indexgap --help`, in the command's own
 `--help`, in `api.commands()` and in the MCP tool list (`_meta["indexgap/stability"]`).
 
-**Deprecated** — keeps working as before until the next major release. Using it prints
-one warning per run to stderr (never stdout, so `--json` output stays parseable) naming
-what to use instead. Set `INDEXGAP_NO_DEPRECATION=1` to hide the warnings. Nothing is
-deprecated in 3.0; the mechanism stays for future renames, and the variable is still
-accepted.
-
-**Removed** — a name that a major release took out. It does not work, but it is not an
-"unrecognized argument" either: the command stops with exit code 2 and an error that names
-the replacement, for example ``indexgap markets: error: `--countries` was removed in 3.0:
-use `--market` ``. The table is in `indexgap/stability.py` (`REMOVED_COMMANDS`,
-`REMOVED_FLAGS`, `REMOVED_PROFILES`, `REMOVED_MCP_ARGS`).
+**Deprecated** — not used. A renamed name becomes a silent alias instead (see above),
+so nothing prints a deprecation warning. The warning mechanism stays in
+`indexgap/stability.py`, and `INDEXGAP_NO_DEPRECATION=1` is still accepted; with nothing
+deprecated it has no effect.
 
 ## Experimental
 
@@ -40,23 +43,26 @@ The finding codes of the experimental commands are experimental too:
 says which. `not-in-common-crawl` is stable, because the stable `cite --common-crawl`
 reports it as well.
 
-## Removed in 3.0
+## Aliases
 
-Everything 2.3 and 2.4 deprecated. Each old name now gives the error above.
+Old names that keep working, silently, exactly as in 2.4. New scripts should use the
+current name; old scripts need no change. The table is in `indexgap/stability.py`
+(`COMMAND_ALIASES`, `FLAG_ALIASES`, `PROFILE_ALIASES`, `MCP_ARG_ALIASES`), and a test checks
+that every alias points at something that exists.
 
-| Item | Use instead |
+| Old name | Current name |
 |---|---|
 | `indexgap notify` | `indexgap indexnow push --source manifest` (same flags, same output) |
 | `check --gsc FILE`, `doctor --gsc FILE` | `--indexed google=FILE` |
-| `integrations --no-check` | nothing: it had no effect; without `--send` keys are not checked |
-| the `product` profile | `saas` (same thresholds plus the page-type check), or `app` for a mobile app's site |
+| `integrations --no-check` | nothing: it never had an effect; without `--send` keys are not checked |
+| the `product` profile | `saas` (same thresholds plus the page-type check), or `app` for a mobile app's site. `product` keeps its own 2.4 definition, so its results do not change |
 | `engines --map` | `indexgap markets` |
 | `--countries` (`markets`, `engines`, `maps`) | `--market` (same codes, comma lists and the ARAB/GCC groups) |
 | `maps --perf FILE` | `maps --gbp-performance FILE` |
 | `timeline --perf FILE` | `timeline --search-performance FILE` |
 | `cite --import DIR` | `cite --import-answers DIR` |
 | `crawlers --import FORMAT` | `crawlers --import-format FORMAT` |
-| `crawlers --json FILE`, `plan --json FILE` | `--json-out FILE` |
+| `crawlers --json FILE`, `plan --json FILE` | `--json-out FILE` (on these two commands `--json` takes a file, as it always did) |
 | `domain-check --offline FILE` | `domain-check --cdx-file FILE` |
 | `init --key` | `init --new-key` |
 | MCP `markets` argument `countries` | `market` |
@@ -64,12 +70,11 @@ Everything 2.3 and 2.4 deprecated. Each old name now gives the error above.
 
 ## Deprecated
 
-Nothing is deprecated in 3.0.
+Nothing is deprecated: renames become aliases.
 
 ## Python API
 
-`indexgap.api` is the public Python interface. Everything in `api.__all__` is stable
-within 3.x: `version`, `findings`, `finding`, `families`, `commands`, `schema`,
+`indexgap.api` is the public Python interface. Everything in `api.__all__` is stable: `version`, `findings`, `finding`, `families`, `commands`, `schema`,
 `Finding`, `IndexgapError` and the command functions `check`, `doctor`, `brief`,
 `plan`, `sitemap`, `indexnow`, `markets` and `engines`. Other modules of the package
 (`indexgap.cli`, `indexgap.commands`, `indexgap.core`, …) are internal and change with
@@ -113,8 +118,7 @@ Since 2.4 one flag name means one thing in every command. The rules:
    (table below). `--online` never sends anything. The fine-grained flags keep working and
    are not deprecated.
 3. **A flag that meant different things in different commands** got a distinct name per
-   meaning in 2.4; the old names were deprecated aliases and were removed in 3.0 (see the
-   table above).
+   meaning in 2.4; the old names keep working as silent aliases (see the table above).
 4. **The market is `--market`** wherever a market is chosen: country codes, comma lists
    (`RU,KZ`), aliases (`KSA`, `UAE`) and the groups `ARAB` and `GCC` from `markets.json`,
    repeatable. Without it the `"markets"` list in indexgap.json is the default.
@@ -164,7 +168,7 @@ Not covered by `--online`, because the value or the command itself is the opt-in
 | Output | `--json-out FILE` | `plan`, `crawlers` | also write the data as a JSON file |
 | Output | `--write`, `--dry-run`, `--strict` | `plan`, `brief`, `skills`, CI commands | create files / show only / non-zero exit on findings |
 
-`tests/test_cli_flags.py` guards this: every 2.3 flag that 3.0 kept still parses to the
-same `dest`, every removed name gives the error naming its replacement, `--online` enables
-exactly the reads above, and no flag name has two shapes outside a short list of explained
-exceptions.
+`tests/test_cli_flags.py` guards this: every 2.3 flag still parses to the same `dest` and
+value with nothing on stderr, every old name parses exactly as its current name, `--online`
+enables exactly the reads above, and no flag name has two shapes outside a short list of
+explained exceptions.

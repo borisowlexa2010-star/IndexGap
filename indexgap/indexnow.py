@@ -2,7 +2,7 @@
 """
 IndexNow по всему портфелю: `indexgap indexnow setup` и `indexgap indexnow push`.
 
-`indexnow push --source manifest` (до 3.0 — `notify`) сообщает об изменениях
+`indexnow push --source manifest` (старое имя — `notify`) сообщает об изменениях
 одного проекта по манифесту содержимого; этот режим живёт в cli.py, потому что
 читает страницы. Здесь — то же для проектов, у которых манифеста нет или он не
 нужен:

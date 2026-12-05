@@ -162,17 +162,21 @@ class TestReference(unittest.TestCase):
                 self.assertEqual(profiles.apply({}, name)["_page_types"], {})
         self.assertEqual(profiles.get("catalog")["checks"]["thin_words"], 250)
 
-    def test_saas_replaces_the_removed_product_profile(self):
-        # 3.0: `product` удалён; `saas` — те же пороги (как были у product) и типы страниц.
+    def test_saas_is_the_listed_successor_of_product(self):
+        # `saas` — те же пороги, что у `product`, плюс типы страниц. `product`
+        # работает как в 2.4 (тихий синоним), но в списке профилей его нет.
         saas = profiles.get("saas")
+        product = profiles.get("product")
         self.assertEqual(saas["checks"]["thin_words"], 300)
         self.assertEqual(saas["aeo"], {"answer_min": 60, "answer_max": 280,
                                        "question_share": 0.35})
         self.assertEqual(saas["page_types"]["pricing"], "warning")
+        for section in ("checks", "content", "aeo"):
+            self.assertEqual(product[section], saas[section])
+        self.assertNotIn("page_types", product)
         self.assertNotIn("product", profiles.PROFILES)
-        with self.assertRaises(SourceError) as caught:
-            profiles.get("product")
-        self.assertIn("saas", str(caught.exception))
+        with self.assertRaises(SourceError):
+            profiles.get("no-such-profile")
 
     def test_every_new_code_is_registered(self):
         for code in pagetypes.CODES:

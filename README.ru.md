@@ -132,7 +132,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.0
+- uses: borisowlexa2010-star/IndexGap@v3.0.1
   with:
     root: out
     site: https://example.com
@@ -143,7 +143,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.0
+  rev: v3.0.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -208,12 +208,13 @@ claude mcp add --scope user indexgap -- uvx indexgap mcp
 
 ## Стабильность
 
-IndexGap следует семантическому версионированию. В пределах 3.x стабильные
-команды, их флаги, ключи JSON в отчётах и коды находок не ломаются;
-экспериментальные команды могут меняться между минорными релизами. В 3.0 удалено
-то, что устарело в 2.x (`notify`, `--gsc`, `--countries` и другие старые имена
-флагов, профиль `product`); старое имя теперь останавливается с ошибкой, которая
-называет замену. Подробности — в [STABILITY.md](STABILITY.md).
+IndexGap следует семантическому версионированию и ничего не удаляет: команды,
+флаги, профили, ключи JSON в отчётах и коды находок остаются;
+экспериментальные команды могут меняться между минорными релизами.
+Переименованное имя продолжает работать как тихий синоним, поэтому имена 2.x
+(`notify`, `--gsc`, `--countries` и другие старые имена флагов, профиль
+`product`) работают ровно как раньше, а справка и документация показывают
+текущие имена. Подробности — в [STABILITY.md](STABILITY.md).
 
 ## Чего он не делает
 

@@ -1,27 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-Стабильность команд, устаревшее и удалённое. / Command stability, deprecations, removals.
+Стабильность команд и старые имена. / Command stability and legacy aliases.
 
 Правила — в STABILITY.md в корне репозитория. Коротко:
 
-  * `stable` — команда, её флаги, ключи JSON и коды находок не меняются и не
-    исчезают в пределах 3.x;
-  * `experimental` — может измениться в минорном выпуске;
-  * `deprecated` — работает как раньше, но печатает предупреждение в stderr и
-    будет удалена в следующем мажорном выпуске.
+  * IndexGap не удаляет команды, флаги, профили, ключи JSON и коды находок;
+    переименованное имя остаётся тихим синонимом нового навсегда;
+  * `stable` — команда, её флаги, ключи JSON и коды находок не меняют смысла;
+  * `experimental` — вывод и флаги могут измениться в минорном выпуске.
 
-Здесь две таблицы:
+Здесь две группы таблиц:
 
-  * устаревшее (DEPRECATED_COMMANDS, DEPRECATIONS, RENAMED_FLAGS) — пока
-    работает и предупреждает. В 3.0 таблицы пусты, а механизм остаётся для
-    будущих переименований;
-  * удалённое в 3.0 (REMOVED_COMMANDS, REMOVED_FLAGS, REMOVED_PROFILES,
-    REMOVED_MCP_ARGS) — старое имя не работает, но вместо «неизвестного
-    аргумента» человек видит, чем его заменить (код возврата 2).
-
-Предупреждение идёт только в stderr — stdout остаётся чистым, и `--json`
-по-прежнему разбирается. Каждое печатается один раз за запуск;
-`INDEXGAP_NO_DEPRECATION=1` выключает все.
+  * синонимы (COMMAND_ALIASES, FLAG_ALIASES, PROFILE_ALIASES,
+    MCP_ARG_ALIASES) — старое имя → новое. Старое работает ровно как в 2.4,
+    молча и без пометки в справке;
+  * механизм предупреждений (DEPRECATED_COMMANDS, DEPRECATIONS,
+    RENAMED_FLAGS) — сейчас пуст и остаётся на всякий случай. Предупреждение
+    идёт только в stderr, по одному разу за запуск; `INDEXGAP_NO_DEPRECATION=1`
+    выключает все (переменная по-прежнему принимается).
 """
 
 from __future__ import annotations
@@ -35,9 +31,6 @@ STABLE, EXPERIMENTAL, DEPRECATED = "stable", "experimental", "deprecated"
 
 # Версия, в которой будет удалено то, что устареет в 3.x.
 REMOVAL = "4.0"
-
-# Версия, в которой удалено устаревшее в 2.x.
-REMOVED_IN = "3.0"
 
 ENV = "INDEXGAP_NO_DEPRECATION"
 
@@ -65,13 +58,25 @@ RENAMED_TEXT = N_("флаг `{a1}` устарел и будет удалён в 
 for _key in RENAMED_FLAGS:
     DEPRECATIONS[_key] = RENAMED_TEXT
 
-# --- Удалено в 3.0 ------------------------------------------------------------
+# --- Старые имена: тихие синонимы (3.0.1) ---------------------------------------
+#
+# IndexGap ничего не удаляет: переименованное имя остаётся рабочим синонимом
+# нового навсегда (STABILITY.md). Синоним ведёт себя ровно как в 2.4, но
+# молчит — ни строки в stderr (предупреждения 2.4 ломали скрипты, которые
+# собирают stdout и stderr вместе) — и не показывается в справке и
+# документации: там только новое имя. Таблицы ниже — старое имя → новое; по
+# ним строится список синонимов в STABILITY.md, а тест сверяет, что у каждого
+# синонима есть живая цель.
 
-# Удалённые команды → чем заменить.
-REMOVED_COMMANDS = {"notify": "indexgap indexnow push --source manifest"}
+# Старая команда → то, что она делает под новым именем.
+COMMAND_ALIASES = {"notify": "indexgap indexnow push --source manifest"}
 
-# (команда, удалённый флаг) → замена. None — замены нет: флаг ничего не делал.
-REMOVED_FLAGS = {
+# (команда, старый флаг) → новый флаг. Если новое имя — один флаг (`--market`),
+# старое — второе имя того же действия argparse: тот же dest и тот же разбор.
+# Остальные — особые случаи с тем же поведением, что в 2.4 (cli._add_aliases):
+# `--gsc ФАЙЛ` дописывает `google=ФАЙЛ` к --indexed, `engines --map` печатает
+# карту рынков, `integrations --no-check` (None — замены нет) ничего не делает.
+FLAG_ALIASES = {
     ("check", "--gsc"): "--indexed google=FILE",
     ("doctor", "--gsc"): "--indexed google=FILE",
     ("integrations", "--no-check"): None,
@@ -89,33 +94,30 @@ REMOVED_FLAGS = {
     ("init", "--key"): "--new-key",
 }
 
-# Удалённые профили → замена.
-REMOVED_PROFILES = {"product": "saas"}
+# Старый профиль → профиль, который советуется вместо него. `product` — не
+# переадресация: его пороги 2.4 сохранены как есть (profiles.LEGACY_PROFILES),
+# чтобы результаты не менялись.
+PROFILE_ALIASES = {"product": "saas"}
 
-# Удалённые аргументы инструментов MCP → новое имя аргумента.
-REMOVED_MCP_ARGS = {"countries": "market", "import": "import_answers"}
+# Старый аргумент инструмента MCP → новое имя (mcp_server.resolve_aliases).
+MCP_ARG_ALIASES = {"countries": "market", "import": "import_answers"}
 
-REMOVED_TEXT = N_("`{a0}` удалён в {a1}: используй `{a2}`")
-REMOVED_NO_REPLACEMENT = N_("`{a0}` удалён в {a1}: он ничего не делал — просто убери его")
-REMOVED_PROFILE_TEXT = N_("профиль `{a0}` удалён в {a1}: используй `{a2}` (те же пороги плюс "
-                          "проверка типов страниц; для сайта мобильного приложения — `app`)")
+
+def same_flag(new) -> bool:
+    """Новое имя — один флаг: старое становится вторым именем того же действия."""
+    return bool(new) and new.startswith("--") and " " not in new
+
+
+def aliases() -> list:
+    """Все синонимы для документации: (вид, старое имя, новое имя или None)."""
+    rows = [("command", old, new) for old, new in COMMAND_ALIASES.items()]
+    rows += [("flag", f"{command} {old}", new) for (command, old), new in FLAG_ALIASES.items()]
+    rows += [("profile", old, new) for old, new in PROFILE_ALIASES.items()]
+    rows += [("mcp", old, new) for old, new in MCP_ARG_ALIASES.items()]
+    return rows
+
 
 _warned = set()
-
-
-def removed(old: str, new=None) -> str:
-    """Сообщение об удалённом имени: что удалено, в какой версии и чем заменить."""
-    if new is None:
-        return tr(REMOVED_NO_REPLACEMENT, a0=old, a1=REMOVED_IN)
-    return tr(REMOVED_TEXT, a0=old, a1=REMOVED_IN, a2=new)
-
-
-def removed_profile(name: str) -> str:
-    """Сообщение об удалённом профиле — или пусто, если такой профиль не удалялся."""
-    key = (name or "").strip().lower()
-    if key not in REMOVED_PROFILES:
-        return ""
-    return tr(REMOVED_PROFILE_TEXT, a0=key, a1=REMOVED_IN, a2=REMOVED_PROFILES[key])
 
 
 def of(command: str) -> str:

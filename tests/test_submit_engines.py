@@ -466,18 +466,16 @@ class TestPush(Project):
         code, out = run("indexnow", "push", "--source", "manifest", "--offline", "--key", KEY)
         self.assertEqual(code, 0, out)
 
-    def test_notify_was_removed_for_indexnow_push_from_the_manifest(self):
-        """2.1: `notify` — псевдоним; 2.3 — устарела; 3.0 — удалена.
-
-        Старое имя — ошибка разбора с заменой; сама замена работает."""
+    def test_notify_is_indexnow_push_from_the_manifest(self):
+        """2.1: `notify` — псевдоним; 2.3 — устарела; 3.0 — удалена; 3.0.1 — снова
+        тихий синоним: тот же вывод, что у замены, без предупреждения."""
         with mock.patch.object(publish, "_open") as opened:
             old = run("notify", "--offline")
             new = run("indexnow", "push", "--source", "manifest", "--offline")
         opened.assert_not_called()
-        self.assertEqual(old[0], 2)
-        self.assertIn("`notify` удалён в 3.0: используй "
-                      "`indexgap indexnow push --source manifest`", old[1])
         self.assertEqual(new[0], 0, new[1])
+        self.assertEqual(old, new)
+        self.assertNotIn("предупреждение", old[1])
 
     def test_manifest_source_is_one_project(self):
         code, out = run("indexnow", "push", "--source", "manifest", "--portfolio", "p.json")
