@@ -31,8 +31,6 @@ Ahrefs v3 (`domain`, `anchor`, `first_seen`, …) или простой CSV
 
 from __future__ import annotations
 
-import csv
-import io
 import json
 import os
 import re
@@ -43,7 +41,7 @@ from urllib.parse import urlencode, urlsplit
 
 from .core import SourceError, read_text, strip_www
 from .i18n import N_, tr
-from . import refdata
+from . import refdata, tabular
 
 VERDICTS = {
     "buy-and-build": N_("покупать и развивать как продолжение темы"),
@@ -393,11 +391,8 @@ LINK_COLUMNS = {
 
 def read_links(path: str) -> list:
     """Строки выгрузки ссылок: domain, anchor, first_seen (ГГГГ-ММ), is_spam, count."""
-    text, _ = read_text(path)
-    text = text.lstrip("﻿")
-    first = text.split("\n", 1)[0]
-    delimiter = max(",\t;", key=first.count) if first else ","
-    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    text, _ = tabular.read_text(path)
+    reader = tabular.dict_reader(text)
     head = {(h or "").strip().lower(): h for h in (reader.fieldnames or [])}
     columns = {}
     for name, options in LINK_COLUMNS.items():

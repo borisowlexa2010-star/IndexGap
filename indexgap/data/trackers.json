@@ -1,0 +1,132 @@
+{
+  "source": "Ahrefs: the rank-tracker-overview schema of Ahrefs API v3, read through the `doc` tool of the Ahrefs remote MCP connector (fields keyword, position, url, volume, location, serp_updated, position_prev, url_prev …; output json or csv). Topvisor, Semrush, SE Ranking, Serpstat, SISTRIX, Keys.so: the vendor help pages could not be opened from the checking machine (topvisor.com, semrush.com, seranking.com, serpstat.com were not reachable; DNS refused), so only web-search snippets of their help pages were seen, and none of them lists the column headers of a rank-tracking export. Their entries are tolerant alias lists (RU/EN header words), marked \"confirmed\": false, with the page and the date the snippet was seen. The Topvisor API v2 docs (Context7 mirror of topvisor.com/ru/api/v2-services) show snapshots_2/history but not the positions export.",
+  "date": "2026-12-05",
+  "_comment": "Каждый трекер: id, title, files — подсказки в имени файла, signature — слова шапки, по которым трекер узнаётся сам, columns — синонимы столбцов поверх common_columns, confirmed — сверен ли формат с документацией вендора, source/how/date — откуда взято. Ширина выгрузки (позиции по датам в столбцах) распознаётся по заголовкам-датам.",
+  "common_columns": {
+    "keyword": ["keyword", "keywords", "key phrase", "keyphrase", "query", "search query", "search term", "ключевое слово", "ключевая фраза", "ключевой запрос", "фраза", "запрос", "поисковый запрос", "ключ", "keyword phrase", "suchbegriff", "keyword (key phrase)"],
+    "position": ["position", "rank", "ranking", "pos", "current position", "google position", "yandex position", "позиция", "позиции", "текущая позиция", "место", "ранг", "rang", "posición", "position (current)"],
+    "url": ["url", "landing", "landing page", "landing url", "ranking url", "target url", "page", "found url", "relevant url", "страница", "релевантная страница", "релевантный url", "целевой url", "целевая страница", "найденная страница", "адрес", "ссылка"],
+    "volume": ["volume", "search volume", "avg. monthly searches", "monthly volume", "searches", "frequency", "частота", "частотность", "базовая частота", "точная частота", "wordstat", "суммарная частота", "объём", "объем", "suchvolumen", "volumen"],
+    "date": ["date", "check date", "дата", "дата проверки", "datum", "fecha"]
+  },
+  "avoid": {
+    "position": ["prev", "previous", "diff", "change", "изменен", "динамик", "best", "лучш", "competitor", "конкурент", "target_positions"],
+    "url": ["prev", "previous", "competitor", "конкурент", "domain", "домен"],
+    "volume": ["desktop", "mobile", "pct", "trend", "тренд"]
+  },
+  "trackers": [
+    {
+      "id": "ahrefs",
+      "title": "Ahrefs Rank Tracker",
+      "files": ["ahrefs", "rank-tracker", "rank_tracker"],
+      "signature": ["position_prev", "position_diff", "url_prev", "target_positions_count", "best_position_kind", "serp_updated", "keyword_is_frozen"],
+      "json_keys": ["overviews"],
+      "columns": {"date": ["serp_updated"]},
+      "confirmed": true,
+      "format": {
+        "ru": "ответ API v3 rank-tracker/overview: JSON {\"overviews\": […]} или CSV (output=csv) с полями keyword, position, url, volume; выгрузка из интерфейса — по синонимам Keyword, Position, URL, Volume",
+        "en": "an API v3 rank-tracker/overview response: JSON {\"overviews\": […]} or CSV (output=csv) with keyword, position, url, volume; an export from the web UI is read by the aliases Keyword, Position, URL, Volume"
+      },
+      "source": "https://docs.ahrefs.com/api/reference/rank-tracker/get-overview",
+      "how": "read",
+      "seen": "the `doc` schema of the Ahrefs remote MCP connector (rank-tracker-overview); the web UI export headers are not documented",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "topvisor",
+      "title": "Topvisor",
+      "files": ["topvisor", "топвизор"],
+      "signature": ["релевантный url", "релевантная страница", "topvisor"],
+      "columns": {},
+      "confirmed": false,
+      "format": {
+        "ru": "CSV или XLSX «Позиции → Экспорт»: ключевая фраза, частота, релевантный URL и позиции по датам в столбцах; группы разделены пустой строкой",
+        "en": "CSV or XLSX from Rankings → Export: keyword, volume, relevant URL and positions by date in columns; groups are separated by a blank row"
+      },
+      "source": "https://topvisor.com/support/rankings/export",
+      "how": "search-snippet",
+      "seen": "help page snippets: CSV, XLSX and PDF templates; keyword groups separated by a blank row in CSV; optional columns such as keyword volume. Column headers not listed",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "semrush",
+      "title": "Semrush Position Tracking",
+      "files": ["semrush", "position_tracking", "position-tracking"],
+      "signature": ["_landing", "*."],
+      "columns": {},
+      "confirmed": false,
+      "format": {
+        "ru": "Excel, CSV или CSV с точкой с запятой из Position Tracking: Keyword, позиции по датам в столбцах вида <домен>_ГГГГММДД и адрес в <домен>_ГГГГММДД_landing, Search Volume",
+        "en": "Excel, CSV or semicolon CSV from Position Tracking: Keyword, positions by date in columns like <domain>_YYYYMMDD with the address in <domain>_YYYYMMDD_landing, Search Volume"
+      },
+      "source": "https://www.semrush.com/kb/32-position-tracking",
+      "how": "search-snippet",
+      "seen": "knowledge-base snippets: Excel, CSV, CSV semicolon and Google Sheets exports. The column layout (<domain>_YYYYMMDD, _landing) is not on an opened vendor page",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "seranking",
+      "title": "SE Ranking",
+      "files": ["seranking", "se_ranking", "se-ranking", "se ranking"],
+      "signature": [],
+      "columns": {},
+      "confirmed": false,
+      "format": {
+        "ru": "CSV или XLS из Rank Tracker → Export (все поисковики или один); столбцы — по синонимам ключа, позиции, URL и частоты",
+        "en": "CSV or XLS from Rank Tracker → Export (all search engines or one); columns by the keyword, position, URL and volume aliases"
+      },
+      "source": "https://help.seranking.com/",
+      "how": "search-snippet",
+      "seen": "help-centre snippet: Export offers .XLS with or without ranking changes and .CSV, CSV recommended for a year or more. Column headers not listed",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "serpstat",
+      "title": "Serpstat Rank Tracker",
+      "files": ["serpstat"],
+      "signature": [],
+      "columns": {},
+      "confirmed": false,
+      "format": {
+        "ru": "CSV, XLS, XLSX из Rank Tracker; порядок столбцов как в интерфейсе; столбцы — по синонимам",
+        "en": "CSV, XLS, XLSX from Rank Tracker; columns in the interface order; read by the aliases"
+      },
+      "source": "https://serpstat.com/tutorial/rank-tracker",
+      "how": "search-snippet",
+      "seen": "tutorial and changelog snippets: export in csv, xls, xlsx and Google Sheets; exported columns follow the interface. Column headers not listed",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "sistrix",
+      "title": "SISTRIX",
+      "files": ["sistrix"],
+      "signature": [],
+      "columns": {},
+      "confirmed": false,
+      "format": {
+        "ru": "CSV в UTF-8 с точкой с запятой (так SISTRIX отдаёт любые выгрузки из интерфейса); столбцы — по синонимам",
+        "en": "UTF-8 CSV separated by semicolons (how SISTRIX exports any web-interface table); columns by the aliases"
+      },
+      "source": "https://www.sistrix.com/api/exports-and-credits",
+      "how": "search-snippet",
+      "seen": "help snippet: web-interface data exports as UTF-8 CSV with a semicolon delimiter, Excel and Google Sheets as alternatives. Rank-tracking column headers not listed",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "keys-so",
+      "title": "Keys.so",
+      "files": ["keys.so", "keyso", "keys_so"],
+      "signature": [],
+      "columns": {},
+      "confirmed": false,
+      "format": {
+        "ru": "CSV или XLSX с позициями сайта; столбцы — по синонимам «Запрос», «Позиция», «URL», «Частота»",
+        "en": "CSV or XLSX with the site's positions; columns by the aliases Query, Position, URL, Volume (Russian headers included)"
+      },
+      "source": "https://www.keys.so/",
+      "how": "search-snippet",
+      "seen": "no vendor page about the positions export was found; the vendor site was not reachable",
+      "date": "2026-12-05"
+    }
+  ]
+}

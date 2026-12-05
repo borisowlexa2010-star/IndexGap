@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401  — закрепляет русский язык вывода
 import nonetwork  # noqa: F401
+from helpers import needs_repo_files
 
 from indexgap import (aeo_facts, analytics, checks, cli, crawlers, entity, i18n, maps,
                       refdata, repair, report)
@@ -133,9 +134,16 @@ class TestReference(unittest.TestCase):
     def test_perf_import_only_where_columns_are_confirmed(self):
         for service in maps.services():
             perf = service["perf"]
-            if perf["import"]:
-                self.assertEqual(service["id"], "google-maps")
+            if perf["import"] and service["id"] == "google-maps":
                 self.assertTrue(any(s["verified"] for s in service["sources"]))
+            elif perf["import"]:
+                # 2.1: выгрузки кабинетов читаются по синонимам — и это записано в данных.
+                self.assertIs(perf["confirmed"], False, service["id"])
+                self.assertEqual(set(perf["aliases"]),
+                                 {"views", "directions", "calls", "website"}, service["id"])
+                self.assertTrue(perf["source"].startswith("https://"), service["id"])
+                self.assertRegex(perf["date"], r"^\d{4}-\d{2}-\d{2}$")
+                self.assertTrue(perf["pending"], service["id"])
             else:
                 self.assertTrue(perf["pending"], service["id"])
 
@@ -469,6 +477,7 @@ class TestRegistry(unittest.TestCase):
             self.assertIn(code, repair.SITE_LEVEL)
             self.assertIn(code, report.CODE_HELP)
 
+    @needs_repo_files("docs")
     def test_docs_pages_exist(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         for code in self.CODES:

@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT))
 
 import language  # noqa: F401,E402  — закрепляет русский язык вывода
 import nonetwork  # noqa: F401,E402  — запрещает тестам выход в сеть
+from helpers import needs_repo_files  # noqa: E402
 
 from indexgap import api, checks, cli, findings, keys, repair, report  # noqa: E402
 from indexgap import integrations as integ  # noqa: E402
@@ -148,10 +149,13 @@ class TestPackaging(unittest.TestCase):
         self.assertIn('"py.typed"', text)
         self.assertNotRegex(text, r'(?m)^packages = \[')
 
+    @needs_repo_files(".github/workflows/tests.yml")
     def test_ci_help_loop_covers_every_command(self):
         text = (ROOT / ".github" / "workflows" / "tests.yml").read_text(encoding="utf-8")
         self.assertIn("_subparsers_map", text)
         self.assertNotRegex(text, r"for cmd in init plan")
+
+    def test_the_parser_knows_its_commands(self):
         self.assertGreater(len(cli.build_parser()._subparsers_map), 20)
 
     def test_docs_do_not_count_commands_by_hand(self):

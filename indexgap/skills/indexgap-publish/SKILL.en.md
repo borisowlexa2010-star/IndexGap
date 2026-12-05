@@ -208,5 +208,8 @@ suggest one without a review of its code.
   `BING_WEBMASTER_API_KEY`), not an unofficial MCP; `bing-pages.csv` →
   `doctor --indexed bing=bing-pages.csv`.
 * **Rank tracker** (Topvisor, Semrush, SE Ranking, SISTRIX, Serpstat…) —
-  positions without impressions do not go into `ctr-gap`: it needs impressions
-  from Search Console or Ahrefs `gsc-*`.
+  positions without impressions do not go into the CTR curve: it needs
+  impressions from Search Console or Ahrefs `gsc-*`. Add the tracker export next
+  to them: `indexgap ctr-gap gsc.zip --positions topvisor.csv` — the gap by
+  position band, top-20 keywords without Search Console impressions and tracker
+  URLs missing from the build.

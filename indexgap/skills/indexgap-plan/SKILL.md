@@ -123,3 +123,10 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
   Explorer, Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so, Topvisor),
   выгрузи ключи в CSV с колонкой `keyword` и передай: `indexgap plan keys.csv
   --keyword keyword`. Позиции и оценки трафика `plan` не нужны.
+* Есть выгрузка трекера позиций (Topvisor, Semrush Position Tracking, Ahrefs Rank
+  Tracker, SE Ranking, Serpstat, SISTRIX, Keys.so) — передай её как есть:
+  `indexgap plan --positions topvisor.csv` (или вместе с датасетом). `plan`
+  покажет спрос по полосам позиций, ключи рядом с топом и без позиции и
+  предупредит, если под ключ плана уже ранжируется страница. Трекер узнаётся по
+  шапке; не узнан — метка `--positions semrush=файл.csv`. Формат сверен только у
+  Ahrefs: у остальных проверь в выводе, какие столбцы взяты.

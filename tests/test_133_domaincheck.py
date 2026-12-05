@@ -26,6 +26,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401  — закрепляет русский язык вывода и запрещает сеть
+from helpers import needs_repo_files
 from indexgap import checks, cli, domaincheck as D, i18n, repair, report
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -498,6 +499,7 @@ class TestRegistration(unittest.TestCase):
             self.assertIn(code, report.CODE_HELP)
             self.assertIn(code, repair.FIX)
 
+    @needs_repo_files("docs")
     def test_docs_pages(self):
         for code in CODES:
             self.assertTrue((ROOT / "docs" / "checks" / f"{code}.html").is_file(), code)

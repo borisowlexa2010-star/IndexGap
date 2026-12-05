@@ -2015,6 +2015,9 @@ CODE_WEIGHT = {
     "product-markup-missing": 11, "pagetype-missing": 12, "app-store-link-missing": 12,
     "localbusiness-missing": 13, "comparison-unnamed": 20, "pricing-opaque": 24,
     "app-banner-missing": 26, "discover-image-preview": 27,
+    # Разметка, которой требует сама страница (вакансия, видео, новости, магазин).
+    "job-markup-missing": 14, "news-sitemap": 16, "video-markup-missing": 22,
+    "merchant-policy-missing": 25,
 }
 
 # Вес кода, которого нет в `CODE_WEIGHT`: самый лёгкий. Раньше в одном месте

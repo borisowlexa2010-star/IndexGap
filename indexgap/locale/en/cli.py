@@ -380,8 +380,9 @@ MESSAGES = {
     "создать AGENTS.md для Codex, если его нет":
         "create AGENTS.md for Codex if it is missing",
     "создать файл ключа": "create the key file",
-    "сообщить об изменившихся страницах через IndexNow":
-        "tell IndexNow which pages changed",
+    "сообщить об изменившихся страницах через IndexNow; "
+    "то же, что indexnow push --source manifest":
+        "tell IndexNow which pages changed; same as indexnow push --source manifest",
     "тип контента: catalog, events, ugc, product":
         "content type: catalog, events, ugc, product",
     "тип контента: catalog, events, ugc, product. Меняет пороги и набор проверок — см. `indexgap profiles`":
@@ -732,4 +733,5 @@ MESSAGES = {
         "robots.txt on the site matches the build's robots.txt",
     '    … ещё {a0} — все в JSON':
         '    … {a0} more — all in the JSON',
+    "{a0}… и ещё {a1}": "{a0}… and {a1} more",
 }

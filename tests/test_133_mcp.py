@@ -9,6 +9,7 @@ Claude Desktop или Cursor, и разговаривает по stdio.
 отвечает ошибкой с объяснением и никуда не ходит.
 """
 
+import io
 import json
 import os
 import re
@@ -17,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
 from indexgap import cli, mcp_server
@@ -214,6 +216,60 @@ class TestStdioServer(unittest.TestCase):
         bad = self.s.request("tools/list", {"_meta": {
             "io.modelcontextprotocol/protocolVersion": "1999-01-01"}})
         self.assertEqual(bad["error"]["code"], -32022)
+
+
+class TestBroadRootWarning(unittest.TestCase):
+    """Сервер, запущенный из ~ или из `/` без INDEXGAP_MCP_ROOTS, предупреждает — в stderr."""
+
+    def warn(self, cwd, roots=None):
+        env = {k: v for k, v in os.environ.items() if k != mcp_server.ROOTS_ENV}
+        if roots is not None:
+            env[mcp_server.ROOTS_ENV] = roots
+        out = io.StringIO()
+        with mock.patch.dict(os.environ, env, clear=True), \
+                mock.patch.object(mcp_server, "_warned_broad_root", False), \
+                mock.patch.object(mcp_server.os, "getcwd", return_value=cwd):
+            first = mcp_server.warn_broad_root(out)
+            second = mcp_server.warn_broad_root(out)
+        return first, second, out.getvalue()
+
+    def test_home_directory_warns_once(self):
+        home = tempfile.mkdtemp(prefix="indexgap-home-")
+        self.addCleanup(shutil.rmtree, home, True)
+        with mock.patch.dict(os.environ, {"HOME": home, "USERPROFILE": home}):
+            first, second, text = self.warn(home)
+        self.assertEqual((first, second), (True, False))
+        self.assertEqual(text.count(mcp_server.ROOTS_ENV), 1)
+        self.assertIn(home, text)
+
+    def test_filesystem_root_warns(self):
+        root = os.path.abspath(os.sep)
+        first, _, text = self.warn(root)
+        self.assertTrue(first)
+        self.assertIn(mcp_server.ROOTS_ENV, text)
+
+    def test_project_folder_or_explicit_roots_stay_quiet(self):
+        self.assertEqual(self.warn(ROOT), (False, False, ""))
+        self.assertEqual(self.warn(os.path.abspath(os.sep), roots=ROOT), (False, False, ""))
+
+    def test_the_warning_never_reaches_the_protocol_stream(self):
+        """Конец к концу: сервер из корня файловой системы — stdout пуст, предупреждение в stderr."""
+        # Корень, а не домашний каталог: nonetwork в дочернем процессе подменяет
+        # HOME на временный, и «домом» оказался бы другой каталог.
+        env = {k: v for k, v in os.environ.items() if k != mcp_server.ROOTS_ENV}
+        env.update(INDEXGAP_LANG="en", PYTHONIOENCODING="utf-8",
+                   PYTHONPATH=ROOT + os.pathsep + os.environ.get("PYTHONPATH", ""))
+        code = ("import sys; sys.path.insert(0, %r); import nonetwork; "
+                "from indexgap.cli import main; sys.exit(main(['mcp']))"
+                % os.path.join(ROOT, "tests"))
+        done = subprocess.run([sys.executable, "-c", code], input=b"",
+                              cwd=os.path.abspath(os.sep), env=env,
+                              capture_output=True, timeout=60)
+        self.assertEqual(done.returncode, 0, done.stderr)
+        self.assertEqual(done.stdout, b"")
+        errors = done.stderr.decode("utf-8", "replace")
+        self.assertEqual(errors.count(mcp_server.ROOTS_ENV), 1, errors)
+        self.assertIn("filesystem root", errors)
 
 
 class TestRegistry(unittest.TestCase):

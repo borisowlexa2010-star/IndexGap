@@ -29,7 +29,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401  — закрепляет русский язык вывода
-from helpers import run
+from helpers import needs_repo_files, run
 from indexgap import checks, ctr_gap, gsc, i18n, repair, report
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -297,6 +297,7 @@ class TestRegistered(unittest.TestCase):
             self.assertIn(code, report.CODE_HELP)
             self.assertIn(code, repair.FIX)
 
+    @needs_repo_files("docs")
     def test_docs_exist(self):
         for rel in ("docs/checks/ctr-below-curve.html", "docs/checks/aio-present.html",
                     "docs/commands/ctr-gap.html"):

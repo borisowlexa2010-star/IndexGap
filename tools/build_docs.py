@@ -656,11 +656,12 @@ WHY = {
    "the site's page languages (the declared lang, or the text when lang is missing) and "
    "prints, for each, the month AI Overviews and AI Mode were confirmed for it in "
    "indexgap/data/google_ai.json."
-   " The lists in that file are incomplete, and the file says so: Google speaks of just "
-   "under 100 languages for AI Mode and more than 40 for AI Overviews, while the file holds "
-   "only the languages Google named in its announcements. So the finding is info and only "
-   "says the package cannot confirm the language; check the help page before acting on "
-   "it. It promises nothing about citations or rankings.",
+   " Since 2.1 the lists in that file are copied in full from the availability sections of "
+   "both help pages (98 language names, 248 countries and territories), with the date they "
+   "were read. Google changes those lists without announcements, so the finding is info and "
+   "only says the language was not on the help page on that date; check the help page before "
+   "acting on it. With \"markets\" in indexgap.json, doctor also names the project's "
+   "markets where neither feature is listed. It promises nothing about citations or rankings.",
  "market-engine-missing":
    "indexgap.json names the project's markets (\"markets\": [\"RU\", \"KZ\"]), and in one "
    "of them an index serves 10% of searches or more, yet the doctor run has no export from "
@@ -876,6 +877,50 @@ WHY = {
    "Product markup, gets a warning without any Product markup (JSON-LD or microdata) and an "
    "info that lists the missing offer fields otherwise. A Merchant Center feed covers the "
    "Shopping surfaces, not the snippet of the page itself.",
+ "job-markup-missing":
+   "Google's job search experience reads JobPosting markup, and Google lists title, "
+   "description, datePosted, hiringOrganization and jobLocation as required; a fully remote "
+   "job replaces jobLocation with applicantLocationRequirements and jobLocationType "
+   "TELECOMMUTE (developers.google.com/search/docs/appearance/structured-data/job-posting). "
+   "The markup belongs only on the page of a single job, and an expired posting must carry a "
+   "past validThrough, lose its markup or answer 404/410. A warning names missing required "
+   "properties, several JobPosting objects on one page, or a page whose text says the job is "
+   "filled while validThrough is absent or in the future. A page without any markup gets an "
+   "info only when it looks like one job and nothing else: its address sits below a careers "
+   "or jobs section, it has an apply button or a link to an applicant tracking system, and it "
+   "does not link to two or more pages below its own address. It runs for every business "
+   "profile.",
+ "video-markup-missing":
+   "Google's video results read VideoObject markup with the required name, thumbnailUrl "
+   "and uploadDate, and recommend contentUrl (the video file) or embedUrl (the player) "
+   "(developers.google.com/search/docs/appearance/structured-data/video). The check only "
+   "runs on a page with a player: a <video> element with controls, or an <iframe> from a "
+   "known video host listed in indexgap/data/structured_data.json. A muted background video "
+   "without controls, or the word \"video\" in the text, does not count. A missing "
+   "required property is a warning; a player without markup, or markup with neither "
+   "contentUrl nor embedUrl, is info. Microdata VideoObject counts as markup and is not "
+   "checked property by property.",
+ "news-sitemap":
+   "Google's news sitemap needs one <news:news> per <url> with <news:publication> "
+   "(<news:name>, <news:language> as a two- or three-letter ISO 639 code, or zh-cn/zh-tw), "
+   "<news:publication_date> in W3C format and <news:title>; at most 1,000 <news:news> per "
+   "file, and only articles created in the last two days "
+   "(developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap). With a "
+   "business profile, check reads the sitemaps of --sitemap (or sitemap.xml of the build "
+   "and any *news*.xml next to it) and reports broken rules as a warning per file and "
+   "articles older than two days as info. A missing news sitemap is info, and only for the "
+   "media profile when the site has NewsArticle markup or pages below /news/: a blog does "
+   "not need one.",
+ "merchant-policy-missing":
+   "Google recommends return and shipping details for merchant listings, either in each "
+   "Offer (hasMerchantReturnPolicy, shippingDetails) or, preferably, once for the business "
+   "under Organization (hasMerchantReturnPolicy, hasShippingService) "
+   "(developers.google.com/search/docs/appearance/structured-data/merchant-listing, "
+   "return-policy and shipping-policy). Merchant Center settings take precedence over both. "
+   "For the ecommerce and marketplace profiles, the check counts product pages whose "
+   "Product and Offer markup has neither, when no page carries an organization-level "
+   "policy, and reports it once for the site as info. Product pages without priced offers "
+   "are left to product-markup-missing.",
  "discover-image-preview":
    "Google Discover shows large images when they are enabled by the max-image-preview:large "
    "setting or by AMP, and recommends images at least 1200 px wide "
@@ -1031,8 +1076,8 @@ COMMANDS = [
   "...) it adds a non-Google layer: which consoles those markets need and whether the run "
   "has their exports, with market-engine-missing for each missing one. It also lists the "
   "site's page languages and, for each, whether Google's AI Overviews and AI Mode are "
-  "confirmed in that language (indexgap/data/google_ai.json, dated; the lists there are "
-  "partial), with google-ai-language-unconfirmed as info where neither is. Logs recognise "
+  "confirmed in that language (indexgap/data/google_ai.json, copied from Google's help "
+  "pages with a date), with google-ai-language-unconfirmed as info where neither is. Logs recognise "
   "Baiduspider (verified by reverse DNS, *.baidu.com or *.baidu.jp) next to Googlebot, "
   "bingbot and YandexBot. On Vercel, a firewall rule for AI bots belongs in log mode, not "
   "deny: deny also turns away OAI-SearchBot, ChatGPT-User and Claude-SearchBot, which fetch "
@@ -1579,7 +1624,9 @@ Pass absolute paths in tool arguments: the server resolves relative ones against
 directory the client starts it in. The server reads and writes only inside that directory;
 list other folders (Search Console exports in Downloads, a report folder) in
 <code>INDEXGAP_MCP_ROOTS</code>, separated like <code>PATH</code>, in the server's
-<code>env</code>. The key store and <code>.env</code> files are never read through the
+<code>env</code>. A server started from the home directory or the filesystem root without
+<code>INDEXGAP_MCP_ROOTS</code> warns about it once on stderr. The key store and
+<code>.env</code> files are never read through the
 server, and key values in results show as <code>***</code>. Keys for integrations and cite
 come from the server's environment, as on the command line.</p>
 <h2>A call</h2>

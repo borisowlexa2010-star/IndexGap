@@ -396,10 +396,60 @@ class TestGoogleAI(unittest.TestCase):
         self.assertIn("не может подтвердить", text)
         self.assertNotRegex(text.lower(), r"гарант|позици[яи] вырас|трафик вырас")
 
-    def test_data_says_it_is_partial(self):
+    def test_data_is_the_official_list(self):
+        """2.1: списки переписаны со справки Google целиком, с адресом и датой чтения."""
         data = refdata.load("google_ai.json")
-        self.assertEqual(data["verified"], "partial")
-        self.assertIn("почти 100", data["note"]["ru"] + data["features"]["ai_mode"]["claimed"]["ru"])
+        self.assertEqual(data["verified"], "official-list")
+        self.assertIn("support.google.com/websearch/answer/14901683", data["source"])
+        self.assertIn("support.google.com/websearch/answer/16011537", data["source"])
+        self.assertRegex(data["date"], r"^\d{4}-\d{2}-\d{2}$")
+        for feature in ai_languages.FEATURES:
+            entry = data["features"][feature]
+            self.assertTrue(entry["help"].startswith("https://support.google.com/"), feature)
+            # 98 названий в справке: китайский и сербский — по два письма на код.
+            self.assertEqual(entry["listed"]["languages"], 98, feature)
+            self.assertEqual(len(entry["languages"]), 96, feature)
+            self.assertGreaterEqual(len(entry["countries"]), 240, feature)
+
+    def test_codes_are_well_formed(self):
+        data = refdata.load("google_ai.json")
+        for feature in ai_languages.FEATURES:
+            entry = data["features"][feature]
+            for code, when in entry["languages"].items():
+                self.assertRegex(code, r"^[a-z]{2,3}$", (feature, code))
+                # Код — тот, которым язык зовёт сам пакет (no → nb — синоним).
+                self.assertIn(langid.canonical(code), langid.KNOWN | {"rm"}, (feature, code))
+                self.assertRegex(str(when), r"^(?:\d{4}-\d{2}|help)$", (feature, code))
+            countries = entry["countries"]
+            self.assertEqual(countries, sorted(set(countries)), feature)
+            for code in countries:
+                self.assertRegex(code, r"^[A-Z]{2}$", (feature, code))
+            self.assertLessEqual(len(countries), entry["listed"]["countries"], feature)
+
+    def test_languages_and_countries_from_the_help_pages(self):
+        for code in ("ru", "uk", "kk", "de", "fr", "it", "pl", "he", "fa", "fi", "nl", "ko"):
+            self.assertTrue(ai_languages.since("ai_overviews", code), code)
+            self.assertTrue(ai_languages.since("ai_mode", code), code)
+        self.assertEqual(ai_languages.since("ai_overviews", "nb-NO"), "help")
+        self.assertEqual(ai_languages.since("ai_mode", "zh-Hant"), "2025-10")
+        for country in ("US", "gb", "DE", "RU", "KZ", "JP", "BR", "IN", "XK"):
+            self.assertTrue(ai_languages.available_in("ai_overviews", country), country)
+            self.assertTrue(ai_languages.available_in("ai_mode", country), country)
+        # Материковый Китай и Иран в справке не названы.
+        for country in ("CN", "IR", "", "WW"):
+            self.assertFalse(ai_languages.available_in("ai_overviews", country), country)
+
+    def test_markets_in_the_block(self):
+        result = ai_languages.coverage([Page("en")], ["US", "CN"])
+        rows = {r["market"]: r for r in result["markets"]}
+        self.assertTrue(rows["US"]["ai_overviews"] and rows["US"]["ai_mode"])
+        self.assertFalse(rows["CN"]["ai_overviews"] or rows["CN"]["ai_mode"])
+        # Рынок без ИИ-ответов — факт о рынке, не находка о сайте.
+        self.assertEqual(result["issues"], [])
+        with mock.patch.object(sys, "stdout", io.StringIO()) as printed:
+            ai_languages.print_block(result)
+        self.assertIn("ни AI Overviews, ни AI Mode по справке Google: CN", printed.getvalue())
+        self.assertEqual(ai_languages.coverage([Page("en")])["markets"], [])
 
     def test_finding_is_registered(self):
         code = "google-ai-language-unconfirmed"

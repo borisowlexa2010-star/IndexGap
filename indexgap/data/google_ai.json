@@ -1,50 +1,90 @@
 {
- "source": "Google Search Help: 'AI Overviews in Google Search' (support.google.com/websearch/answer/14901683) and 'AI Mode in Google Search' (support.google.com/websearch/answer/16011537); Google blog posts on AI Overviews (2024-10, 2025-05-20) and AI Mode (2025-09, 2025-10-07); Nick Fox's post of 2026-02-18 on 53 new AI Mode languages; Google's 2026-03 announcement of 13 African languages for AI Overviews and AI Mode.",
- "date": "2026-12-04",
- "verified": "partial",
- "values": "Month a language was announced (YYYY-MM), or 'help' when it was seen on the help page without a launch month.",
+ "source": "Google Search Help, section 'AI Overviews availability' of 'AI Overviews in Google Search' (https://support.google.com/websearch/answer/14901683) and section 'AI Mode availability' of 'Get AI-powered responses with AI Mode in Google Search' (https://support.google.com/websearch/answer/16011537), both read in full (hl=en) on 2026-12-05. Launch months: Google blog posts on AI Overviews (2024-05, 2024-08, 2024-10, 2025-05-20) and AI Mode (2025-03, 2025-09, 2025-10-07, 2026-02-18) and the 2026-03 announcement of 13 African languages.",
+ "date": "2026-12-05",
+ "verified": "official-list",
+ "values": "Month a language was announced (YYYY-MM), or 'help' when it is on the help page without a known launch month.",
+ "codes": "Languages: the package's language codes (langid.canonical); Chinese (Simplified) and (Traditional) are zh, Serbian and Serbian (Latin) are sr, Norwegian is no, Filipino is tl. Countries: ISO 3166-1 alpha-2, plus XK (Kosovo), IC (Canary Islands) and EA (Ceuta & Melilla) as Google and CLDR use them; the AI Overviews entry 'Eurozone' is not a country and is left out.",
  "note": {
-  "ru": "Полные списки языков на страницах справки Google в этот выпуск прочитать не удалось: здесь только языки, которые Google назвал в объявлениях (сверено по пересказам в прессе и выдержкам из справки). AI Mode, по словам Google, работает почти на 100 языках, AI Overviews — больше чем на 40; языка нет в списке — значит, пакет не может подтвердить его, а не что Google его не обслуживает. Проверь по справке.",
-  "en": "The full language lists on Google's help pages could not be read for this release: these are only the languages Google named in its announcements (checked against press coverage and excerpts of the help pages). Google says AI Mode works in just under 100 languages and AI Overviews in more than 40; a language missing here is one the package cannot confirm, not one Google is known not to serve. Check the help pages."
+  "ru": "Списки языков и стран переписаны со страниц справки Google целиком (98 названий языков, 248 стран и территорий у обеих функций). Google меняет их без объявлений: языка или страны нет в списке — значит, их не было в справке на дату данных, а не что ИИ-ответов там не будет завтра. Проверь справку.",
+  "en": "The language and country lists are copied in full from Google's help pages (98 language names and 248 countries and territories for both features). Google changes them without announcements: a language or country missing here was not on the help page on the data date, which says nothing about tomorrow. Check the help pages."
  },
  "features": {
   "ai_overviews": {
    "title": {"ru": "AI Overviews", "en": "AI Overviews"},
-   "claimed": {"ru": "больше 40 языков (май 2025)", "en": "more than 40 languages (May 2025)"},
-   "help": "https://support.google.com/websearch/answer/14901683",
+   "claimed": {"ru": "98 языков и 249 стран и территорий в справке (декабрь 2026)", "en": "98 languages and 249 countries and territories on the help page (December 2026)"},
+   "help": "https://support.google.com/websearch/answer/14901683?hl=en",
+   "listed": {"languages": 98, "countries": 249},
    "languages": {
-    "en": "2024-05", "hi": "2024-08", "id": "2024-08", "ja": "2024-08", "pt": "2024-08",
-    "es": "2024-08",
-    "ar": "2025-05", "zh": "2025-05", "ms": "2025-05", "ur": "2025-05",
-    "sq": "help",
-    "af": "2026-03", "ak": "2026-03", "am": "2026-03", "ha": "2026-03", "rw": "2026-03",
-    "om": "2026-03", "so": "2026-03", "st": "2026-03", "sw": "2026-03", "tn": "2026-03",
-    "wo": "2026-03", "yo": "2026-03", "zu": "2026-03"
-   }
+    "af": "2026-03", "ak": "2026-03", "am": "2026-03", "ar": "2025-05", "az": "help", "be": "help", "bg": "help", "bn": "help",
+    "bs": "help", "ca": "help", "ceb": "help", "cs": "help", "cy": "help", "da": "help", "de": "help", "el": "help",
+    "en": "2024-05", "es": "2024-08", "et": "help", "eu": "help", "fa": "help", "fi": "help", "fo": "help", "fr": "help",
+    "fy": "help", "ga": "help", "gl": "help", "gu": "help", "ha": "2026-03", "he": "help", "hi": "2024-08", "hr": "help",
+    "hu": "help", "hy": "help", "id": "2024-08", "is": "help", "it": "help", "ja": "2024-08", "ka": "help", "kk": "help",
+    "km": "help", "kn": "help", "ko": "help", "ku": "help", "ky": "help", "lo": "help", "lt": "help", "lv": "help",
+    "mi": "help", "mk": "help", "ml": "help", "mn": "help", "mr": "help", "ms": "2025-05", "mt": "help", "my": "help",
+    "ne": "help", "nl": "help", "no": "help", "om": "2026-03", "or": "help", "pa": "help", "pl": "help", "ps": "help",
+    "pt": "2024-08", "qu": "help", "rm": "help", "ro": "help", "ru": "help", "rw": "2026-03", "sd": "help", "si": "help",
+    "sk": "help", "sl": "help", "so": "2026-03", "sq": "help", "sr": "help", "st": "2026-03", "sv": "help", "sw": "2026-03",
+    "ta": "help", "te": "help", "tg": "help", "th": "help", "tk": "help", "tl": "help", "tn": "2026-03", "tr": "help",
+    "uk": "help", "ur": "2025-05", "uz": "help", "vi": "help", "wo": "2026-03", "yo": "2026-03", "zh": "2025-05", "zu": "2026-03"
+   },
+   "countries": [
+    "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ",
+    "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS",
+    "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CO",
+    "CR", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EA", "EC", "EE", "EG",
+    "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG",
+    "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN",
+    "HR", "HT", "HU", "IC", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IS", "IT", "JE", "JM", "JO",
+    "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK",
+    "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM",
+    "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE",
+    "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK",
+    "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB",
+    "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV",
+    "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT",
+    "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU",
+    "WF", "WS", "XK", "YE", "YT", "ZA", "ZM", "ZW"
+   ]
   },
   "ai_mode": {
    "title": {"ru": "AI Mode", "en": "AI Mode"},
-   "claimed": {"ru": "почти 100 языков (февраль 2026)", "en": "just under 100 languages (February 2026)"},
-   "help": "https://support.google.com/websearch/answer/16011537",
+   "claimed": {"ru": "98 языков и 248 стран и территорий в справке (декабрь 2026)", "en": "98 languages and 248 countries and territories on the help page (December 2026)"},
+   "help": "https://support.google.com/websearch/answer/16011537?hl=en",
+   "listed": {"languages": 98, "countries": 248},
    "languages": {
-    "en": "2025-03",
-    "hi": "2025-09", "id": "2025-09", "ja": "2025-09", "ko": "2025-09", "pt": "2025-09",
-    "ar": "2025-10", "bn": "2025-10", "bg": "2025-10", "zh": "2025-10", "hr": "2025-10",
-    "cs": "2025-10", "da": "2025-10", "nl": "2025-10", "fr": "2025-10", "de": "2025-10",
-    "el": "2025-10", "ms": "2025-10", "ru": "2025-10", "sr": "2025-10", "sk": "2025-10",
-    "sv": "2025-10", "ta": "2025-10", "te": "2025-10", "th": "2025-10", "tr": "2025-10",
-    "uk": "2025-10", "ur": "2025-10", "vi": "2025-10",
-    "am": "2026-02", "my": "2026-02", "km": "2026-02", "lo": "help", "sw": "2026-02",
-    "zu": "2026-02", "rw": "help", "ku": "help",
-    "ky": "help", "lv": "help",
-    "af": "2026-03", "ak": "2026-03", "ha": "2026-03", "om": "2026-03", "so": "2026-03",
-    "st": "2026-03", "tn": "2026-03", "wo": "2026-03", "yo": "2026-03",
-    "sq": "help"
-   }
+    "af": "2026-03", "ak": "2026-03", "am": "2026-02", "ar": "2025-10", "az": "help", "be": "help", "bg": "2025-10", "bn": "2025-10",
+    "bs": "help", "ca": "help", "ceb": "help", "cs": "2025-10", "cy": "help", "da": "2025-10", "de": "2025-10", "el": "2025-10",
+    "en": "2025-03", "es": "help", "et": "help", "eu": "help", "fa": "help", "fi": "help", "fo": "help", "fr": "2025-10",
+    "fy": "help", "ga": "help", "gl": "help", "gu": "help", "ha": "2026-03", "he": "help", "hi": "2025-09", "hr": "2025-10",
+    "hu": "help", "hy": "help", "id": "2025-09", "is": "help", "it": "help", "ja": "2025-09", "ka": "help", "kk": "help",
+    "km": "2026-02", "kn": "help", "ko": "2025-09", "ku": "help", "ky": "help", "lo": "help", "lt": "help", "lv": "help",
+    "mi": "help", "mk": "help", "ml": "help", "mn": "help", "mr": "help", "ms": "2025-10", "mt": "help", "my": "2026-02",
+    "ne": "help", "nl": "2025-10", "no": "help", "om": "2026-03", "or": "help", "pa": "help", "pl": "help", "ps": "help",
+    "pt": "2025-09", "qu": "help", "rm": "help", "ro": "help", "ru": "2025-10", "rw": "help", "sd": "help", "si": "help",
+    "sk": "2025-10", "sl": "help", "so": "2026-03", "sq": "help", "sr": "2025-10", "st": "2026-03", "sv": "2025-10", "sw": "2026-02",
+    "ta": "2025-10", "te": "2025-10", "tg": "help", "th": "2025-10", "tk": "help", "tl": "help", "tn": "2026-03", "tr": "2025-10",
+    "uk": "2025-10", "ur": "2025-10", "uz": "help", "vi": "2025-10", "wo": "2026-03", "yo": "2026-03", "zh": "2025-10", "zu": "2026-02"
+   },
+   "countries": [
+    "AD", "AE", "AF", "AG", "AI", "AL", "AM", "AO", "AQ", "AR", "AS", "AT", "AU", "AW", "AX", "AZ",
+    "BA", "BB", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BL", "BM", "BN", "BO", "BQ", "BR", "BS",
+    "BT", "BV", "BW", "BY", "BZ", "CA", "CC", "CD", "CF", "CG", "CH", "CI", "CK", "CL", "CM", "CO",
+    "CR", "CV", "CW", "CX", "CY", "CZ", "DE", "DJ", "DK", "DM", "DO", "DZ", "EA", "EC", "EE", "EG",
+    "EH", "ER", "ES", "ET", "FI", "FJ", "FK", "FM", "FO", "FR", "GA", "GB", "GD", "GE", "GF", "GG",
+    "GH", "GI", "GL", "GM", "GN", "GP", "GQ", "GR", "GS", "GT", "GU", "GW", "GY", "HK", "HM", "HN",
+    "HR", "HT", "HU", "IC", "ID", "IE", "IL", "IM", "IN", "IO", "IQ", "IS", "IT", "JE", "JM", "JO",
+    "JP", "KE", "KG", "KH", "KI", "KM", "KN", "KR", "KW", "KY", "KZ", "LA", "LB", "LC", "LI", "LK",
+    "LR", "LS", "LT", "LU", "LV", "LY", "MA", "MC", "MD", "ME", "MF", "MG", "MH", "MK", "ML", "MM",
+    "MN", "MO", "MP", "MQ", "MR", "MS", "MT", "MU", "MV", "MW", "MX", "MY", "MZ", "NA", "NC", "NE",
+    "NF", "NG", "NI", "NL", "NO", "NP", "NR", "NU", "NZ", "OM", "PA", "PE", "PF", "PG", "PH", "PK",
+    "PL", "PM", "PN", "PR", "PS", "PT", "PW", "PY", "QA", "RE", "RO", "RS", "RU", "RW", "SA", "SB",
+    "SC", "SD", "SE", "SG", "SH", "SI", "SJ", "SK", "SL", "SM", "SN", "SO", "SR", "SS", "ST", "SV",
+    "SX", "SY", "SZ", "TC", "TD", "TF", "TG", "TH", "TJ", "TK", "TL", "TM", "TN", "TO", "TR", "TT",
+    "TV", "TW", "TZ", "UA", "UG", "UM", "US", "UY", "UZ", "VA", "VC", "VE", "VG", "VI", "VN", "VU",
+    "WF", "WS", "XK", "YE", "YT", "ZA", "ZM", "ZW"
+   ]
   }
  },
- "gemini": {
-  "ru": "Языки Gemini в этот файл не внесены: официальный список пакет не проверил.",
-  "en": "Gemini's languages are not in this file: the package has not checked the official list."
- }
+ "gemini": {"ru": "Языки Gemini в этот файл не внесены: официальный список пакет не проверил.", "en": "Gemini's languages are not in this file: the package has not checked the official list."}
 }

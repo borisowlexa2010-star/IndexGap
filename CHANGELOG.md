@@ -1,5 +1,135 @@
 # Changelog
 
+## 2.1.0 — 2026-12-05
+
+Map and rank-tracker imports, new structured-data checks (jobs, video, news sitemap,
+returns and shipping), the full Google AI Overviews and AI Mode language and country
+lists, and less duplicated code inside: one log reader, one table reader, `notify`
+folded into `indexnow push`, a faster start. Commands and output stay the same.
+
+### Added
+
+* **`maps --stats`: Yandex Business, Apple Business Connect and 2GIS exports.** The
+  statistics export of each console (Yandex Business: a chart's Excel download; Apple
+  Business Connect: the Insights CSV; 2GIS: the personal-cabinet statistics) is read
+  next to the Google Business Profile `--perf` response and printed in one table per
+  map: views on Maps, calls, directions, website clicks, period. None of the three
+  vendors documents the file's columns, so the metrics are found by RU/EN aliases
+  (metrics in columns or in rows; a "Total"/"Итого" row is not counted twice); the
+  aliases, the vendor page and the date of the check are in `perf` of each map in
+  `indexgap/data/maps.json` with `"confirmed": false`, and the output says so. The map
+  is recognised by words in the file or its name; a label (`yandex=`, `apple=`,
+  `2gis=`) wins. `maps --json`/`--out` carry the rows under `stats`.
+* **`plan --positions` and `ctr-gap --positions`: rank-tracker exports.** Position,
+  ranking URL and volume from Topvisor, Semrush Position Tracking, Ahrefs Rank Tracker,
+  SE Ranking, Serpstat, SISTRIX or Keys.so become a gap view: keywords and volume per
+  position band (1–3, 4–10, 11–20, 21–100, not ranking), keywords close to the top and
+  demand without a position. `plan` can take the tracker export instead of a dataset
+  and warns when a page already ranks in the top 20 for a planned keyword; `ctr-gap`
+  adds tracker URLs missing from the build and top-20 keywords without Search Console
+  impressions. Tracker rows never enter the CTR curve. The tracker is recognised by its
+  header or file name, a label (`--positions semrush=file.csv`) wins, and an
+  unrecognised file is a clear error listing the known labels. Positions by date in
+  columns (Topvisor, Semrush `_YYYYMMDD` / `_landing`) are reduced to the latest date.
+  New reference file `indexgap/data/trackers.json`: only the Ahrefs Rank Tracker format
+  (API v3 `rank-tracker/overview`) is confirmed; the others are read by aliases and
+  marked unconfirmed, with the page and date used. `integrations --connectors` lists the
+  new `plan --positions` feed for these trackers.
+* **Structured data a page type calls for** (`check --profile …`, family *Business types*).
+  Rules and the Google Search Central pages they come from are in the new
+  `indexgap/data/structured_data.json`, with the date they were read.
+  * `job-markup-missing`: a JobPosting without a required property (title, description,
+    datePosted, hiringOrganization, jobLocation — or applicantLocationRequirements with
+    jobLocationType TELECOMMUTE for a remote job), several JobPosting objects on one page,
+    or a job the page text calls filled whose validThrough is absent or in the future
+    (warnings); a single-job page below a careers or jobs section with an apply button or an
+    applicant-tracking link and no markup (info). Runs for every business profile.
+  * `video-markup-missing`: a page with a real player (`<video controls>` or an `<iframe>` of
+    a known video host) and no VideoObject (info), VideoObject without name, thumbnailUrl or
+    uploadDate (warning), or with neither contentUrl nor embedUrl (info). The word "video",
+    a link to YouTube or a muted background video does not count.
+  * `news-sitemap`: a news sitemap that breaks Google's rules — missing
+    `<news:name>`/`<news:language>`/`<news:publication_date>`/`<news:title>`, a language
+    that is not ISO 639 (zh-cn and zh-tw allowed), a non-W3C date, more than one
+    `<news:news>` per `<url>` or more than 1,000 per file (warning); articles older than two
+    days (info); no news sitemap at all for the media profile when the site has NewsArticle
+    markup or a news section (info). `check` reads `--sitemap`, or the build's sitemap.xml
+    and any `*news*.xml` next to it; `doctor.read_sitemaps` now returns the `<news:news>`
+    entries per file under `news`.
+  * `merchant-policy-missing`: for the ecommerce and marketplace profiles, product pages
+    whose Offer has neither hasMerchantReturnPolicy nor shippingDetails while no page carries
+    an organization-level policy (Organization.hasMerchantReturnPolicy,
+    hasShippingService); one site-level info finding, acceptable through ignore when the
+    policies live in Merchant Center.
+* **Google AI features by country.** `indexgap/data/google_ai.json` lists the countries and
+  territories of AI Overviews and AI Mode; `ai_languages.available_in(feature, country)`
+  answers for one ISO 3166-1 code, and the doctor block names the project's `"markets"`
+  where neither feature is listed (no finding: it is a fact about the market).
+
+### Changed
+
+* **`notify` is now `indexnow push --source manifest`.** Both run one implementation;
+  `indexgap notify` stays as an alias with the same flags, output and exit codes, so
+  existing scripts keep working. `indexnow push` gained `--source manifest` and the
+  manifest flags (`root`, `--manifest`, `--key-location`, `--out-dir`, `--write-key`,
+  `--offline`, `--yandex-recrawl`).
+* **One access-log reader.** Opening, decompressing and parsing server logs (combined
+  nginx/Apache and JSON lines) moved to the new `indexgap.accesslog` module; `doctor
+  --logs`, `crawlers`, `engines map` and `crawlers --import` all go through it.
+  `crawlers.parse_line` and `crawlers.log_time` still work.
+* **`build_parser` is split** into one builder per command group (setup, build,
+  submit, visibility, indexing). Flags, help text and command order are unchanged.
+* **One table reader.** Encoding, BOM and delimiter detection for CSV exports moved to
+  the new `indexgap.tabular` module, used by datasets, index exports (including tables
+  inside a Search Console ZIP), `prompts.csv`, link exports for `domain-check` and the
+  common CSV of `crawlers --import raw`. Bytes are decoded by the same rules as pages
+  (`core.decode_bytes`, split out of `core.read_text`).
+* **Faster start.** The large regular expressions in `indexgap.content` and `indexgap.aeo`
+  (numbers in every script, currencies, dates, units) are compiled on first use instead
+  of at import, through a small cached helper (`indexgap.lazyre`). Importing
+  `indexgap.content` takes about 40 ms instead of about 78 ms; commands that never read
+  numbers off a page no longer pay for them. Matching is unchanged.
+* **The English dictionary loads on demand.** `indexgap.locale.en` is imported at the
+  first string actually printed in English, not when the language is chosen. Russian
+  output never loads it.
+* **AI Overviews and AI Mode languages are the full official lists.** `google_ai.json` now
+  copies the availability sections of Google's help pages (answer 14901683 for AI
+  Overviews, 16011537 for AI Mode) read on 2026-12-05: 98 language names (96 codes) for
+  each feature, up from 24 languages for AI Overviews and 49 for AI Mode taken from
+  announcements, and 248 countries and territories for each. `verified` is
+  `official-list` instead of `partial`; launch months from Google's announcements are kept,
+  other languages are marked `help`. The text of `google-ai-language-unconfirmed` now says
+  the language was not on the help pages on the data date.
+
+### Fixed
+
+* **Access logs with a BOM:** the first JSON line was dropped, and in a combined log the
+  BOM stuck to the first client address, in `doctor --logs`, `crawlers` and `engines map`
+  (only `crawlers --import` stripped it).
+* **Gzip-compressed logs without the `.gz` extension** (`access.log.1` from some
+  rotations) are recognised by their first bytes instead of being read as garbage.
+* **A truncated `.gz` export in `crawlers --import`** gave a traceback; it now gives the
+  same "damaged or truncated" message as `doctor --logs`.
+* **`crawlers --import raw` rejected its own common CSV** (`date,bot,url,status`) when
+  Excel saved it with `;` or as UTF-16 ("Unicode text"); both are read now, as are
+  UTF-16 access logs with a BOM.
+* **A UTF-16 table inside a ZIP export** (Search Console export re-saved by Excel) was
+  decoded as cp1251 with a garbled header row in `doctor --indexed` and the Search
+  Console reader; zip members now go through the same decoder as files, which also
+  tells cp1252 from cp1251 instead of always guessing cp1251.
+* **`prompts.csv` and `domain-check` link exports** picked the delimiter by counting it
+  in the header only and did not know `|`; they now detect it like datasets and index
+  exports do.
+* **Tests run from the unpacked sdist.** The tests that read repository-only files
+  (`action.yml`, `docs/`, `.github/workflows/`) are skipped with a reason when run from
+  the source archive, instead of failing. In a git checkout they still run, and a missing
+  page still fails. Registry assertions that sat in the same tests as a docs check were
+  split out, so they keep running from the sdist too.
+* **`indexgap mcp` warns when started from the home directory or the filesystem root**
+  without `INDEXGAP_MCP_ROOTS`: then every file under that folder is "inside the
+  project". The warning is printed once, to stderr; stdout stays the JSON-RPC channel.
+
+
 ## 2.0.0 — 2026-12-04
 
 2.0 is the first release that treats IndexGap as a full library rather than a set of

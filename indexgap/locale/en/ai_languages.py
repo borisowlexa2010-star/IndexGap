@@ -10,8 +10,10 @@ MESSAGES = {
     "{a0}: есть в справке": "{a0}: on the help page",
     "{a0}: не подтверждено": "{a0}: not confirmed",
     "{a0}: с {a1}": "{a0}: since {a1}",
-    "страниц на «{a0}»: {a1}. Пакет не может подтвердить, что AI Overviews или AI Mode отвечают на этом языке (данные от {a2}, списки Google в них неполные) — проверь справку Google, прежде чем вкладываться в ИИ-ответы на нём":
-        "pages in “{a0}”: {a1}. The package cannot confirm that AI Overviews or AI Mode "
-        "answer in this language (data from {a2}; Google's lists in it are partial) — check "
-        "Google's help pages before investing in AI answers in it",
+    "страниц на «{a0}»: {a1}. Этого языка нет в списках AI Overviews и AI Mode в справке Google (данные от {a2}), и пакет не может подтвердить, что ИИ-ответы Google на нём есть — проверь справку, прежде чем вкладываться в ИИ-ответы на нём":
+        "pages in “{a0}”: {a1}. This language is not on the AI Overviews or AI Mode lists of "
+        "Google's help pages (data from {a2}), so the package cannot confirm that Google's AI "
+        "answers exist in it — check the help pages before investing in AI answers in it",
+    "  рынки проекта, где нет ни AI Overviews, ни AI Mode по справке Google: {a0}":
+        "  project markets with neither AI Overviews nor AI Mode on Google's help pages: {a0}",
 }

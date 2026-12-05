@@ -1,0 +1,39 @@
+{
+ "source": "Google Search Central structured data and sitemap documentation, read on 2026-12-05: job posting (https://developers.google.com/search/docs/appearance/structured-data/job-posting), video (https://developers.google.com/search/docs/appearance/structured-data/video), news sitemap (https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap), merchant listing (https://developers.google.com/search/docs/appearance/structured-data/merchant-listing), organization-level return policy (https://developers.google.com/search/docs/appearance/structured-data/return-policy) and shipping policy (https://developers.google.com/search/docs/appearance/structured-data/shipping-policy). Type and property names follow schema.org (https://schema.org/JobPosting, https://schema.org/VideoObject, https://schema.org/MerchantReturnPolicy, https://schema.org/OfferShippingDetails, https://schema.org/ShippingService); schema.org itself could not be opened from the release environment, so the names were taken as Google's pages spell them.",
+ "date": "2026-12-05",
+ "note": "required: properties Google lists as required; a page with the markup and without one of them is not eligible for the rich result. recommended: properties Google recommends; their absence is reported as info. Property names are lower-case, as the package compares them.",
+ "job_posting": {
+  "doc": "https://developers.google.com/search/docs/appearance/structured-data/job-posting",
+  "required": ["title", "description", "dateposted", "hiringorganization", "joblocation"],
+  "sections": ["vacancies", "vacancy", "openings", "open-positions", "open-roles", "jobs-board"],
+  "remote": {"location_type": "telecommute", "requires": ["applicantlocationrequirements", "joblocationtype"]},
+  "rules": {
+   "single": "The JobPosting markup must only be used on pages that contain a single job posting.",
+   "expired": "Expired postings aren't allowed. If you keep an expired posting, validThrough must be populated and set to a past date."
+  }
+ },
+ "video": {
+  "doc": "https://developers.google.com/search/docs/appearance/structured-data/video",
+  "required": ["name", "thumbnailurl", "uploaddate"],
+  "one_of": ["contenturl", "embedurl"],
+  "players": ["youtube.com/embed/", "youtube-nocookie.com/embed/", "player.vimeo.com/video/",
+              "fast.wistia.net/embed/", "fast.wistia.com/embed/", "dailymotion.com/embed/",
+              "geo.dailymotion.com/player", "loom.com/embed/", "rutube.ru/play/embed/",
+              "vk.com/video_ext.php", "vkvideo.ru/video_ext.php", "player.twitch.tv/",
+              "embed.ted.com/talks/", "players.brightcove.net/", "play.vidyard.com/"]
+ },
+ "news_sitemap": {
+  "doc": "https://developers.google.com/search/docs/crawling-indexing/sitemaps/news-sitemap",
+  "namespace": "http://www.google.com/schemas/sitemap-news/0.9",
+  "required": ["publication/name", "publication/language", "publication_date", "title"],
+  "max_per_file": 1000,
+  "max_age_days": 2,
+  "language_exceptions": ["zh-cn", "zh-tw"]
+ },
+ "merchant_policy": {
+  "doc": "https://developers.google.com/search/docs/appearance/structured-data/merchant-listing",
+  "offer": ["hasmerchantreturnpolicy", "shippingdetails"],
+  "organization": {"return": "hasmerchantreturnpolicy", "shipping": "hasshippingservice"},
+  "level": "recommended"
+ }
+}

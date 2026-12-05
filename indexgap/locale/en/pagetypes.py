@@ -240,4 +240,126 @@ MESSAGES = {
     "любом другом профиле.":
         "Dates and authors are checked by `no-date` and `no-author`; here their absence weighs "
         "more than in any other profile.",
+
+    # pagetypes: разметка, которой требует тип страницы (2.1)
+    "jobLocation (или applicantLocationRequirements и jobLocationType TELECOMMUTE для "
+    "удалённой работы)":
+        "jobLocation (or applicantLocationRequirements and jobLocationType TELECOMMUTE for "
+        "remote work)",
+    "условий возврата (hasMerchantReturnPolicy) — у {a0}":
+        "return conditions (hasMerchantReturnPolicy) on {a0}",
+    "условий доставки (shippingDetails) — у {a0}":
+        "shipping conditions (shippingDetails) on {a0}",
+    " и ": " and ",
+    "в разметке карточек товаров нет {a0} (например, {a1}), и общей политики организации "
+    "(Organization.hasMerchantReturnPolicy, hasShippingService) нет ни на одной странице — "
+    "Google рекомендует её для карточек товаров. Если возврат и доставка заданы в Merchant "
+    "Center, прими находку через ignore":
+        "the product page markup has no {a0} (for example, {a1}), and no page carries an "
+        "organization-level policy (Organization.hasMerchantReturnPolicy, hasShippingService) "
+        "— Google recommends it for merchant listings. If returns and shipping are set in "
+        "Merchant Center, accept the finding through ignore",
+    "страница вакансии без разметки JobPosting: без неё вакансия не попадёт в поиск работы "
+    "Google (title, description, datePosted, hiringOrganization, jobLocation)":
+        "a job page without JobPosting markup: without it the job does not reach Google's job "
+        "search (title, description, datePosted, hiringOrganization, jobLocation)",
+    "на странице {a0} разметок JobPosting: Google разрешает её только на странице одной "
+    "вакансии — список вакансий её не несёт, каждая вакансия размечается на своей странице":
+        "the page has {a0} JobPosting objects: Google allows the markup only on the page of a "
+        "single job — a list of jobs carries none, each job is marked up on its own page",
+    "в разметке JobPosting нет обязательных свойств: {a0} — без них Google не покажет "
+    "вакансию в поиске работы":
+        "the JobPosting markup lacks required properties: {a0} — without them Google does not "
+        "show the job in job search",
+    "вакансия закрыта по тексту страницы, а разметка JobPosting осталась без validThrough в "
+    "прошлом — Google не разрешает просроченные вакансии: поставь validThrough прошедшей "
+    "датой, убери разметку или отдай 404/410":
+        "the page text says the job is closed, yet its JobPosting markup has no validThrough "
+        "in the past — Google does not allow expired postings: set validThrough to a past "
+        "date, remove the markup or answer 404/410",
+    "на странице есть видеоплеер ({a0}), а разметки VideoObject нет — Google рекомендует её, "
+    "чтобы видео попало в видеорезультаты: name, thumbnailUrl, uploadDate и contentUrl или "
+    "embedUrl":
+        "the page has a video player ({a0}) and no VideoObject markup — Google recommends it "
+        "for video results: name, thumbnailUrl, uploadDate and contentUrl or embedUrl",
+    "в разметке VideoObject нет обязательных свойств: {a0} — без них видео не годится для "
+    "видеорезультатов Google":
+        "the VideoObject markup lacks required properties: {a0} — without them the video is "
+        "not eligible for Google's video results",
+    "в разметке VideoObject нет ни contentUrl, ни embedUrl — Google рекомендует хотя бы "
+    "одно: адрес файла видео или самого плеера, а не страницы":
+        "the VideoObject markup has neither contentUrl nor embedUrl — Google recommends at "
+        "least one: the address of the video file or of the player itself, not of the page",
+    "{a0} <news:news> — больше {a1} на файл: раздели его на несколько":
+        "{a0} <news:news> — more than {a1} per file: split it into several",
+    "{a0} записей без обязательного <news:name>, <news:language>, <news:publication_date> "
+    "или <news:title> (например, {a1})":
+        "{a0} entries without a required <news:name>, <news:language>, "
+        "<news:publication_date> or <news:title> (for example, {a1})",
+    "язык не код ISO 639 из двух-трёх букв: {a0} (исключения — zh-cn и zh-tw)":
+        "the language is not a two- or three-letter ISO 639 code: {a0} (the exceptions are "
+        "zh-cn and zh-tw)",
+    "<news:publication_date> не в формате W3C: {a0}":
+        "<news:publication_date> not in W3C format: {a0}",
+    "у {a0} <url> больше одного <news:news>": "{a0} <url> have more than one <news:news>",
+    "новостной sitemap {a0} нарушает правила Google: {a1}":
+        "the news sitemap {a0} breaks Google's rules: {a1}",
+    "в новостном sitemap {a0}: {a1} статей старше {a2} дней — Google просит держать в нём "
+    "только статьи последних двух дней; старые убери из файла или сними с них <news:news>":
+        "the news sitemap {a0} has {a1} articles older than {a2} days — Google asks for "
+        "articles of the last two days only; remove older ones from the file or drop their "
+        "<news:news>",
+    "в sitemap нет ни одной записи <news:news>, а на сайте {a0} новостных статей (например, "
+    "{a1}) — Google рекомендует изданиям новостной sitemap со статьями последних двух дней. "
+    "Если он есть отдельным файлом, передай его через --sitemap":
+        "the sitemap has no <news:news> entry, while the site has {a0} news articles (for "
+        "example, {a1}) — Google recommends a news sitemap with the articles of the last two "
+        "days to publishers. If it is a separate file, pass it with --sitemap",
+
+    # report.CODE_HELP и repair.FIX (2.1)
+    "Страница вакансии без JobPosting, без его обязательных свойств или закрытая вакансия "
+    "без validThrough в прошлом.":
+        "A job page without JobPosting, without its required properties, or a closed job "
+        "without a past validThrough.",
+    "Видеоплеер на странице без VideoObject или VideoObject без name, thumbnailUrl, "
+    "uploadDate.":
+        "A video player on the page without VideoObject, or VideoObject without name, "
+        "thumbnailUrl, uploadDate.",
+    "Новостной sitemap нарушает правила Google или у издания его нет.":
+        "The news sitemap breaks Google's rules, or a publisher has none.",
+    "Карточки товаров без условий возврата и доставки ни в Offer, ни на уровне организации.":
+        "Product pages without return and shipping conditions, neither in the Offer nor at "
+        "the organization level.",
+    "Размечай JSON-LD JobPosting каждую вакансию на её собственной странице: title, "
+    "description, datePosted, hiringOrganization и jobLocation (для удалённой работы — "
+    "applicantLocationRequirements и jobLocationType TELECOMMUTE). Закрытую вакансию сними "
+    "(404/410), убери с неё разметку или поставь validThrough прошедшей датой.":
+        "Mark up each job with JSON-LD JobPosting on its own page: title, description, "
+        "datePosted, hiringOrganization and jobLocation (for remote work, "
+        "applicantLocationRequirements and jobLocationType TELECOMMUTE). Take a closed job "
+        "down (404/410), remove its markup or set validThrough to a past date.",
+    "Добавь на страницу с плеером JSON-LD VideoObject: name, thumbnailUrl, uploadDate (ISO "
+    "8601 с часовым поясом) и contentUrl (файл видео) или embedUrl (адрес плеера), а не "
+    "адрес страницы.":
+        "Add JSON-LD VideoObject to the page with the player: name, thumbnailUrl, uploadDate "
+        "(ISO 8601 with a time zone) and contentUrl (the video file) or embedUrl (the player "
+        "address), not the address of the page.",
+    "Держи отдельный новостной sitemap: в каждом <url> один <news:news> с <news:publication> "
+    "(name как в Google News, language — код ISO 639), <news:publication_date> в формате W3C "
+    "и <news:title>; только статьи последних двух дней, не больше 1000 записей на файл. "
+    "Объяви его в robots.txt и Search Console.":
+        "Keep a separate news sitemap: one <news:news> in each <url> with <news:publication> "
+        "(name as in Google News, language as an ISO 639 code), <news:publication_date> in W3C "
+        "format and <news:title>; articles of the last two days only, at most 1,000 entries "
+        "per file. Declare it in robots.txt and Search Console.",
+    "Опиши общие условия на уровне организации: Organization (или OnlineStore) с "
+    "hasMerchantReturnPolicy (MerchantReturnPolicy: applicableCountry и returnPolicyCategory "
+    "или merchantReturnLink) и hasShippingService (ShippingService с shippingConditions) — "
+    "или в Offer каждой карточки: hasMerchantReturnPolicy и shippingDetails. Либо задай их в "
+    "Merchant Center.":
+        "Describe the conditions once for the organization: Organization (or OnlineStore) with "
+        "hasMerchantReturnPolicy (MerchantReturnPolicy: applicableCountry and "
+        "returnPolicyCategory, or merchantReturnLink) and hasShippingService (ShippingService "
+        "with shippingConditions) — or in the Offer of each product: hasMerchantReturnPolicy "
+        "and shippingDetails. Or set them in Merchant Center.",
 }

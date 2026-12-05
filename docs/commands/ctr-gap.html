@@ -19,7 +19,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"indexgap ctr-gap \u2014 snippets that get fewer clicks than the site's own curve","description":"Snippets that get fewer clicks than the site's own curve. Usage, flags and where ctr-gap sits in the indexgap pipeline.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-04",
+ "datePublished":"2026-08-29","dateModified":"2026-12-05",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -103,8 +103,8 @@ font-size:.85rem;color:var(--ink3)}
 <pre><code>usage: indexgap ctr-gap [-h] [--dir DIR] [--site SITE] [--config CONFIG]
                         [--serp serp.csv] [--min-impressions MIN_IMPRESSIONS]
                         [--min-rows MIN_ROWS] [--compare YYYY-MM-DD]
-                        [--window WINDOW] [--targets TARGETS]
-                        [--out ctr-gap.json]
+                        [--window WINDOW] [--positions [topvisor=]FILE]
+                        [--targets TARGETS] [--out ctr-gap.json]
                         gsc.csv [gsc.csv ...]
 
 Every day:
@@ -144,6 +144,12 @@ options:
                         starting on it; the windows are equal and complete, or
                         the command refuses
   --window WINDOW       length of each --compare window in days (default 14)
+  --positions [topvisor=]FILE
+                        a rank-tracker export: position bands with demand,
+                        keywords close to the top and without a position,
+                        tracker URLs missing from the build and top-20
+                        keywords without Search Console impressions; it does
+                        not enter the CTR curve
   --targets TARGETS     where to write the snippet targets; an empty string
                         writes nothing
   --out ctr-gap.json    also write the data as JSON</code></pre>
@@ -152,9 +158,9 @@ options:
 <p><a href="cite.html">← cite</a> · <a href="integrations.html">integrations →</a></p>
 
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-04">2026-12-04</time>,
-  for indexgap 2.0.0.</p>
-  <p>indexgap 2.0.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
+  for indexgap 2.1.0.</p>
+  <p>indexgap 2.1.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -140,7 +140,7 @@ def _setup_output():
 PROJECT_FILES = ("indexgap.json", ".indexgap.json")
 # Команды, которые читают ключи: им `--env-file` и после имени команды.
 # До команды (`indexgap --env-file .env …`) флаг принимает любая.
-KEY_COMMANDS = ("cite", "notify", "doctor", "integrations")
+KEY_COMMANDS = ("cite", "notify", "indexnow", "doctor", "integrations")
 
 
 def apply_project_defaults(args) -> str:
@@ -920,6 +920,32 @@ def _lastmod_issues(args) -> list:
     return doctor.fake_lastmod(doctor.read_sitemaps([path])) if path else []
 
 
+def _news_sitemaps(args):
+    """
+    Sitemap для проверки новостного sitemap (`news-sitemap`): из --sitemap, а
+    без флага — sitemap.xml сборки и лежащие рядом файлы с «news» в имени
+    (news-sitemap.xml, sitemap-news.xml): новостной sitemap часто отдельный.
+    Ничего нет — None: об отсутствии сказать нечего.
+    """
+    given = list(getattr(args, "sitemap", None) or ())
+    read = _sitemaps(args) if given else None
+    root = getattr(args, "root", "") or ""
+    paths = [] if given or not root else [p for p in [_build_file(root, "sitemap.xml")] if p]
+    if root and os.path.isdir(root):
+        known = {os.path.abspath(s) for s in given if "://" not in s}
+        paths += sorted(path for path in (os.path.join(root, name) for name in os.listdir(root)
+                                          if name.lower().endswith(".xml")
+                                          and "news" in name.lower())
+                        if os.path.abspath(path) not in known)
+    if not paths:
+        return read
+    more = doctor.read_sitemaps(paths)
+    if read is None:
+        return more
+    return {"urls": list(read.get("urls") or ()) + list(more.get("urls") or ()),
+            "news": list(read.get("news") or ()) + list(more.get("news") or ())}
+
+
 def _sitemap_hreflang(args, pages) -> None:
     """hreflang, объявленный в sitemap, отдаётся страницам до проверок."""
     if not getattr(args, "sitemap", None):
@@ -1028,7 +1054,7 @@ def _analyse(args, pages=None, show_stack=False):
     if project.get("_page_types"):
         # Профиль бизнеса: какие типы страниц есть и каких сайт такого типа обычно не лишён.
         found = pagetypes.run(pages, project["_profile"], project["_page_types"],
-                              site=args.site or "")
+                              site=args.site or "", sitemap=_news_sitemaps(args))
         analysis["issues"] += found["issues"]
         analysis["page_types"] = {"found": found["found"], "missing": found["missing"],
                                   "external": found["external"]}
@@ -1654,7 +1680,28 @@ def _warn_open_criticals(urls: list) -> None:
                  a0=path, a1=len(bad)))
 
 
-def cmd_notify(args):
+def _print_batches(outcome: dict) -> None:
+    """Строки ответа IndexNow по батчам — одни и те же у всех режимов push."""
+    for row in outcome["results"]:
+        line = tr("  батч {a0}: {a1}", a0=row.get("batch"), a1=row.get("status"))
+        if row.get("error"):
+            line += f" — {row['error']}"
+        print(line)
+
+
+def _print_sample(urls: list, limit: int, indent: str) -> None:
+    """Первые адреса пробного прогона и счётчик остальных."""
+    for url in urls[:limit]:
+        print(f"{indent}{url}")
+    if len(urls) > limit:
+        print(tr("{a0}… и ещё {a1}", a0=indent, a1=len(urls) - limit))
+
+
+def _push_manifest(args):
+    """
+    `indexnow push --source manifest` (он же `notify`): изменившиеся страницы
+    одного проекта по манифесту содержимого.
+    """
     config_path = apply_project_defaults(args)
     pages = _load(args)
     given = args.key or _config_key(config_path) or keystore.get(publish.KEY_ENV)
@@ -1720,18 +1767,10 @@ def cmd_notify(args):
     outcome = publish.submit_indexnow(urls, args.site, key,
                                       key_location=args.key_location,
                                       dry_run=not args.send)
-    for r in outcome["results"]:
-        status = r.get("status")
-        line = tr("  батч {a0}: {a1}", a0=r.get('batch'), a1=status)
-        if r.get("error"):
-            line += f" — {r['error']}"
-        print(line)
+    _print_batches(outcome)
 
     if not args.send:
-        for url in urls[:20]:
-            print(f"  {url}")
-        if len(urls) > 20:
-            print(tr("  … и ещё {a0}", a0=len(urls) - 20))
+        _print_sample(urls, 20, "  ")
         if yandex:
             print(tr("Яндекс Вебмастер, переобход: {a0} URL встали бы в очередь. Бесплатно; "
                      "сколько примет — решит суточная квота сайта, её прочитаю из API при "
@@ -1860,16 +1899,9 @@ def _print_push(result: dict, send: bool) -> int:
     outcome = result.get("outcome")
     if not outcome:
         return 0
-    for row in outcome["results"]:
-        line = tr("  батч {a0}: {a1}", a0=row.get("batch"), a1=row.get("status"))
-        if row.get("error"):
-            line += f" — {row['error']}"
-        print(line)
+    _print_batches(outcome)
     if not send:
-        for url in result["urls"][:10]:
-            print(f"    {url}")
-        if len(result["urls"]) > 10:
-            print(tr("    … и ещё {a0}", a0=len(result["urls"]) - 10))
+        _print_sample(result["urls"], 10, "    ")
         return 0
     accepted = len(outcome["accepted"])
     print(tr("  принято {a0} из {a1}; ответ записан в {a2}", a0=accepted,
@@ -1878,6 +1910,12 @@ def _print_push(result: dict, send: bool) -> int:
 
 
 def cmd_indexnow(args):
+    """`indexnow setup|push`; `notify` — это `indexnow push --source manifest`."""
+    if args.action == "push" and args.source == "manifest":
+        if args.portfolio or args.urls:
+            raise SourceError(tr("--source manifest — изменившиеся страницы одного проекта "
+                                 "по манифесту; --portfolio и --urls с ним не сочетаются."))
+        return _push_manifest(args)
     if args.action == "setup":
         if args.portfolio and args.key_dir:
             raise SourceError(tr("--key-dir у каждого проекта свой: с --portfolio он берётся из "
@@ -2100,7 +2138,7 @@ def cmd_doctor(args):
             analysis["issues"] = checks.sort_issues(analysis["issues"] + missing)
     # Языки страниц против языков AI Overviews и AI Mode: есть ли на языке
     # сайта ИИ-ответы Google вообще.
-    ai_langs = ai_languages.coverage(pages)
+    ai_langs = ai_languages.coverage(pages, market_codes)
     if ai_langs["issues"]:
         analysis["issues"] = checks.sort_issues(analysis["issues"] + ai_langs["issues"])
 
@@ -2785,7 +2823,19 @@ def cmd_plan(args):
                              "(например 0.5), а не {a0}", a0=args.min_filled))
     if args.min_words < 0:
         raise SourceError(tr("--min-words не может быть отрицательным"))
-    data = generate.read_dataset(args.dataset)
+    positions = None
+    if args.positions:
+        from . import trackers
+        positions = trackers.load(args.positions)
+    elif not args.dataset:
+        raise SourceError(tr("Нужен датасет с семантикой (CSV или XLSX) или выгрузка трекера "
+                             "позиций: --positions topvisor.csv"))
+    if args.dataset:
+        data = generate.read_dataset(args.dataset)
+    else:
+        data = trackers.as_dataset(positions["rows"])
+        args.dataset = args.positions[0]
+        args.keyword = "keyword"
     rows, fields = data["rows"], data["fields"]
     for problem in data["problems"]:
         print(f"  ! {problem}")
@@ -2827,8 +2877,23 @@ def cmd_plan(args):
             print(f"    «{a}»  ↔  «{b}»")
         print(tr("    Оставлена первая. Если это разные страницы — поправь ключи."))
 
+    position_gap = ranked = None
+    if positions is not None:
+        position_gap = trackers.gap(positions["rows"])
+        for line in trackers.render(positions, position_gap):
+            print(line)
+        ranked = trackers.overlap(positions["rows"], [k for _i, k, _s, _r in audit["keep"]])
+        if ranked:
+            print(tr("  Под {a0} ключей из плана трекер уже видит страницу в топ-20 — новая "
+                     "заготовка будет с ней конкурировать; сначала реши, усиливать ли "
+                     "старую:", a0=len(ranked)))
+            for row in ranked[:10]:
+                print(f"    {trackers.item_line(row)}")
+
     if args.json:
         _write_json(args.json, {
+            "positions": None if positions is None else {
+                "files": positions["files"], "gap": position_gap, "ranked": ranked},
             "total": audit["total"],
             "keep": [{"row": lines[i] if lines else i + 2, "keyword": k, "slug": s, "intent": generate.query_intent(k)}
                      for i, k, s, _ in audit["keep"]],
@@ -3996,6 +4061,16 @@ def cmd_ctr_gap(args) -> int:
                                                site=args.site or "")
         for line in pagetypes.render_demand(demand):
             print(line)
+    position_gap = None
+    if args.positions:
+        from . import trackers
+        tracked = trackers.load(args.positions)
+        queries = {gsc.norm_query(r["query"]) for r in loaded["records"] if r["query"]}
+        position_gap = trackers.gap(tracked["rows"], pages=pages or None,
+                                    site=args.site or "", queries=queries or None)
+        for line in trackers.render(tracked, position_gap):
+            print(line)
+        position_gap = {"files": tracked["files"], **position_gap}
     if not pages:
         print(tr("\nСборка не передана: title и description в ctr_targets.csv пустые. "
                  "Добавь --dir ./public --site https://…"))
@@ -4006,7 +4081,7 @@ def cmd_ctr_gap(args) -> int:
         data = {"curve": result["levels"], "targets": result["targets"],
                 "issues": _serialize_issues(result["issues"]),
                 "curve_ref": result["curve_ref"], "compare": comparison,
-                "demand_without_page": demand,
+                "demand_without_page": demand, "positions": position_gap,
                 "min_impressions": result["min_impressions"], "min_rows": result["min_rows"],
                 "lost_clicks_note": "model: impressions * (bucket median CTR - CTR)"}
         # Запросы из Search Console — данные владельца сайта: чужой файл не
@@ -4112,9 +4187,11 @@ def cmd_maps(args) -> int:
         fetched = maps_mod.fetch_profiles(brand, entity_data, mine, fetch_page)
         result["issues"] += fetched["issues"]
     perf = [maps_mod.read_perf(p) for p in args.perf or ()]
+    from . import maps_import
+    stats = [maps_import.read(s) for s in args.stats or ()]
     if args.json or args.out:
         payload = {"source": data.get("source"), "date": data.get("date"), "markets": codes,
-                   "rows": result["rows"], "perf": perf,
+                   "rows": result["rows"], "perf": perf, "stats": stats,
                    "profiles": (fetched or {}).get("rows") or [],
                    "findings": [{"level": lv, "url": u, "code": c, "message": m}
                                 for lv, u, c, m in result["issues"]]}
@@ -4122,7 +4199,7 @@ def cmd_maps(args) -> int:
             print(json.dumps(payload, ensure_ascii=False, indent=2))
             return 1 if (args.strict and result["issues"]) else 0
         _write_json(args.out, payload)
-    if not codes and not perf:
+    if not codes and not perf and not stats:
         print(tr("Рынки не заданы: --countries RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
                  "indexgap.json. Известны: {a0}", a0=", ".join(markets.known())))
     if path and codes:
@@ -4155,17 +4232,11 @@ def cmd_maps(args) -> int:
     elif mine is not None and any(mine["profiles"].values()):
         print(tr("\nКарточки не скачивались: добавь --fetch, чтобы сверить название, индекс "
                  "и телефон с brand.json."))
-    if perf:
-        print(tr("\nGoogle Business Profile: выгрузка Performance API"))
-        heads = [tr(label) for _key, label, _names in maps_mod.PERF_COLUMNS]
-        print("  " + tr("период") + " " * 18 + "  ".join(f"{h:>15}" for h in heads))
-        for row in perf:
-            span = f"{row['first']}…{row['last']}" if row["first"] else "—"
-            cells = "  ".join(f"{('—' if row[k] is None else row[k]):>15}"
-                              for k, _l, _n in maps_mod.PERF_COLUMNS)
-            print(f"  {span:<24}{cells}  {os.path.basename(row['file'])}")
-        print(tr("  Показы — уникальные пользователи за день (так считает API); звонки — "
-                 "нажатия кнопки, а не состоявшиеся разговоры."))
+    if perf or stats:
+        print(tr("\nТрафик карточек по картам: Google Business Profile (Performance API) "
+                 "и выгрузки кабинетов"))
+        for line in maps_import.render([maps_import.gbp_row(r) for r in perf] + stats):
+            print(line)
     if result["issues"]:
         print(tr("\nНаходки:"))
         for level, where_, code, message in result["issues"]:
@@ -4174,8 +4245,8 @@ def cmd_maps(args) -> int:
         print(tr("\nЕсть ли карточки на этих картах, проверит --brand brand.json (поле "
                  "profiles, как у indexgap entity)."))
     print(tr("Переходы с карт в GA4 и Метрике — indexgap analytics; в логах — doctor --logs. "
-             "Выгрузки Яндекс Бизнеса, Apple Business Connect и 2ГИС пока не читаются: их "
-             "столбцы не подтверждены."))
+             "Выгрузки Яндекс Бизнеса, Apple Business Connect и 2ГИС — --stats "
+             "yandex=файл.xlsx (столбцы читаются по синонимам)."))
     if args.out:
         print(tr("Записано: {a0}", a0=args.out))
     return 1 if (args.strict and result["issues"]) else 0
@@ -5081,35 +5152,21 @@ class _RootParser(argparse.ArgumentParser):
         return "\n".join(out) + "\n"
 
 
-def build_parser():
-    ap = _RootParser(
-        prog="indexgap", description=tr("Контроль качества programmatic-конвейера"),
-        epilog=tr("Без команды — состояние проекта и следующие шаги (то же, что "
-                  "`indexgap status`). Справка команды: indexgap <команда> --help."))
-    from . import __version__
-    ap.add_argument("--version", action="version", version=f"indexgap {__version__}")
-    # Без команды — `status`: человек, набравший `indexgap`, видит, что делать.
-    sub = ap.add_subparsers(dest="cmd", metavar=tr("КОМАНДА"))
-    ap.command_help = {}
-    _add_parser = sub.add_parser
+def _common(p):
+    """Флаги проекта, общие для команд, читающих страницы: каталог, сайт, конфиг."""
+    p.add_argument("root", nargs="?", default="",
+                   help=tr("каталог со страницами; по умолчанию из indexgap.json"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
+    p.add_argument("--home", help=tr("URL главной; по умолчанию — сам --site"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
+    p.add_argument("--profile", default="",
+                   help=_profile_help())
 
-    def add_parser(name, **kwargs):
-        ap.command_help[name] = kwargs.get("help") or ""
-        return _add_parser(name, **kwargs)
 
-    sub.add_parser = add_parser
-
-    def common(p):
-        p.add_argument("root", nargs="?", default="",
-                       help=tr("каталог со страницами; по умолчанию из indexgap.json"))
-        p.add_argument("--site", default="",
-                       help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
-        p.add_argument("--home", help=tr("URL главной; по умолчанию — сам --site"))
-        p.add_argument("--config", default="",
-                       help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
-        p.add_argument("--profile", default="",
-                       help=_profile_help())
-
+def _add_setup_parsers(sub):
+    """Состояние и установка: status, init, skills, mcp."""
     p = sub.add_parser("status",
                        help=tr("состояние проекта: какие шаги уже с данными, сводка check и "
                                "следующие команды. Без сети; то же, что indexgap без команды"))
@@ -5160,9 +5217,18 @@ def build_parser():
                                "Claude Desktop, Claude Code, Cursor, VS Code"))
     p.set_defaults(func=cmd_mcp)
 
+
+def _add_build_parsers(sub):
+    """Сборка и её проверка: plan, check, diff, brief, sitemap."""
     p = sub.add_parser("plan", help=tr("разобрать семантику и разложить заготовки под генерацию"))
-    p.add_argument("dataset", help=tr("CSV с семантикой"))
+    p.add_argument("dataset", nargs="?", default="",
+                   help=tr("CSV с семантикой; без него ключи берутся из --positions"))
     p.add_argument("--keyword", default="keyword", help=tr("колонка с ключом"))
+    p.add_argument("--positions", action="append", metavar="[topvisor=]FILE",
+                   help=tr("выгрузка трекера позиций (Topvisor, Semrush, Ahrefs Rank Tracker, "
+                           "SE Ranking, Serpstat, SISTRIX, Keys.so): позиции, адрес и "
+                           "частота → разрыв по полосам позиций; трекер узнаётся по шапке, "
+                           "метка сильнее; можно несколько"))
     p.add_argument("--out-dir", default="content", help=tr("куда класть заготовки"))
     p.add_argument("--pattern", default="{slug}/index.md", help=tr("шаблон пути"))
     p.add_argument("--min-words", type=int, default=350,
@@ -5175,7 +5241,7 @@ def build_parser():
     p.set_defaults(func=cmd_plan)
 
     p = sub.add_parser("check", help=tr("все локальные проверки и отчёт"))
-    common(p)
+    _common(p)
     p.add_argument("--sitemap", action="append",
                    help=tr("путь или URL sitemap.xml для сверки"))
     p.add_argument("--indexed", action="append", metavar=tr("[источник=]файл"),
@@ -5223,7 +5289,7 @@ def build_parser():
 
     p = sub.add_parser("brief",
                        help=tr("наряды на починку: находки проверки — заданиями рядом со страницами"))
-    common(p)
+    _common(p)
     p.add_argument("--out-dir", default="indexgap-briefs",
                    help=tr("куда класть наряды"))
     p.add_argument("--limit", type=int, default=50,
@@ -5239,7 +5305,7 @@ def build_parser():
     p.set_defaults(func=cmd_brief)
 
     p = sub.add_parser("sitemap", help=tr("собрать sitemap с шардингом и честным lastmod"))
-    common(p)
+    _common(p)
     p.add_argument("--out-dir", help=tr("куда писать; по умолчанию рядом со страницами"))
     p.add_argument("--force", action="store_true",
                    help=tr("заменить sitemap.xml, даже если его написал не indexgap, и записать его, даже если все страницы закрыты"))
@@ -5248,8 +5314,12 @@ def build_parser():
                    help=tr("путь, по которому файлы будут доступны на сайте, если --out-dir не корень публикации"))
     p.set_defaults(func=cmd_sitemap)
 
-    p = sub.add_parser("notify", help=tr("сообщить об изменившихся страницах через IndexNow"))
-    common(p)
+
+def _add_submit_parsers(sub):
+    """Отправка в поисковики: notify (псевдоним indexnow push), indexnow, bing."""
+    p = sub.add_parser("notify", help=tr("сообщить об изменившихся страницах через IndexNow; "
+                                         "то же, что indexnow push --source manifest"))
+    _common(p)
     p.add_argument("--key", default="",
                    help=tr("ключ IndexNow: 8–128 символов латиницы и цифр, который ты "
                            "придумываешь сам. Без флага — из \"indexnow\" в indexgap.json, "
@@ -5269,7 +5339,9 @@ def build_parser():
                    help=tr("с --send ещё и поставить изменённые адреса в очередь переобхода "
                            "Яндекс Вебмастера, в пределах суточной квоты из API. Токен — "
                            "YANDEX_WEBMASTER_TOKEN"))
-    p.set_defaults(func=cmd_notify)
+    # Псевдоним: те же флаги и вывод, что раньше, а код один — cmd_indexnow.
+    p.set_defaults(func=cmd_indexnow, action="push", source="manifest", portfolio="",
+                   urls="")
 
     p = sub.add_parser("indexnow",
                        help=tr("IndexNow для проекта или всего портфеля: setup — ключ и файл "
@@ -5277,6 +5349,9 @@ def build_parser():
     p.add_argument("action", choices=("setup", "push"),
                    help=tr("setup — ключ, файл ключа и запись в indexgap.json; push — отправить "
                            "изменившиеся адреса"))
+    p.add_argument("root", nargs="?", default="",
+                   help=tr("push --source manifest: каталог со страницами; по умолчанию из "
+                           "indexgap.json"))
     p.add_argument("--portfolio", default="", metavar="portfolio.json",
                    help=tr("все проекты портфеля, у каждого свой ключ"))
     p.add_argument("--config", default="",
@@ -5294,8 +5369,9 @@ def build_parser():
                    help=tr("push: изменившиеся адреса — по lastmod sitemap или по git diff"))
     p.add_argument("--urls", default="", metavar="urls.txt",
                    help=tr("push: готовый список адресов, по одному в строке"))
-    p.add_argument("--source", choices=("sitemap", "git"), default="sitemap",
-                   help=tr("push --changed: откуда брать изменения; по умолчанию sitemap"))
+    p.add_argument("--source", choices=("sitemap", "git", "manifest"), default="sitemap",
+                   help=tr("push: откуда брать изменения — lastmod sitemap, git diff или "
+                           "манифест содержимого (как у notify); по умолчанию sitemap"))
     p.add_argument("--sitemap", default="",
                    help=tr("sitemap.xml сборки; по умолчанию \"indexnow\".sitemap из "
                            "indexgap.json или поле sitemap проекта в портфеле"))
@@ -5308,6 +5384,17 @@ def build_parser():
                    help=tr("разрешить скачать sitemap по адресу в сети"))
     p.add_argument("--send", action="store_true",
                    help=tr("действительно отправить; без него — пробный прогон"))
+    # Флаги режима manifest — те же, что у notify.
+    p.add_argument("--manifest", help=tr("путь к манифесту; по умолчанию рядом с indexgap.json"))
+    p.add_argument("--key-location", help=tr("URL файла ключа, если он не в корне"))
+    p.add_argument("--out-dir", help=tr("каталог публикации"))
+    p.add_argument("--write-key", action="store_true", help=tr("создать файл ключа"))
+    p.add_argument("--offline", action="store_true",
+                   help=tr("не ходить за реестром участников, взять встроенный список"))
+    p.add_argument("--yandex-recrawl", action="store_true",
+                   help=tr("с --send ещё и поставить изменённые адреса в очередь переобхода "
+                           "Яндекс Вебмастера, в пределах суточной квоты из API. Токен — "
+                           "YANDEX_WEBMASTER_TOKEN"))
     p.set_defaults(func=cmd_indexnow)
 
     p = sub.add_parser("bing",
@@ -5338,6 +5425,10 @@ def build_parser():
                    help=tr("submit: действительно отправить; без него — пробный прогон"))
     p.set_defaults(func=cmd_bing)
 
+
+def _add_visibility_parsers(sub):
+    """Видимость за пределами сборки: portfolio, cite, prompts, analytics,
+    listings, domain-check, ctr-gap, entity, maps."""
     p = sub.add_parser("portfolio",
                        help=tr("один прогон по нескольким проектам и сводный разбор"))
     p.add_argument("portfolio", help=tr("JSON с описанием проектов"))
@@ -5508,6 +5599,10 @@ def build_parser():
     p.add_argument("--window", type=int, default=ctr_gap.WINDOW,
                    help=tr("длина каждого окна --compare в днях (по умолчанию {a0})",
                            a0=ctr_gap.WINDOW))
+    p.add_argument("--positions", action="append", metavar="[topvisor=]FILE",
+                   help=tr("выгрузка трекера позиций: полосы позиций со спросом, ключи рядом "
+                           "с топом и без позиции, адреса трекера вне сборки и ключи "
+                           "топ-20 без показов в Search Console; в кривую CTR не идёт"))
     p.add_argument("--targets", default="ctr_targets.csv",
                    help=tr("куда записать цели для правки сниппетов; пустая строка — не писать"))
     p.add_argument("--out", default="", metavar="ctr-gap.json",
@@ -5553,6 +5648,10 @@ def build_parser():
     p.add_argument("--perf", action="append", metavar="gbp.json",
                    help=tr("JSON-ответ Business Profile Performance API "
                            "(fetchMultiDailyMetricsTimeSeries); можно несколько"))
+    p.add_argument("--stats", action="append", metavar="[yandex|apple|2gis=]FILE",
+                   help=tr("выгрузка статистики кабинета: Яндекс Бизнес (Excel), Apple "
+                           "Business Connect Insights (CSV), 2ГИС; карта узнаётся по "
+                           "столбцам или имени файла, метка сильнее; можно несколько"))
     p.add_argument("--json", action="store_true", help=tr("вывести результат в JSON"))
     p.add_argument("--out", default="", metavar="maps.json",
                    help=tr("записать результат и находки в JSON"))
@@ -5560,6 +5659,10 @@ def build_parser():
                    help=tr("код возврата 1, если есть находки — для CI"))
     p.set_defaults(func=cmd_maps)
 
+
+def _add_index_parsers(sub):
+    """Индексация и данные: profiles, crawlers, markets, engines, integrations,
+    timeline, doctor, fetch."""
     p = sub.add_parser("profiles", help=tr("какие бывают типы контента и чем отличаются"))
     p.set_defaults(func=cmd_profiles)
 
@@ -5693,7 +5796,7 @@ def build_parser():
     p.set_defaults(func=cmd_timeline)
 
     p = sub.add_parser("doctor", help=tr("воронка: сгенерировано → sitemap → индексы поисковиков"))
-    common(p)
+    _common(p)
     p.add_argument("--sitemap", action="append",
                    help=tr("путь или URL sitemap.xml; по умолчанию sitemap.xml в каталоге "
                            "страниц, если он там есть"))
@@ -5766,6 +5869,31 @@ def build_parser():
                    help=tr("запускать браузер без песочницы — только в одноразовом "
                            "контейнере под root"))
     p.set_defaults(func=cmd_fetch)
+
+
+def build_parser():
+    ap = _RootParser(
+        prog="indexgap", description=tr("Контроль качества programmatic-конвейера"),
+        epilog=tr("Без команды — состояние проекта и следующие шаги (то же, что "
+                  "`indexgap status`). Справка команды: indexgap <команда> --help."))
+    from . import __version__
+    ap.add_argument("--version", action="version", version=f"indexgap {__version__}")
+    # Без команды — `status`: человек, набравший `indexgap`, видит, что делать.
+    sub = ap.add_subparsers(dest="cmd", metavar=tr("КОМАНДА"))
+    ap.command_help = {}
+    _add_parser = sub.add_parser
+
+    def add_parser(name, **kwargs):
+        ap.command_help[name] = kwargs.get("help") or ""
+        return _add_parser(name, **kwargs)
+
+    sub.add_parser = add_parser
+
+    _add_setup_parsers(sub)
+    _add_build_parsers(sub)
+    _add_submit_parsers(sub)
+    _add_visibility_parsers(sub)
+    _add_index_parsers(sub)
     ap._subparsers_map = dict(sub.choices)
     return ap
 

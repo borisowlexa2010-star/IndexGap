@@ -27,18 +27,21 @@ User-Agent пишет сам клиент, и подделать его можн
 
 from __future__ import annotations
 
-import gzip
 import json
 import os
 import re
-import zlib
 from collections import Counter
 from urllib.parse import unquote, urlsplit
 
 from . import refdata
 from . import ai_browsers
+from . import accesslog
+from .accesslog import lines as _lines, open_log, parse_line
 from .core import SourceError, bare_host, url_key
 from .i18n import N_, tr
+
+# Прежнее имя: разбор времени теперь в accesslog.
+log_time = accesslog.log_time
 
 TRAINING = "training"
 AI_SEARCH = "ai-search"
@@ -98,36 +101,6 @@ AI_PURPOSES = (AI_SEARCH, AI_USER)
 # В логах их не увидеть, и представляться ими при проверке бессмысленно.
 ROBOTS_ONLY = tuple(b["name"] for b in REGISTRY if b.get("robots_only"))
 
-# Обычный «combined» формат nginx и Apache; хвост с referer и UA бывает не всегда.
-# Apache `vhost_combined` пишет перед адресом `хост:порт`.
-_COMBINED = re.compile(
-    r'^(?:(?P<vhost>[^\s:\[\]"]+):\d+ )?(?P<ip>\S+) \S+ \S+ \[(?P<time>[^\]]+)\] '
-    r'"(?P<method>[A-Z]+) (?P<target>\S+)(?: [^"]*)?" (?P<status>\d{3}) \S+'
-    r'(?: "(?P<referer>[^"]*)" "(?P<ua>[^"]*)")?')
-
-# Поля, которыми JSON-логи разных CDN и хостингов называют одно и то же.
-_JSON_TARGET = ("url", "uri", "path", "request_uri", "requestUri", "requestUrl", "requestPath",
-                "ClientRequestURI", "ClientRequestPath", "request_path", "cs-uri-stem")
-_JSON_HOST = ("host", "ClientRequestHost", "hostname", "requestHost")
-_JSON_UA = ("user_agent", "userAgent", "http_user_agent", "ua",
-            "ClientRequestUserAgent", "cs(User-Agent)", "agent")
-_JSON_STATUS = ("status", "status_code", "statusCode", "EdgeResponseStatus",
-                "OriginResponseStatus", "sc-status", "response_status")
-_JSON_METHOD = ("method", "request_method", "requestMethod", "ClientRequestMethod", "cs-method")
-# Время и источник перехода. `EdgeStartTimestamp` Cloudflare Logpush пишет в
-# формате задания: unixnano (по умолчанию в API), unix, rfc3339 (по умолчанию в
-# панели), rfc3339ms, rfc3339ns.
-_JSON_TIME = ("EdgeStartTimestamp", "timestamp", "@timestamp", "time")
-_JSON_REFERER = ("ClientRequestReferer", "referer", "referrer", "http_referer",
-                 "cs(Referer)")
-_JSON_IP = ("clientIp", "ClientIP", "client_ip", "remote_addr", "remoteAddr", "remoteIp",
-            "remote_ip", "ip",
-            "c-ip", "realIp", "x_forwarded_for")
-_JSON_REFERER = ("referer", "referrer", "http_referer", "http_referrer", "Referer", "Referrer",
-                 "ClientRequestReferer", "cs(Referer)", "requestReferer", "refererUrl")
-# Время запроса: `crawlers --import raw` раскладывает визиты по дням.
-_JSON_TIME = ("time", "timestamp", "@timestamp", "EdgeStartTimestamp", "time_local",
-              "time_iso8601", "date", "datetime", "ts")
 # Не человек, хоть и не из списка ботов: сканеры, мониторинг, библиотеки.
 _NOT_A_PERSON = re.compile(r"bot|crawl|spider|slurp|fetch|headless|python|curl|wget|"
                            r"httpclient|go-http|java/|okhttp|scrapy|monitor|preview", re.I)
@@ -142,8 +115,6 @@ _FILE_EXT = {"css", "js", "mjs", "map", "json", "xml", "txt", "csv", "rss", "ato
              "rar", "7z", "mp4", "webm", "mp3", "wav", "ogg", "mov", "avi", "wasm",
              "webmanifest", "doc", "docx", "xls", "xlsx", "ppt", "pptx", "env", "bak",
              "sql", "log", "ini", "yml", "yaml", "md", "exe", "dmg", "apk"}
-# `"request": "GET /a/ HTTP/1.1"` — строка запроса целиком (nginx escape=json).
-_REQUEST_LINE = re.compile(r"^(?P<method>[A-Z]+) (?P<target>\S+)")
 
 
 def identify(user_agent: str) -> tuple:
@@ -153,168 +124,6 @@ def identify(user_agent: str) -> tuple:
         if token in lowered:
             return name, operator, purpose
     return ()
-
-
-def _first(record: dict, names: tuple):
-    for name in names:
-        if name in record and record[name] not in (None, ""):
-            return record[name]
-    return None
-
-
-def _status_of(record: dict) -> int:
-    """Первый код ответа, похожий на HTTP: `"status": "info"` — уровень журнала."""
-    for name in _JSON_STATUS:
-        try:
-            code = int(record.get(name))
-        except (TypeError, ValueError, OverflowError):
-            continue
-        if 100 <= code <= 599:
-            return code
-    return 0
-
-
-_FRACTION = re.compile(r"(\.\d{1,6})\d*")
-
-
-def log_time(value) -> str:
-    """
-    Время записи лога → `2026-02-17T23:52:01Z` (UTC) или пустая строка.
-
-    Число — секунды, миллисекунды, микросекунды или наносекунды (по величине:
-    Logpush `unix` и `unixnano`); строка — RFC 3339 с долями секунды любой
-    длины (`rfc3339ms`, `rfc3339ns`) или время combined-лога
-    `17/Feb/2026:23:52:01 +0000`.
-    """
-    from datetime import datetime, timezone
-    if isinstance(value, bool) or value in (None, ""):
-        return ""
-    stamp = None
-    try:
-        number = float(value)
-    except (TypeError, ValueError):
-        number = None
-    try:
-        if number is not None:
-            # Секунды 2001–5138 года — меньше 1e11; дальше миллисекунды и т. д.
-            for limit, divisor in ((1e17, 1e9), (1e14, 1e6), (1e11, 1e3)):
-                if abs(number) >= limit:
-                    number /= divisor
-                    break
-            stamp = datetime.fromtimestamp(number, tz=timezone.utc)
-        else:
-            text = str(value).strip()
-            if "/" in text and ":" in text:
-                stamp = datetime.strptime(text, "%d/%b/%Y:%H:%M:%S %z")
-            else:
-                text = _FRACTION.sub(r"\1", text.replace("Z", "+00:00").replace("z", "+00:00"))
-                stamp = datetime.fromisoformat(text.replace(" ", "T", 1))
-                if stamp.tzinfo is None:
-                    stamp = stamp.replace(tzinfo=timezone.utc)
-    except (ValueError, OverflowError, OSError):
-        return ""
-    stamp = stamp.astimezone(timezone.utc)
-    if not 2000 <= stamp.year <= 2100:
-        return ""
-    return stamp.strftime("%Y-%m-%dT%H:%M:%SZ")
-
-
-def parse_line(line: str) -> dict:
-    """
-    Одна строка лога → {target, host, status, method, ua} или {}.
-    Понимает combined-формат и JSON-строки (Cloudflare, Vercel, Fastly и т. п.).
-    """
-    line = line.strip()
-    if not line:
-        return {}
-    if line.startswith("{"):
-        try:
-            record = json.loads(line)
-        except (ValueError, RecursionError):
-            return {}
-        if not isinstance(record, dict):
-            return {}
-        # Вложенные «request»/«http» у некоторых хостингов; у Vercel (log
-        # drain) запрос лежит в «proxy», а User-Agent там — список строк.
-        for nest in ("proxy", "request", "http", "httpRequest"):
-            inner = record.get(nest)
-            if isinstance(inner, dict):
-                record = {**record, **inner}
-        # `response.status` — ответ лежит отдельно от запроса; его поля только
-        # дополняют запись, адрес и User-Agent из запроса они не перебивают.
-        inner = record.get("response")
-        if isinstance(inner, dict):
-            record = {**inner, **record}
-        target = _first(record, _JSON_TARGET)
-        method = _first(record, _JSON_METHOD)
-        request = record.get("request")
-        if not target and isinstance(request, str):
-            found = _REQUEST_LINE.match(request.strip())
-            if found:
-                target, method = found.group("target"), method or found.group("method")
-        ua = _first(record, _JSON_UA)
-        headers = record.get("headers")
-        if not ua and isinstance(headers, dict):
-            # Caddy: `request.headers["User-Agent"]` — список строк.
-            ua = next((v for k, v in headers.items()
-                       if str(k).lower() == "user-agent" and v), None)
-        if isinstance(ua, list):
-            ua = " ".join(str(u) for u in ua)
-        referer = _first(record, _JSON_REFERER)
-        if not referer and isinstance(headers, dict):
-            referer = next((v for k, v in headers.items()
-                            if str(k).lower() in ("referer", "referrer") and v), None)
-        if isinstance(referer, list):
-            referer = referer[0] if referer else ""
-        if not target or not ua:
-            return {}
-        status = _status_of(record)
-        ip = str(_first(record, _JSON_IP) or "").split(",")[0].strip()
-        hit = {"target": str(target), "host": str(_first(record, _JSON_HOST) or ""),
-               "status": status, "method": str(method or "GET").upper(),
-               "ua": str(ua), "ip": ip, "time": log_time(_first(record, _JSON_TIME)),
-               "referer": str(referer or "")}
-        hit.update(_signature_headers(record))
-        return hit
-    match = _COMBINED.match(line)
-    if not match or not match.group("ua"):
-        return {}
-    return {"target": match.group("target"), "host": match.group("vhost") or "",
-            "status": int(match.group("status")),
-            "method": match.group("method"), "ua": match.group("ua"), "ip": match.group("ip"),
-            "time": log_time(match.group("time")),
-            "referer": "" if match.group("referer") in (None, "-") else match.group("referer")}
-
-
-# Заголовки Web Bot Auth. Целиком заголовки запроса пишут немногие: Caddy
-# (`request.headers`), Cloudflare Logpush с пользовательскими полями
-# (`RequestHeaders`), свой JSON-формат nginx (`$http_signature_agent`).
-_JSON_HEADERS = ("headers", "RequestHeaders", "requestHeaders", "request_headers")
-_SIG_FIELDS = {
-    "sig_agent": ("signature-agent", "signature_agent", "http_signature_agent", "signatureagent"),
-    "sig_input": ("signature-input", "signature_input", "http_signature_input", "signatureinput"),
-}
-
-
-def _signature_headers(record: dict) -> dict:
-    """`Signature-Agent` и `Signature-Input` из JSON-строки лога, если они там есть."""
-    found = {}
-    sources = [record] + [record[n] for n in _JSON_HEADERS if isinstance(record.get(n), dict)]
-    for source in sources:
-        for key, value in source.items():
-            flat = str(key).lower()
-            for field, names in _SIG_FIELDS.items():
-                if flat in names and field not in found and value not in (None, "", "-", []):
-                    if isinstance(value, (list, tuple)):
-                        value = value[0] if value else ""
-                    found[field] = str(value)
-    return found
-
-
-def _open(path: str):
-    if path.endswith(".gz"):
-        return gzip.open(path, "rt", encoding="utf-8", errors="replace")
-    return open(path, "r", encoding="utf-8", errors="replace")
 
 
 def _is_page(path: str) -> bool:
@@ -364,11 +173,7 @@ def read_logs(paths: list, site: str = "") -> dict:
     lines = matched = header_lines = 0
     first = last = ""
     for path in paths:
-        if not os.path.exists(path):
-            raise SourceError(tr("Лог {a0} не найден.", a0=path))
-        if os.path.isdir(path):
-            raise SourceError(tr("{a0} — каталог; нужен файл лога (можно .gz).", a0=path))
-        with _open(path) as fh:
+        with open_log(path) as fh:
             for raw in _lines(fh, path, broken):
                 lines += 1
                 hit = parse_line(raw)
@@ -505,15 +310,6 @@ def _referrals(referred: list) -> dict:
     return {"total": len(referred),
             "assistants": [{"name": n, "visits": c} for n, c in by_assistant.most_common()],
             "pages": [{"path": p, "visits": c} for p, c in pages.most_common(20)]}
-
-
-def _lines(fh, path: str, broken: list):
-    """Строки лога; обрезанный или битый .gz отдаёт то, что успел, и помечается."""
-    try:
-        for raw in fh:
-            yield raw
-    except (EOFError, zlib.error, OSError) as exc:
-        broken.append((path, str(exc)))
 
 
 def _aggregate(events: list) -> dict:

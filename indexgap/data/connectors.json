@@ -1,6 +1,6 @@
 {
-  "source": "Checked on the date below. Cloudflare: developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/ and developers.cloudflare.com/ai-crawl-control/ (read directly). Ahrefs: the tool list and the `doc` schema of the Ahrefs remote MCP connector itself (site-explorer-organic-keywords, gsc-pages, gsc-keywords, gsc-ctr-by-position, site-explorer-top-pages, site-explorer-referring-domains, site-explorer-anchors, bot-analytics-crawled-pages-by-crawler). DataForSEO: docs.dataforseo.com/v3/serp/google/organic/live/advanced/ and /task_get/advanced/ as served by the Context7 documentation mirror (docs.dataforseo.com and mcp.dataforseo.com were not reachable from the checking machine); the MCP address is the one DataForSEO gives for the claude.ai custom connector and was not opened. Brave, Bright Data, Perplexity, Topvisor (unofficial): npm registry metadata and README of @brave/brave-search-mcp-server, @brightdata/mcp, @perplexity-ai/mcp-server, @scom82/topvisor-mcp. Bing (unofficial): PyPI metadata of mcp-server-bwt. Topvisor API: topvisor.com was not reachable; the Context7 mirror of topvisor.com/ru/api/v2-services/ shows snapshots_2 but not the positions_2/history response, so no importer. Crunchbase: listed in the claude.ai connector directory; data.crunchbase.com was not reachable. Semrush, SE Ranking, SISTRIX, Similarweb: developer.semrush.com, seranking.com/api/integrations/mcp, sistrix.com/api/connection-to-chatbot-ai and developers.similarweb.com through the Context7 mirror (the sites were not reachable directly). Serpstat: npm registry metadata and README of @serpstat/serpstat-mcp-server. SpyFu and Keys.so: vendor sites not reachable; npm search only.",
-  "date": "2026-12-04",
+  "source": "Checked on the date below. Cloudflare: developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/ and developers.cloudflare.com/ai-crawl-control/ (read directly). Ahrefs: the tool list and the `doc` schema of the Ahrefs remote MCP connector itself (site-explorer-organic-keywords, gsc-pages, gsc-keywords, gsc-ctr-by-position, site-explorer-top-pages, site-explorer-referring-domains, site-explorer-anchors, bot-analytics-crawled-pages-by-crawler). DataForSEO: docs.dataforseo.com/v3/serp/google/organic/live/advanced/ and /task_get/advanced/ as served by the Context7 documentation mirror (docs.dataforseo.com and mcp.dataforseo.com were not reachable from the checking machine); the MCP address is the one DataForSEO gives for the claude.ai custom connector and was not opened. Brave, Bright Data, Perplexity, Topvisor (unofficial): npm registry metadata and README of @brave/brave-search-mcp-server, @brightdata/mcp, @perplexity-ai/mcp-server, @scom82/topvisor-mcp. Bing (unofficial): PyPI metadata of mcp-server-bwt. Topvisor API: topvisor.com was not reachable; the Context7 mirror of topvisor.com/ru/api/v2-services/ shows snapshots_2 but not the positions_2/history response, so no importer. Crunchbase: listed in the claude.ai connector directory; data.crunchbase.com was not reachable. Semrush, SE Ranking, SISTRIX, Similarweb: developer.semrush.com, seranking.com/api/integrations/mcp, sistrix.com/api/connection-to-chatbot-ai and developers.similarweb.com through the Context7 mirror (the sites were not reachable directly). Serpstat: npm registry metadata and README of @serpstat/serpstat-mcp-server. SpyFu and Keys.so: vendor sites not reachable; npm search only. Rank-tracker position exports (2026-12-05): see indexgap/data/trackers.json — only Ahrefs Rank Tracker is confirmed (API v3 rank-tracker/overview schema); the others are read by aliases.",
+  "date": "2026-12-05",
   "_comment": "MCP connectors people use next to IndexGap. IndexGap never installs, starts or calls an MCP server: the agent uses the connector, saves the result to a file, and an IndexGap command reads the file offline. mcp: official-remote (a remote server run by the vendor, added as a connector), official-local (a package from the vendor that runs on the user's machine), unofficial (a third-party package — it receives the user's API key, so review its code first), none (IndexGap only needs a key), unknown (no MCP could be confirmed from official pages). env lists a variable only when the vendor or its package documents it. feeds: which IndexGap command reads what the connector produces, and in which format; step is the IndexGap step (index, ctr, serp, links, crawlers, entity, cite, keywords). verified says what was checked and how; pending lists what is not supported yet and why.",
   "connectors": [
     {
@@ -63,6 +63,14 @@
             "ru": "CSV с колонкой keyword из keywords-explorer-matching-terms или related-terms (Keywords Explorer)",
             "en": "CSV with a keyword column from keywords-explorer-matching-terms or related-terms (Keywords Explorer)"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions ahrefs=FILE",
+          "format": {
+            "ru": "выгрузка позиций Ahrefs Rank Tracker (rank-tracker-overview: JSON {\"overviews\": […]} или CSV): ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; поля по документации API",
+            "en": "a Ahrefs Rank Tracker (rank-tracker-overview: JSON {\"overviews\": […]} or CSV) positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; fields as documented for the API"
+          }
         }
       ],
       "safety": null,
@@ -70,10 +78,7 @@
         "ru": "имена инструментов и поля — по списку инструментов и схеме `doc` подключённого коннектора Ahrefs; адрес сервера не проверялся",
         "en": "tool names and fields from the connected Ahrefs connector's tool list and `doc` schema; the server address was not checked"
       },
-      "pending": {
-        "ru": "позиции Rank Tracker (rank-tracker-overview) не импортируются: команды позиций нет, а ctr-gap нужны показы — бери gsc-keywords",
-        "en": "Rank Tracker positions (rank-tracker-overview) are not imported: there is no positions command, and ctr-gap needs impressions — use gsc-keywords"
-      }
+      "pending": null
     },
     {
       "id": "dataforseo",
@@ -244,6 +249,14 @@
             "ru": "CSV с колонкой keyword из выгрузки ключей Topvisor",
             "en": "CSV with a keyword column from the Topvisor keyword export"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions topvisor=FILE",
+          "format": {
+            "ru": "выгрузка позиций Topvisor «Позиции → Экспорт»: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
+            "en": "a Topvisor Rankings → Export positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
+          }
         }
       ],
       "safety": {
@@ -255,8 +268,8 @@
         "en": "package, author and the TOPVISOR_API_KEY variable from npm registry metadata and README (the author marks it unofficial)"
       },
       "pending": {
-        "ru": "импорт позиций Topvisor не сделан: ответ positions_2/history и формат выгрузки не сверены с документацией (topvisor.com недоступен с проверяющей машины)",
-        "en": "Topvisor positions import is not done: the positions_2/history response and the export format were not checked against the documentation (topvisor.com was not reachable from the checking machine)"
+        "ru": "выгрузка позиций читается по синонимам, но ответ API positions_2/history не импортируется: он не сверен с документацией (topvisor.com недоступен с проверяющей машины)",
+        "en": "the positions export is read by aliases, but the API positions_2/history response is not imported: it was not checked against the documentation (topvisor.com was not reachable from the checking machine)"
       }
     },
     {
@@ -433,6 +446,14 @@
             "ru": "CSV с колонкой keyword из выгрузки ключей Semrush",
             "en": "CSV with a keyword column from the Semrush keyword export"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions semrush=FILE",
+          "format": {
+            "ru": "выгрузка позиций Semrush Position Tracking: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
+            "en": "a Semrush Position Tracking positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
+          }
         }
       ],
       "safety": null,
@@ -441,8 +462,8 @@
         "en": "address and sign-in from developer.semrush.com (Semrush MCP) through the Context7 mirror; the site was not reachable from the checking machine"
       },
       "pending": {
-        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
-        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+        "ru": "столбцы выгрузки позиций не сверены с документацией вендора (справка недоступна с проверяющей машины): plan --positions читает её по синонимам и говорит об этом; в кривую CTR позиции без показов не идут",
+        "en": "the positions export columns were not checked against the vendor's documentation (the help was not reachable from the checking machine): plan --positions reads it by aliases and says so; positions without impressions do not enter the CTR curve"
       }
     },
     {
@@ -490,6 +511,14 @@
             "ru": "CSV с колонкой keyword из выгрузки ключей Serpstat",
             "en": "CSV with a keyword column from the Serpstat keyword export"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions serpstat=FILE",
+          "format": {
+            "ru": "выгрузка позиций Serpstat Rank Tracker: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
+            "en": "a Serpstat Rank Tracker positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
+          }
         }
       ],
       "safety": null,
@@ -498,8 +527,8 @@
         "en": "package in the @serpstat scope, maintained by Serpstat staff, SERPSTAT_API_TOKEN from the README in the npm registry; serpstat.com was not reachable"
       },
       "pending": {
-        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
-        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+        "ru": "столбцы выгрузки позиций не сверены с документацией вендора (справка недоступна с проверяющей машины): plan --positions читает её по синонимам и говорит об этом; в кривую CTR позиции без показов не идут",
+        "en": "the positions export columns were not checked against the vendor's documentation (the help was not reachable from the checking machine): plan --positions reads it by aliases and says so; positions without impressions do not enter the CTR curve"
       }
     },
     {
@@ -522,6 +551,14 @@
             "ru": "CSV с колонкой keyword из выгрузки ключей SE Ranking",
             "en": "CSV with a keyword column from the SE Ranking keyword export"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions seranking=FILE",
+          "format": {
+            "ru": "выгрузка позиций SE Ranking Rank Tracker: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
+            "en": "a SE Ranking Rank Tracker positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
+          }
         }
       ],
       "safety": null,
@@ -530,8 +567,8 @@
         "en": "address and sign-in from seranking.com/api/integrations/mcp through the Context7 mirror"
       },
       "pending": {
-        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
-        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+        "ru": "столбцы выгрузки позиций не сверены с документацией вендора (справка недоступна с проверяющей машины): plan --positions читает её по синонимам и говорит об этом; в кривую CTR позиции без показов не идут",
+        "en": "the positions export columns were not checked against the vendor's documentation (the help was not reachable from the checking machine): plan --positions reads it by aliases and says so; positions without impressions do not enter the CTR curve"
       }
     },
     {
@@ -554,6 +591,14 @@
             "ru": "CSV с колонкой keyword из выгрузки ключей SISTRIX",
             "en": "CSV with a keyword column from the SISTRIX keyword export"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions sistrix=FILE",
+          "format": {
+            "ru": "выгрузка позиций SISTRIX: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
+            "en": "a SISTRIX positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
+          }
         }
       ],
       "safety": null,
@@ -562,8 +607,8 @@
         "en": "address and sign-in from sistrix.com/api/connection-to-chatbot-ai through the Context7 mirror"
       },
       "pending": {
-        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
-        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+        "ru": "столбцы выгрузки позиций не сверены с документацией вендора (справка недоступна с проверяющей машины): plan --positions читает её по синонимам и говорит об этом; в кривую CTR позиции без показов не идут",
+        "en": "the positions export columns were not checked against the vendor's documentation (the help was not reachable from the checking machine): plan --positions reads it by aliases and says so; positions without impressions do not enter the CTR curve"
       }
     },
     {
@@ -618,6 +663,14 @@
             "ru": "CSV с колонкой keyword из выгрузки ключей Keys.so",
             "en": "CSV with a keyword column from the Keys.so keyword export"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap plan --positions keys-so=FILE",
+          "format": {
+            "ru": "выгрузка позиций Keys.so: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
+            "en": "a Keys.so positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
+          }
         }
       ],
       "safety": {
@@ -629,8 +682,8 @@
         "en": "keys.so was not reachable from the checking machine; only a third-party npm package was found"
       },
       "pending": {
-        "ru": "импорта позиций нет: у IndexGap нет команды позиций, а ctr-gap нужны показы — выгрузка трекера без показов в кривую CTR не годится; формат CSV не сверен с документацией",
-        "en": "no positions import: IndexGap has no positions command, and ctr-gap needs impressions — a tracker export without impressions does not fit the CTR curve; the CSV format was not checked against the documentation"
+        "ru": "столбцы выгрузки позиций не сверены с документацией вендора (справка недоступна с проверяющей машины): plan --positions читает её по синонимам и говорит об этом; в кривую CTR позиции без показов не идут",
+        "en": "the positions export columns were not checked against the vendor's documentation (the help was not reachable from the checking machine): plan --positions reads it by aliases and says so; positions without impressions do not enter the CTR curve"
       }
     }
   ]

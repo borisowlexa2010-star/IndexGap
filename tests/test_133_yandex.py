@@ -26,6 +26,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
+from helpers import needs_repo_files
 
 from indexgap import (aeo, checks, cli, crawlers, engines, publish, refdata, repair, report,
                       sources, yandex_webmaster)
@@ -83,6 +84,10 @@ class TestYandexAdditional(unittest.TestCase):
         self.assertIn(code, repair.SITE_LEVEL)
         # Выключается вместе с остальными проверками robots.txt (--no-aeo).
         self.assertIn(code, cli.AEO_CODES)
+
+    @needs_repo_files("docs")
+    def test_docs_page(self):
+        code = "yandex-additional-blocked"
         self.assertTrue(os.path.exists(os.path.join(ROOT, "docs", "checks", code + ".html")))
 
     def test_ignore_accepts_the_new_code(self):
@@ -350,6 +355,7 @@ class TestIndexNowData(unittest.TestCase):
         got = engines.fetch_participants(cache_path_dir=cache, offline=True)
         self.assertEqual(got["participants"], refdata.load("indexnow.json")["participants"])
 
+    @needs_repo_files("docs")
     def test_docs_say_google_is_not_in_indexnow(self):
         with open(os.path.join(ROOT, "docs", "commands", "notify.html"), encoding="utf-8") as fh:
             text = fh.read()
@@ -360,6 +366,7 @@ class TestIndexNowData(unittest.TestCase):
         self.assertIn("Deploy Hook", text)
         self.assertIn("postbuild", text)
 
+    @needs_repo_files("docs")
     def test_docs_on_vercel_log_mode(self):
         with open(os.path.join(ROOT, "docs", "commands", "doctor.html"), encoding="utf-8") as fh:
             text = fh.read()

@@ -196,7 +196,7 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
             a0=source, a1=SITEMAP_NS.strip("{}"), a2=namespace or tr("не объявлено")))
     tag = root.tag.rsplit("}", 1)[-1]
     if tag == "sitemapindex":
-        urls, errors, alternates, repeated, stamps = [], [], {}, False, []
+        urls, errors, alternates, repeated, stamps, news = [], [], {}, False, [], []
         locs = []
         for sm in [e for e in root
                    if e.tag.rsplit("}", 1)[-1] == "sitemap"]:
@@ -215,6 +215,7 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
                 stamps.extend(result.get("stamps") or [""] * len(result["urls"]))
                 _merge_alternates(alternates, result.get("alternates"))
                 warnings += [w for w in result.get("warnings") or () if w not in warnings]
+                news += result.get("news") or []
                 problem = result["error"]
                 repeated = repeated or bool(result.get("repeat"))
             if problem and problem not in errors:
@@ -224,11 +225,11 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
         if not urls and not errors and not repeated:
             errors.append(tr("{a0}: индекс не дал ни одного адреса", a0=source))
         return {"urls": urls, "error": "; ".join(errors[:5]), "alternates": alternates,
-                "warnings": warnings, "stamps": stamps}
+                "warnings": warnings, "stamps": stamps, "news": news}
 
     # Только <url>/<loc>: у <image:loc> и <video:loc> то же имя, и 831
     # картинка каталога виз засчитывалась страницами sitemap.
-    urls, alternates, lastmods, stamps = [], {}, [], []
+    urls, alternates, lastmods, stamps, news = [], {}, [], [], []
     for url in root:
         if url.tag.rsplit("}", 1)[-1] != "url":
             continue
@@ -250,11 +251,38 @@ def read_sitemap(source: str, _depth: int = 0, _seen: set = None,
                  and "alternate" in (el.get("rel") or "").lower()]
         if links:
             _merge_alternates(alternates, {loc: links})
+        entry = _news_entry(url)
+        if entry is not None:
+            news.append(dict(entry, loc=loc))
     if not urls:
         return {"urls": [], "error": tr("{a0}: в файле нет ни одного <loc>", a0=source)}
     warnings += _urlset_warnings(source, urls, lastmods, len(data))
     return {"urls": urls, "error": "", "alternates": alternates, "warnings": warnings,
-            "stamps": stamps}
+            "stamps": stamps,
+            "news": [{"source": source, "entries": news}] if news else []}
+
+
+NEWS_NS = "{http://www.google.com/schemas/sitemap-news/0.9}"
+
+
+def _news_entry(url) -> dict:
+    """
+    `<news:news>` внутри `<url>` новостного sitemap Google: название и язык
+    издания, дата публикации, заголовок. Пустые поля — пустые строки: их
+    отсутствие и есть то, о чём скажет проверка. Нет `<news:news>` — None.
+    """
+    block = next((el for el in url if el.tag == NEWS_NS + "news"), None)
+    if block is None:
+        return None
+
+    def text(parent, name):
+        el = parent.find(NEWS_NS + name) if parent is not None else None
+        return (el.text or "").strip() if el is not None else ""
+
+    publication = block.find(NEWS_NS + "publication")
+    return {"name": text(publication, "name"), "language": text(publication, "language"),
+            "date": text(block, "publication_date"), "title": text(block, "title"),
+            "blocks": sum(1 for el in url if el.tag == NEWS_NS + "news")}
 
 
 # Пределы протокола sitemaps.org для одного файла: файл больше поисковик
@@ -320,9 +348,10 @@ def read_sitemaps(sources, fetcher=None) -> dict:
     """
     if isinstance(sources, str):
         sources = [sources]
-    urls, seen, errors, alternates, warnings, dated = [], set(), [], {}, [], []
+    urls, seen, errors, alternates, warnings, dated, news = [], set(), [], {}, [], [], []
     for source in sources or ():
         result = read_sitemap(source, fetcher=fetcher)
+        news += result.get("news") or []
         if result.get("error"):
             errors.append(f"{source}: {result['error']}")
         warnings += [w for w in result.get("warnings") or () if w not in warnings]
@@ -335,7 +364,7 @@ def read_sitemaps(sources, fetcher=None) -> dict:
             dated.append({"source": source, "built": _built_on(source),
                           "stamps": dict(zip(result["urls"], result.get("stamps") or ()))})
     return {"urls": urls, "errors": errors, "alternates": alternates, "warnings": warnings,
-            "lastmods": dated}
+            "lastmods": dated, "news": news}
 
 
 def _built_on(source: str) -> list:

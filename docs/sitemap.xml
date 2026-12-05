@@ -63,6 +63,7 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/index-uncovered.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/index.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/indexnow-missing.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/job-markup-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/js-shell.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/jsonld-broken.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/jsonld-faq-invisible.html</loc></url>
@@ -81,11 +82,13 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/maps-listing-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/markdown-leftover.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/market-engine-missing.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/merchant-policy-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/microdata-mismatch.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/mixed-script-word.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/mojibake.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/near-duplicate.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/new-finding.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/news-sitemap.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-answer.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-author.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/no-date.html</loc></url>
@@ -149,6 +152,7 @@
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/untracked-competitor.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/up-for-grabs.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/vague-anchor.html</loc></url>
+  <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/video-markup-missing.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/wrong-link-form.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/yandex-additional-blocked.html</loc></url>
   <url><loc>https://borisowlexa2010-star.github.io/IndexGap/checks/zh-hreflang-missing.html</loc></url>

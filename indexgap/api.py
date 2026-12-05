@@ -13,7 +13,7 @@
         print(issue["level"], issue["code"], issue["url"])
 
     api.finding("robots-blocks-all").weight     # 1
-    api.version()                                # "2.0.0"
+    api.version()                                # "2.1.0"
 
 `check` и `doctor` запускают ту же команду, что и командная строка, и
 возвращают те же данные, что она пишет в JSON рядом с отчётом (поле
@@ -48,7 +48,7 @@ class IndexgapError(RuntimeError):
 
 
 def version() -> str:
-    """Версия установленного пакета, например "2.0.0"."""
+    """Версия установленного пакета, например "2.1.0"."""
     return __version__
 
 

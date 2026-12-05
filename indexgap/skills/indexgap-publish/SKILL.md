@@ -202,5 +202,7 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
 * **Bing** — `indexgap bing pull` (свой код пакета, ключ `BING_WEBMASTER_API_KEY`),
   а не неофициальный MCP; `bing-pages.csv` → `doctor --indexed bing=bing-pages.csv`.
 * **Трекер позиций** (Topvisor, Semrush, SE Ranking, SISTRIX, Serpstat…) — позиции
-  без показов в `ctr-gap` не идут: ему нужны показы из Search Console или Ahrefs
-  `gsc-*`.
+  без показов в кривую CTR не идут: ей нужны показы из Search Console или Ahrefs
+  `gsc-*`. Выгрузку трекера добавь рядом: `indexgap ctr-gap gsc.zip --positions
+  topvisor.csv` — разрыв по полосам позиций, ключи топ-20 без показов в Search
+  Console и адреса трекера, которых нет в сборке.

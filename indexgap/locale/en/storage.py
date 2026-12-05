@@ -13,4 +13,10 @@ MESSAGES = {
     "каталоги перечисли в {a3}":
         "{a0}: {a1} is outside the project folder ({a2}). The MCP server reads and writes "
         "only there; list other folders in {a3}",
+    "сервер запущен в {a0} — домашнем каталоге или корне файловой системы, и "
+    "инструменты могут читать и писать всё внутри него. Перечисли каталоги проектов "
+    "в {a1} (через «{a2}») в настройках env клиента MCP":
+        "the server was started in {a0}, a home directory or filesystem root, so its tools "
+        "can read and write everything under it. List your project folders in {a1} "
+        "(separated by \"{a2}\") in the MCP client's env settings",
 }

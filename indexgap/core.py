@@ -1097,7 +1097,15 @@ def read_text(path: str) -> tuple:
             data = fh.read()
     except OSError as exc:
         raise SourceError(tr("{a0}: файл не читается ({a1}).", a0=path, a1=exc.strerror or exc))
+    return decode_bytes(data, path)
 
+
+def decode_bytes(data: bytes, path: str = "") -> tuple:
+    """
+    Байты → (текст, кодировка) по тем же правилам, что `read_text`: BOM,
+    UTF-16 без BOM, UTF-8, объявленная кодировка, cp1251/cp1252. `path` —
+    только для текста ошибки. Нужна отдельно для файлов внутри архива.
+    """
     for bom, encoding in BOMS:
         if data.startswith(bom):
             try:

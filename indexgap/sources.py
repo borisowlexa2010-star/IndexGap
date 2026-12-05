@@ -34,12 +34,11 @@ CSV с любым разделителем и любой кодировкой, X
 from __future__ import annotations
 
 import csv
-import io
 import json
 import os
 import re
 
-from . import core
+from . import core, tabular
 from .core import SourceError, read_text
 from .i18n import N_, tr
 
@@ -449,15 +448,10 @@ def _rows_from_text(text: str) -> list:
     if sample and all(_BARE_URL.match(line) for line in sample):
         return _read_lines(text)
 
+    # Разделитель и предел ячейки (131 072 символа у модуля csv; текст
+    # страницы в выгрузке краулера ронял команду) — общие, в tabular.
     try:
-        dialect = csv.Sniffer().sniff(text[:8192], delimiters=",;\t|")
-    except csv.Error:
-        dialect = csv.excel
-    # Предел модуля csv — 131 072 символа на ячейку. Ячейка длиннее (текст
-    # страницы в выгрузке краулера) роняла команду трейсбеком.
-    csv.field_size_limit(core.MAX_INPUT_BYTES)
-    try:
-        return list(csv.reader(io.StringIO(text, newline=""), dialect))
+        return tabular.rows(text)
     except csv.Error as exc:
         raise SourceError(tr("таблица не читается ({a0})", a0=exc))
 
@@ -509,15 +503,7 @@ def _read_zip_tables(path: str) -> list:
                 except Exception:
                     continue
                 total += max(0, len(raw) - archive.getinfo(name).file_size)
-                for codec in ("utf-8-sig", "utf-8", "cp1251", "latin-1"):
-                    try:
-                        text = raw.decode(codec)
-                        break
-                    except UnicodeDecodeError:
-                        continue
-                else:
-                    continue
-                rows = _rows_from_text(text)
+                rows = _rows_from_text(tabular.decode(raw, name))
                 score = _url_score(rows)
                 if score > best_score:
                     best, best_score = rows, score
@@ -568,16 +554,7 @@ def zip_issue(path: str) -> str:
                     continue
                 # Как у Table.csv рядом: Metadata.csv, пересохранённый в Excel,
                 # бывает в UTF-16 или cp1251 — и тогда «не в индексе» терялось.
-                if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
-                    text = raw.decode("utf-16", "replace")
-                else:
-                    for codec in ("utf-8-sig", "cp1251"):
-                        try:
-                            text = raw.decode(codec)
-                            break
-                        except UnicodeDecodeError:
-                            text = raw.decode("utf-8-sig", "replace")
-                for row in _rows_from_text(text):
+                for row in _rows_from_text(tabular.decode(raw, name)):
                     if (len(row) >= 2 and str(row[0]).strip().lower() in _ISSUE_KEYS
                             and str(row[1]).strip()):
                         return str(row[1]).strip()

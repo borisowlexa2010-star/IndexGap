@@ -34,9 +34,7 @@ brand.json:
 
 from __future__ import annotations
 
-import csv
 import hashlib
-import io
 import json
 import os
 import re
@@ -265,15 +263,11 @@ def read_prompts(path: str) -> dict:
     байтам файла: пересохранённый Excel'ем файл остаётся тем же набором,
     а изменённый вопрос — уже другим.
     """
-    from .core import read_text
+    from . import tabular
     if not os.path.isfile(path):
         raise SourceError(tr("Файл с вопросами {a0} не найден.", a0=path))
-    text, _ = read_text(path)
-    text = text.lstrip("﻿")
-    first = text.splitlines()[0] if text.strip() else ""
-    delimiter = ";" if first.count(";") > first.count(",") else (
-        "\t" if first.count("\t") > first.count(",") else ",")
-    reader = csv.DictReader(io.StringIO(text), delimiter=delimiter)
+    text, _ = tabular.read_text(path)
+    reader = tabular.dict_reader(text)
     fields = [(f or "").strip().lower() for f in (reader.fieldnames or [])]
     if "id" not in fields or "prompt" not in fields:
         raise SourceError(tr("{a0}: нужны колонки id и prompt (и желательно words, type, "

@@ -273,7 +273,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.0.0
+- uses: borisowlexa2010-star/IndexGap@v2.1.0
   with:
     root: out
     site: https://example.com
@@ -297,7 +297,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.0.0
+- uses: borisowlexa2010-star/IndexGap@v2.1.0
   with:
     root: out
     site: https://example.com
@@ -452,9 +452,12 @@ ISO 15924 (`zh-Hans`, `sr-Latn`), страна по ISO 3166-1. `es-419`, `en-UK
 
 **ИИ-ответы Google по языкам.** `doctor` перечисляет языки страниц сайта и для
 каждого — подтверждены ли на нём AI Overviews и AI Mode
-(`indexgap/data/google_ai.json`, с датой). Списки Google удалось сверить лишь
-частично, поэтому язык вне их получает находку уровня info
+(`indexgap/data/google_ai.json`). С 2.1 там полные списки языков и стран со
+страниц справки Google, с датой чтения; Google меняет их без объявлений,
+поэтому язык вне списка получает находку уровня info
 `google-ai-language-unconfirmed`: «не могу подтвердить», а не «не обслуживается».
+С `"markets"` в indexgap.json блок называет и рынки проекта, где ни AI Overviews,
+ни AI Mode в справке нет.
 
 **Один факт на всех языках.** `fact-drift` сравнивает цены и проценты
 страницы с её переводами в одном кластере hreflang: сбор `$35`, ставший
@@ -955,7 +958,8 @@ SpyFu, Keys.so и Similarweb, есть ли официальный MCP, как �
 команда читает выгрузку и в каком формате и что проверено. Например: Ahrefs
 `gsc-pages` → `ctr-gap`; ответ SERP API DataForSEO (Google Organic) →
 `ctr-gap --serp`; файлы Logpush → `crawlers --import cloudflare`; Bing — через
-`indexgap bing pull`, а не неофициальный MCP; ключи из любого трекера → `plan`.
+`indexgap bing pull`, а не неофициальный MCP; ключи из любого трекера → `plan`,
+выгрузки позиций → `plan --positions` и `ctr-gap --positions`.
 Неофициальный сервер получает ваш ключ API — сначала прочитайте его код.
 
 - **Откуда ответы.** Из приложений, которыми пользуются люди: из папки
@@ -1022,6 +1026,62 @@ Crawl (`not-in-common-crawl`).
 звонки, маршруты, клики на сайт). `indexgap analytics` печатает ещё канал
 «Maps» для GA4 и сегмент Метрики, `doctor --logs` считает людей с карт (нижняя
 граница: приложения карт обычно не передают referrer).
+
+`--stats` (2.1) читает выгрузки статистики других кабинетов и печатает их одной
+таблицей с Google Business Profile — показы, звонки, маршруты и клики на сайт по
+каждой карте:
+
+```bash
+indexgap maps --perf gbp.json --stats yandex=yandex-stat.xlsx \
+  --stats apple=insights.csv --stats 2gis=2gis.xlsx
+```
+
+- **Яндекс Бизнес** — «Статистика → Профиль на Яндексе», стрелка выгрузки на
+  графике (Excel, по дням, неделям или месяцам). Справка называет метрики
+  («Переходов в профиль компании», «Проложено маршрутов», «Нажатий
+  «Позвонить»», «Переходов на сайт»), но не столбцы файла.
+- **Apple Business Connect** — Insights → Download (CSV, Total, Daily, Weekly
+  или Monthly): Place card views и действия Website, Call, Directions.
+- **2ГИС** — статистика личного кабинета; справку о выгрузке открыть не удалось.
+
+Столбцы не описаны ни у кого из трёх, поэтому файл читается по синонимам
+метрик на русском и английском — метрики в столбцах и дни в строках или
+наоборот, а строка «Итого» второй раз не складывается. Синонимы, страница и
+дата проверки лежат в `perf` каждой карты в `indexgap/data/maps.json`
+(`"confirmed": false`), и вывод говорит, что итоги взяты по синонимам. Карта
+узнаётся по словам в файле или по имени; метка (`yandex=`, `apple=`, `2gis=`)
+сильнее. «Показы» у карт разные — у Google показы карточки, у Яндекса переходы
+в профиль, у Apple просмотры карточки, — поэтому сравнивайте динамику одной
+карты, а не карты между собой.
+
+**Выгрузки трекеров позиций.** Трекер знает позицию, ранжирующийся адрес и
+частоту каждого ключа, но не показы и клики, поэтому в кривую CTR его строки не
+идут. `--positions` (2.1) у `plan` и `ctr-gap` превращает их в картину разрыва:
+
+```bash
+indexgap plan --positions topvisor.csv                 # ключи трекера и есть план
+indexgap plan keywords.csv --positions semrush.csv     # где под ключ уже есть страница
+indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json
+```
+
+В выводе — ключи и частота по полосам позиций (1–3, 4–10, 11–20, 21–100, нет в
+выдаче), ключи рядом с топом и спрос без позиции по убыванию частоты. `plan`
+добавляет ключи плана, под которые трекер уже видит страницу в топ-20 (новая
+заготовка будет с ней конкурировать); `ctr-gap` — адреса трекера, которых нет в
+сборке, и ключи топ-20 без показов в выгрузке Search Console (другой поисковик
+или регион, либо спрос ниже порога панели). JSON — в `plan --json` и
+`ctr-gap --out`, ключ `positions`.
+
+Трекер узнаётся по шапке или имени файла; метка (`--positions serpstat=файл.csv`)
+сильнее, а неузнанный файл — ошибка со списком меток и увиденных заголовков.
+Позиции по датам в столбцах (Topvisor, Semrush `<домен>_ГГГГММДД` с `…_landing`)
+сводятся к последней дате, несколько строк одного ключа — к лучшей позиции.
+`indexgap/data/trackers.json` хранит страницу и дату по каждому трекеру. Формат
+сверен только у Ahrefs Rank Tracker (API v3 `rank-tracker/overview`, JSON
+`{"overviews": […]}` или CSV с `keyword, position, url, volume`); Topvisor,
+Semrush, SE Ranking, Serpstat, SISTRIX и Keys.so читаются по синонимам на
+русском и английском — их справка с проверяющей машины не открылась, — и вывод
+называет взятые столбцы.
 
 Из приложений распознаются ChatGPT, Gemini, Perplexity, Claude, Copilot,
 Google AI Mode, DeepSeek, Qwen, Quark, Kimi, Doubao, Yuanbao, ERNIE, GLM, Алиса AI,
@@ -1327,7 +1387,9 @@ Skills → добавить скилл. Готовые ZIP прикладыва�
 в сеть инструмент ходит только с `send: true`. Пути в аргументах и `out_dir` —
 только внутри каталога, где запущен сервер, или каталогов из `INDEXGAP_MCP_ROOTS`
 (через разделитель, как в `PATH`); хранилище ключей и файлы `.env` не читаются
-никогда, а значения ключей в ответе заменены на `***`.
+никогда, а значения ключей в ответе заменены на `***`. Сервер, запущенный из
+домашнего каталога или корня файловой системы без `INDEXGAP_MCP_ROOTS`, один раз
+предупреждает об этом в stderr.
 
 ```bash
 claude mcp add --scope user indexgap -- uvx indexgap mcp      # Claude Code
@@ -1373,7 +1435,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.0.0
+  rev: v2.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

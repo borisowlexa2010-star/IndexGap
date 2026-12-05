@@ -20,8 +20,10 @@ official-local, unofficial, none, unknown), адрес или пакет, как
     Ahrefs. Принимается весь ответ, список `tasks`, одна задача или сами
     `result`.
 
-Позиции трекеров (Topvisor, Semrush, SE Ranking…) не импортируются: формат
-их выгрузок не сверен с документацией, а `ctr-gap` без показов не работает.
+Выгрузки позиций трекеров (Topvisor, Semrush, SE Ranking…) читает модуль
+`trackers` (`plan --positions`, `ctr-gap --positions`): формат сверен только у
+Ahrefs Rank Tracker, остальные — по синонимам столбцов. В кривую CTR позиции
+без показов не идут.
 """
 
 from __future__ import annotations

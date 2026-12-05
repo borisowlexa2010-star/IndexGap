@@ -128,9 +128,9 @@ Shopping, app stores, forums) are covered in
 | [`markets`](https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html) | which search engines and consoles your countries need |
 | [`bing`](https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html) | Bing Webmaster API: queries, pages and crawl errors to CSV |
 | [`crawlers`](https://borisowlexa2010-star.github.io/IndexGap/commands/crawlers.html) | bot visits by index from Cloudflare Logpush, Ahrefs or an access log |
-| [`ctr-gap`](https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html) | snippets below your own CTR curve → `ctr_targets.csv` |
+| [`ctr-gap`](https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html) | snippets below your own CTR curve → `ctr_targets.csv`; `--positions` adds a rank-tracker export |
 | [`timeline`](https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html) | which content worked, against when it was published and edited |
-| [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | which map listings your markets need, NAP, Business Profile performance |
+| [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | which map listings your markets need, NAP, Business Profile performance; `--stats` reads Yandex Business, Apple Business Connect and 2GIS exports |
 
 **AI visibility**
 
@@ -155,7 +155,7 @@ Shopping, app stores, forums) are covered in
 
 | Command | What it does |
 |---|---|
-| [`plan`](https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html) | audit the keyword set before a single page is generated |
+| [`plan`](https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html) | audit the keyword set before a single page is generated; `--positions` reads a rank-tracker export |
 | [`fetch`](https://borisowlexa2010-star.github.io/IndexGap/commands/fetch.html) | no build? download the live site for `check` |
 | [`portfolio`](https://borisowlexa2010-star.github.io/IndexGap/commands/portfolio.html) | every site you own, in one run |
 | [`domain-check`](https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html) | a domain's Wayback history before you buy it |
@@ -176,7 +176,7 @@ previous build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.0.0
+- uses: borisowlexa2010-star/IndexGap@v2.1.0
   with:
     root: out
     site: https://example.com
@@ -187,7 +187,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.0.0
+  rev: v2.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

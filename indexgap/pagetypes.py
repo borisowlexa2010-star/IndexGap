@@ -20,7 +20,10 @@ keystone», и если такой страницы нет, его ответ п
     Product/Offer (`product-markup-missing`), статью без
     `max-image-preview:large` для Discover (`discover-image-preview`),
     местный бизнес без LocalBusiness (`localbusiness-missing`), сайт
-    приложения без ссылок на магазины и без Smart App Banner;
+    приложения без ссылок на магазины и без Smart App Banner, вакансию без
+    JobPosting (`job-markup-missing`), плеер без VideoObject
+    (`video-markup-missing`), новостной sitemap (`news-sitemap`) и
+    карточки товаров без условий возврата и доставки (`merchant-policy-missing`);
   * раскладывает запросы выгрузки Search Console по намерениям и называет
     намерения, которым на сайте не отвечает ни один тип страницы.
 
@@ -44,7 +47,9 @@ __all__ = ["types", "intents", "classify", "coverage", "run", "query_intent",
 # проверку (прогон без профиля бизнеса) от исправленных находок.
 CODES = frozenset({"pagetype-missing", "pricing-opaque", "comparison-unnamed",
                    "product-markup-missing", "discover-image-preview",
-                   "localbusiness-missing", "app-store-link-missing", "app-banner-missing"})
+                   "localbusiness-missing", "app-store-link-missing", "app-banner-missing",
+                   "job-markup-missing", "video-markup-missing", "news-sitemap",
+                   "merchant-policy-missing"})
 
 # Спрос меньше этого числа показов в «спрос без страницы» не идёт: один показ
 # по случайному запросу — не спрос.
@@ -301,12 +306,14 @@ def coverage(pages: list) -> dict:
     return dict(found)
 
 
-def run(pages: list, profile: str, expects: dict, site: str = "") -> dict:
+def run(pages: list, profile: str, expects: dict, site: str = "", sitemap=None) -> dict:
     """
     Покрытие типов страниц для профиля бизнеса и проверки страниц этих типов.
 
     `expects` — тип → уровень (`warning` — без такой страницы бизнесу этого
     типа не ответить на главный запрос, `info` — обычно есть у таких сайтов).
+    `sitemap` — результат `doctor.read_sitemaps` для проверки новостного
+    sitemap; None — sitemap не читался.
     Возвращает {"issues", "found", "missing", "external"}.
     """
     live = _live(pages)
@@ -341,6 +348,14 @@ def run(pages: list, profile: str, expects: dict, site: str = "") -> dict:
         issues += _local_markup(live)
     if profile == "app":
         issues += _app_links(pages, external)
+    # Разметка, которой требует сама страница, — у любого профиля: вакансии
+    # и видео бывают на сайте любого бизнеса.
+    for page in live:
+        issues += _job_posting(page)
+        issues += _video_object(page)
+    issues += _news_sitemap(live, sitemap, profile)
+    if "product" in expects:
+        issues += _merchant_policy(live, found.get("product", ()))
     return {"issues": issues, "found": {k: len(v) for k, v in found.items()},
             "missing": missing, "external": external}
 
@@ -568,6 +583,393 @@ def _app_links(pages: list, external: dict) -> list:
                           "content=\"app-id=…\"> (Smart App Banner) нет ни на одной странице — "
                           "Safari на iPhone не предложит открыть или установить приложение")))
     return issues
+
+
+# ── разметка, которой требует тип страницы ──────────────────────────────────
+#
+# Вакансия, видео, новость, предложение магазина: у каждого вида у Google своя
+# документация со списком обязательных и рекомендованных свойств. Списки и
+# адреса документации — в `indexgap/data/structured_data.json`, с датой
+# чтения. Обязательное свойство пропущено — warning (страница не годится для
+# расширенного результата), рекомендованное — info. Разметки нет вовсе — info:
+# это возможность, а не ошибка, и проверка срабатывает только на явных
+# признаках вида страницы (плеер на странице, кнопка отклика на вакансию),
+# а не на слове «видео» в тексте.
+
+def _sd() -> dict:
+    return refdata.load("structured_data.json")
+
+
+_WALK_CACHE = "_indexgap_ld_walk"
+
+
+def _ld_walk(page) -> list:
+    """
+    Все объекты JSON-LD страницы на любой глубине: (объект, типы родителя).
+    VideoObject живёт в `Article.video`, политика возврата — в
+    `Organization.hasMerchantReturnPolicy`: плоского списка `ld_items` мало.
+    """
+    cached = page.__dict__.get(_WALK_CACHE)
+    if cached is not None:
+        return cached
+    from .aeo import _ld_types, _load_ld
+    out = []
+    for raw in page.jsonld or ():
+        try:
+            data = _load_ld(raw)
+        except (ValueError, RecursionError):
+            continue
+        stack = [(data, frozenset(), 0)]
+        while stack:
+            node, parent, depth = stack.pop()
+            if depth > 12:
+                continue
+            if isinstance(node, list):
+                stack.extend((v, parent, depth + 1) for v in node)
+            elif isinstance(node, dict):
+                out.append((node, parent))
+                kinds = frozenset(_ld_types(node)) or parent
+                stack.extend((v, kinds, depth + 1) for v in node.values()
+                             if isinstance(v, (dict, list)))
+    # Вакансия, видео и политика магазина читают одну и ту же разметку:
+    # разбор — один раз на страницу, как у `ld_types`.
+    page.__dict__[_WALK_CACHE] = out
+    return out
+
+
+def _lower(item: dict) -> dict:
+    return {str(k).lower(): v for k, v in item.items()}
+
+
+def _of_type(page, name: str) -> list:
+    """Объекты JSON-LD страницы типа `name` (строчными) на любой глубине."""
+    from .aeo import _ld_types
+    return [node for node, _parent in _ld_walk(page) if name in _ld_types(node)]
+
+
+def _microdata_type(page, name: str) -> bool:
+    return bool(re.search(r"itemtype\s*=\s*[\"']?https?://schema\.org/" + name + r"\b",
+                          page.raw or "", re.I))
+
+
+def _past(value) -> bool:
+    """Дата ISO 8601 (`2026-01-31`, `2026-01-31T18:00:00Z`) раньше сегодняшней."""
+    from datetime import date
+    match = re.match(r"\s*(\d{4})-(\d{2})-(\d{2})", str(value or ""))
+    if not match:
+        return False
+    try:
+        return date(*(int(n) for n in match.groups())) < date.today()
+    except ValueError:
+        return False
+
+
+# Кнопка или ссылка отклика: страница одной вакансии, а не раздел «карьера».
+_APPLY = re.compile(
+    r"apply\s+(?:now|for\s+(?:this|the)\s+(?:job|position|role))|submit\s+(?:your\s+)?application|"
+    r"откликнуться|отклик(?:нуться)?\s+на\s+ваканси|jetzt\s+bewerben|postuler|postula(?:r|te)\s+"
+    r"(?:ahora|aqu[ií])|candidatar-se|candidatarsi|başvur|応募する|立即申请|지원하기|"
+    r"https?://(?:[\w-]+\.)?(?:greenhouse\.io|lever\.co|workable\.com|ashbyhq\.com|"
+    r"smartrecruiters\.com|recruitee\.com|personio\.(?:de|com)|hh\.ru)/", re.I)
+# Вакансия закрыта: так пишут на странице, которую забыли снять.
+_JOB_CLOSED = re.compile(
+    r"(?:this\s+)?(?:position|job|role|vacancy)\s+(?:has\s+been|is)\s+(?:filled|closed)|"
+    r"no\s+longer\s+(?:accepting\s+applications|available)|"
+    r"ваканси[яи]\s+(?:закрыта|больше\s+не\s+актуальна|в\s+архиве)|"
+    r"stelle\s+ist\s+(?:bereits\s+)?besetzt|offre\s+(?:est\s+)?(?:pourvue|expirée)|"
+    r"(?:vacante|oferta)\s+(?:cerrada|cubierta)", re.I)
+
+
+def _job_leaf(page) -> bool:
+    """
+    Страница одной вакансии без разметки: адрес глубже раздела вакансий,
+    есть отклик, и страница не список — не ссылается на соседние вакансии
+    своего раздела (`/careers/engineering/` со ссылками на `/careers/engineering/…`).
+    """
+    segments = _segments(page.url)
+    terms = set(types()["careers"]["url"]) | set(_sd()["job_posting"].get("sections") or ())
+    if len(segments) < 2 or not any(s in terms for s in segments[:-1]):
+        return False
+    if not _APPLY.search(page.raw or ""):
+        return False
+    base = urlsplit(page.url).path.rstrip("/") + "/"
+    children = {urlsplit(link).path for link in page.links or ()
+                if urlsplit(link).path.startswith(base) and urlsplit(link).path != base}
+    return len(children) < 2
+
+
+def _job_posting(page) -> list:
+    """
+    Вакансия и разметка JobPosting по документации Google.
+
+    Обязательны title, description, datePosted, hiringOrganization и
+    jobLocation; у полностью удалённой работы jobLocation заменяют
+    applicantLocationRequirements вместе с jobLocationType TELECOMMUTE.
+    JobPosting — только на странице одной вакансии. Закрытая вакансия
+    со своей разметкой должна нести validThrough в прошлом — или потерять
+    разметку, или отвечать 404/410.
+    """
+    from .aeo import _filled
+    rules = _sd()["job_posting"]
+    postings = _of_type(page, "jobposting")
+    if not postings:
+        if _microdata_type(page, "JobPosting") or not _job_leaf(page):
+            return []
+        return [("info", page.url, "job-markup-missing",
+                 tr("страница вакансии без разметки JobPosting: без неё вакансия не попадёт "
+                    "в поиск работы Google (title, description, datePosted, "
+                    "hiringOrganization, jobLocation)"))]
+    if len(postings) > 1:
+        return [("warning", page.url, "job-markup-missing",
+                 tr("на странице {a0} разметок JobPosting: Google разрешает её только на "
+                    "странице одной вакансии — список вакансий её не несёт, каждая "
+                    "вакансия размечается на своей странице", a0=len(postings)))]
+    values = _lower(postings[0])
+    gaps = [name for name in rules["required"] if not _filled(values.get(name))]
+    if "joblocation" in gaps:
+        kind = values.get("joblocationtype")
+        kinds = kind if isinstance(kind, list) else [kind]
+        remote = any(str(k).strip().lower() == rules["remote"]["location_type"] for k in kinds)
+        if remote and _filled(values.get("applicantlocationrequirements")):
+            gaps.remove("joblocation")
+    issues = []
+    if gaps:
+        names = {"dateposted": "datePosted", "hiringorganization": "hiringOrganization",
+                 "joblocation": tr("jobLocation (или applicantLocationRequirements и "
+                                   "jobLocationType TELECOMMUTE для удалённой работы)")}
+        issues.append(("warning", page.url, "job-markup-missing",
+                       tr("в разметке JobPosting нет обязательных свойств: {a0} — без них "
+                          "Google не покажет вакансию в поиске работы",
+                          a0=", ".join(names.get(g, g) for g in gaps))))
+    text = " ".join(p for p in (page.title, page.text) if p)
+    if _JOB_CLOSED.search(text) and not _past(values.get("validthrough")):
+        issues.append(("warning", page.url, "job-markup-missing",
+                       tr("вакансия закрыта по тексту страницы, а разметка JobPosting "
+                          "осталась без validThrough в прошлом — Google не разрешает "
+                          "просроченные вакансии: поставь validThrough прошедшей датой, "
+                          "убери разметку или отдай 404/410")))
+    return issues
+
+
+_VIDEO_TAG = re.compile(r"<video\b([^>]*)>", re.I)
+_IFRAME = re.compile(r"<iframe\b[^>]*?\s(?:data-)?src\s*=\s*[\"']?([^\"'\s>]+)", re.I)
+
+
+def _embedded_video(page) -> str:
+    """
+    Плеер на странице: `<video controls>` или `<iframe>` известного видеохостинга.
+    Фоновое `<video autoplay muted loop>` без `controls` — оформление, а не
+    видео, и не считается. Слово «видео» в тексте — тем более.
+    """
+    raw = page.raw or ""
+    for attrs in _VIDEO_TAG.findall(raw):
+        if re.search(r"(?:^|\s)controls\b", attrs, re.I):
+            return "<video controls>"
+    players = _sd()["video"]["players"]
+    for src in _IFRAME.findall(raw):
+        low = src.lower()
+        for host in players:
+            if host in low:
+                return host
+    return ""
+
+
+def _video_object(page) -> list:
+    """
+    Видео на странице и разметка VideoObject по документации Google.
+
+    Обязательны name, thumbnailUrl и uploadDate; contentUrl или embedUrl
+    рекомендованы. Разметки нет, а плеер есть — info: Google находит видео
+    и без неё, но хуже.
+    """
+    from .aeo import _filled
+    rules = _sd()["video"]
+    videos = _of_type(page, "videoobject")
+    if not videos:
+        player = _embedded_video(page)
+        if not player or _microdata_type(page, "VideoObject"):
+            return []
+        return [("info", page.url, "video-markup-missing",
+                 tr("на странице есть видеоплеер ({a0}), а разметки VideoObject нет — "
+                    "Google рекомендует её, чтобы видео попало в видеорезультаты: name, "
+                    "thumbnailUrl, uploadDate и contentUrl или embedUrl", a0=player))]
+    gaps, either = set(), False
+    for video in videos:
+        values = _lower(video)
+        gaps |= {name for name in rules["required"] if not _filled(values.get(name))}
+        either = either or not any(_filled(values.get(n)) for n in rules["one_of"])
+    if gaps:
+        names = {"thumbnailurl": "thumbnailUrl", "uploaddate": "uploadDate"}
+        return [("warning", page.url, "video-markup-missing",
+                 tr("в разметке VideoObject нет обязательных свойств: {a0} — без них видео "
+                    "не годится для видеорезультатов Google",
+                    a0=", ".join(names.get(g, g) for g in sorted(gaps))))]
+    if either:
+        return [("info", page.url, "video-markup-missing",
+                 tr("в разметке VideoObject нет ни contentUrl, ни embedUrl — Google "
+                    "рекомендует хотя бы одно: адрес файла видео или самого плеера, "
+                    "а не страницы"))]
+    return []
+
+
+_W3C = re.compile(r"^\d{4}-\d{2}-\d{2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?"
+                  r"(?:Z|[+-]\d{2}:\d{2}))?$")
+_ISO639 = re.compile(r"^[a-z]{2,3}$")
+_NEWS_TYPES = frozenset({"newsarticle", "reportage", "analysisnewsarticle",
+                         "opinionnewsarticle", "reviewnewsarticle", "backgroundnewsarticle"})
+
+
+def _news_label(source: str) -> str:
+    return source if "://" in source else (source.replace("\\", "/").rsplit("/", 1)[-1] or source)
+
+
+def _news_sitemap(live: list, sitemap, profile: str) -> list:
+    """
+    Новостной sitemap Google (`<news:news>`).
+
+    Есть — проверяется по документации: название и язык издания, дата
+    публикации и заголовок обязательны; язык — код ISO 639 (кроме zh-cn и
+    zh-tw); не больше 1000 `<news:news>` на файл; только статьи последних
+    двух дней. Нет — info только у издания (профиль media) со статьями
+    NewsArticle или разделом новостей: блогу новостной sitemap не нужен.
+    `sitemap` — результат `doctor.read_sitemaps`; None — sitemap не читался,
+    и об отсутствии сказать нечего.
+    """
+    from datetime import date, timedelta
+    if not sitemap:
+        return []
+    rules = _sd()["news_sitemap"]
+    files = sitemap.get("news") or []
+    issues = []
+    oldest = date.today() - timedelta(days=rules["max_age_days"])
+    for item in files:
+        where = _news_label(item.get("source") or "")
+        entries = item.get("entries") or []
+        problems = []
+        if len(entries) > rules["max_per_file"]:
+            problems.append(tr("{a0} <news:news> — больше {a1} на файл: раздели его на "
+                               "несколько", a0=len(entries), a1=rules["max_per_file"]))
+        missing = [e["loc"] for e in entries
+                   if not all(e.get(k) for k in ("name", "language", "date", "title"))]
+        if missing:
+            problems.append(tr("{a0} записей без обязательного <news:name>, <news:language>, "
+                               "<news:publication_date> или <news:title> (например, {a1})",
+                               a0=len(missing), a1=missing[0]))
+        language = sorted({e["language"] for e in entries if e.get("language")
+                           and not _ISO639.match(e["language"])
+                           and e["language"].lower() not in rules["language_exceptions"]})
+        if language:
+            problems.append(tr("язык не код ISO 639 из двух-трёх букв: {a0} (исключения — "
+                               "zh-cn и zh-tw)", a0=", ".join(language[:3])))
+        dates = [e["date"] for e in entries if e.get("date") and not _W3C.match(e["date"])]
+        if dates:
+            problems.append(tr("<news:publication_date> не в формате W3C: {a0}",
+                               a0=", ".join(sorted(set(dates))[:3])))
+        doubled = [e["loc"] for e in entries if (e.get("blocks") or 1) > 1]
+        if doubled:
+            problems.append(tr("у {a0} <url> больше одного <news:news>", a0=len(doubled)))
+        if problems:
+            issues.append(("warning", where, "news-sitemap",
+                           tr("новостной sitemap {a0} нарушает правила Google: {a1}",
+                              a0=where, a1="; ".join(problems))))
+        stale = 0
+        for entry in entries:
+            if _W3C.match(entry.get("date") or ""):
+                try:
+                    if date(*(int(n) for n in entry["date"][:10].split("-"))) < oldest:
+                        stale += 1
+                except ValueError:
+                    continue
+        if stale:
+            issues.append(("info", where, "news-sitemap",
+                           tr("в новостном sitemap {a0}: {a1} статей старше {a2} дней — Google "
+                              "просит держать в нём только статьи последних двух дней; "
+                              "старые убери из файла или сними с них <news:news>",
+                              a0=where, a1=stale, a2=rules["max_age_days"])))
+    if files or profile != "media" or not sitemap.get("urls"):
+        return issues
+    news = [p for p in live if ld_types(p) & _NEWS_TYPES
+            or (_segments(p.url)[:1] in (["news"], ["новости"]) and len(_segments(p.url)) > 1)]
+    if news:
+        issues.append(("info", "", "news-sitemap",
+                       tr("в sitemap нет ни одной записи <news:news>, а на сайте {a0} "
+                          "новостных статей (например, {a1}) — Google рекомендует изданиям "
+                          "новостной sitemap со статьями последних двух дней. Если он есть "
+                          "отдельным файлом, передай его через --sitemap",
+                          a0=len(news), a1=news[0].url)))
+    return issues
+
+
+def _given(value) -> bool:
+    """
+    Политика указана: заполненное значение, ссылка `@id` или узел своего
+    типа. Полноту самой политики здесь не проверяем — только что она есть.
+    """
+    from .aeo import _filled
+    if isinstance(value, list):
+        return any(_given(v) for v in value)
+    return _filled(value) or (isinstance(value, dict) and _filled(value.get("@type")))
+
+
+_PRODUCT_TYPES = frozenset({"product", "productgroup", "individualproduct", "productmodel"})
+_OFFER_TYPES = frozenset({"offer", "aggregateoffer"}) | _PRODUCT_TYPES
+
+
+def _merchant_policy(live: list, product_urls) -> list:
+    """
+    Условия возврата и доставки для карточек товаров Google (merchant listings).
+
+    Google рекомендует `hasMerchantReturnPolicy` и `shippingDetails` в Offer
+    или — лучше — общую политику на уровне организации:
+    `Organization.hasMerchantReturnPolicy` и `Organization.hasShippingService`.
+    Настройки в Merchant Center их тоже заменяют, поэтому находка одна на
+    сайт и уровня info. Карточки без Product с ценой здесь не считаются:
+    о них говорит `product-markup-missing`.
+    """
+    from .aeo import _ld_types
+    rules = _sd()["merchant_policy"]
+    org_return = org_shipping = False
+    for page in live:
+        for node, parent in _ld_walk(page):
+            kinds = frozenset(_ld_types(node))
+            values = _lower(node)
+            if kinds & _OFFER_TYPES or "offershippingdetails" in kinds:
+                continue
+            if _given(values.get(rules["organization"]["return"])):
+                org_return = True
+            if _given(values.get(rules["organization"]["shipping"])):
+                org_shipping = True
+            if "merchantreturnpolicy" in kinds and not parent & _OFFER_TYPES:
+                org_return = True
+    if org_return and org_shipping:
+        return []
+    wanted = set(product_urls or ())
+    no_return, no_shipping = [], []
+    for page in live:
+        if page.url not in wanted:
+            continue
+        products = [i for i in ld_items(page) if _ld_types(i) & _PRODUCT_TYPES]
+        offers = [o for p in products for o in _offers(p)]
+        if not offers:
+            continue
+        nodes = [_lower(n) for n in products + offers]
+        if not org_return and not any(_given(n.get("hasmerchantreturnpolicy")) for n in nodes):
+            no_return.append(page.url)
+        if not org_shipping and not any(_given(n.get("shippingdetails")) for n in nodes):
+            no_shipping.append(page.url)
+    gaps = []
+    if no_return:
+        gaps.append(tr("условий возврата (hasMerchantReturnPolicy) — у {a0}", a0=len(no_return)))
+    if no_shipping:
+        gaps.append(tr("условий доставки (shippingDetails) — у {a0}", a0=len(no_shipping)))
+    if not gaps:
+        return []
+    return [("info", "", "merchant-policy-missing",
+             tr("в разметке карточек товаров нет {a0} (например, {a1}), и общей политики "
+                "организации (Organization.hasMerchantReturnPolicy, hasShippingService) нет "
+                "ни на одной странице — Google рекомендует её для карточек товаров. Если "
+                "возврат и доставка заданы в Merchant Center, прими находку через ignore",
+                a0=tr(" и ").join(gaps), a1=(no_return or no_shipping)[0]))]
 
 
 # ── запросы ─────────────────────────────────────────────────────────────────

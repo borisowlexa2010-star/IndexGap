@@ -44,6 +44,7 @@ from .core import (BRIEF_MARKERS, OWN_BRIEF_MARKERS, SLOT_TEMPLATE, brief_prose,
                    find_slots, tokenize, visible_text)
 from .core import NOT_SHOWN, drop_spans
 from .i18n import tr
+from .lazyre import lazy_re
 from .settings import unit_word
 
 CONFIG = {
@@ -103,13 +104,13 @@ _SAME_SIGNS = str.maketrans({"٫": ".", "٬": ",", "٪": "%",
 # Невидимые знаки у самой цифры: ZWNJ, ZWJ, ZWSP, word joiner, мягкий перенос.
 # «۹۹‌٪» с ZWNJ не читалось как процент. Внутри слов ZWNJ нужен (персидский),
 # поэтому снимается только рядом с цифрой.
-_GLUE_AT_DIGIT = re.compile(r"(?<=\d)[\u200b-\u200d\u2060\u00ad\ufeff]+|[\u200b-\u200d\u2060\u00ad\ufeff]+(?=\d)")
+_GLUE_AT_DIGIT = lazy_re(r"(?<=\d)[\u200b-\u200d\u2060\u00ad\ufeff]+|[\u200b-\u200d\u2060\u00ad\ufeff]+(?=\d)")
 # Арабская запятая между разрядами: «١،٦٠٠ دولار» — 1600, а не 1 и 600.
-_ARABIC_THOUSANDS = re.compile(r"(?<![\d.,،])\d{1,3}(?:،\d{3})+(?![\d.,،]?\d)")
+_ARABIC_THOUSANDS = lazy_re(r"(?<![\d.,،])\d{1,3}(?:،\d{3})+(?![\d.,،]?\d)")
 # Персидская дробь через косую черту: «۳/۵ درصد» — 3.5%. Только между
 # персидскими или арабскими цифрами и перед процентом, множителем или валютой:
 # дату «۱۴۰۳/۰۵/۱۲» и оценку «۴/۵» это не трогает.
-_PERSIAN_SLASH = re.compile(
+_PERSIAN_SLASH = lazy_re(
     r"(?<![\d/])([\u0660-\u0669\u06f0-\u06f9]+)/([\u0660-\u0669\u06f0-\u06f9]+)(?![\d/])"
     r"(?=[ \u00a0\u200c]?(?:%|٪|درصد|هزار|میلیون|میلیارد|تومان|تومن|ریال|دلار|یورو))")
 
@@ -167,7 +168,7 @@ _SCALE_WORDS = "|".join(re.escape(w) for w in sorted(
     (k for k in SCALES if k[0] not in _CJK_SCALES and k not in _GLUED_SCALES),
     key=len, reverse=True))
 _CJK_SCALE = r"千[万萬]|천만|[" + _CJK_SCALES + r"]"
-_SCALE_AFTER = re.compile(
+_SCALE_AFTER = lazy_re(
     _SP + r"?(?:(" + _CJK_SCALE + "|" + "|".join(_GLUED_SCALES) + r")|("
     + _SCALE_WORDS + r")\.?(?![^\W\d_]))", re.I)
 
@@ -179,7 +180,7 @@ _SCALE_AFTER = re.compile(
 _PRICE_SCALES = {"m": 10**6, "mm": 10**6, "mn": 10**6, "mi": 10**6, "b": 10**9,
                  "cr": 10**7, "l": 10**5}
 # «$50 B&B» и «$5 M-F» — не миллиарды и не миллионы.
-_PRICE_SCALE_AFTER = re.compile(
+_PRICE_SCALE_AFTER = lazy_re(
     r"(?:" + _SP + r"?(?:((?i:mm|mn|mi|cr))|([MBL]))|(m))(?![\w&'’/\-]|\.\w)\.?")
 
 
@@ -230,7 +231,7 @@ def _scale_at(text: str, end: int) -> tuple:
     word = (match.group(1) or match.group(2)).lower()
     return SCALES.get(word, 1), match.end() - end
 
-PERCENT = re.compile(NOT_INSIDE + r"(" + NUMBER + r")\s*%")
+PERCENT = lazy_re(NOT_INSIDE + r"(" + NUMBER + r")\s*%")
 
 # Процент словом: «85 per cent», «85 процентов», «85 درصد». Без этого перевод,
 # где знак `%` заменён словом, выпадал из сравнения цифр между языками.
@@ -242,9 +243,9 @@ PERCENT_WORDS = (
 # Знак процента перед числом: так пишут по-турецки («%85'i»), по-курдски и
 # по-баскски. Перед знаком — начало, пробел или скобка, а не буква, цифра или
 # `=`/`/`: `a%20b` и `?q=%20` в адресе — не проценты.
-PERCENT_BEFORE = re.compile(r"(?:(?<=^)|(?<=[\s(«\"“„]))%(" + NUMBER + r")(?![\d%$]|[^\W\d_])", re.U)
+PERCENT_BEFORE = lazy_re(r"(?:(?<=^)|(?<=[\s(«\"“„]))%(" + NUMBER + r")(?![\d%$]|[^\W\d_])", re.U)
 
-PERCENT_WORD = re.compile(
+PERCENT_WORD = lazy_re(
     NOT_INSIDE + r"(" + NUMBER + r")" + _SP + r"?(?:" + PERCENT_WORDS + r")(?![^\W\d_])",
     re.I | re.U)
 
@@ -262,14 +263,14 @@ _ALL_CODES = frozenset((CURRENCY_CODES + "|" + _CASED_CODES).split("|"))
 # `RM 35`, `Rp 350.000`. Раньше такие цены не находились вовсе.
 LOCAL_PREFIXES = (r"(?:US|S|A|AU|C|CA|HK|NZ|NT|R|MX|COL|CL)\$|RM|Rp\.?|Rs\.?|₱|₫|₩|₪|₺|₴|₸|৳|"
                   r"฿|₦|₵|₡|₲|₭|₮|﷼|kr\.?|Dhs\.?|KSh|SFr\.")
-_LOCAL_PREFIX = re.compile(LOCAL_PREFIXES)
+_LOCAL_PREFIX = lazy_re(LOCAL_PREFIXES)
 # Знак с пробелом — «$ 2,900», «€ 1.900» — та же цена: так пишут в нидерландской,
 # немецкой и французской типографике. Но знак, перед которым стоит число
 # («1.900 € 12 Monate»), — это валюта после числа, а не перед следующим.
 # Иероглифы, кана и хангыль — буквы для `\w`, но пробелов в этих письменностях
 # нет: «价格为$450。», «料金は¥9,900。» — знак валюты стоит вплотную к слову.
 _CJK_LETTERS = "\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff"
-PREFIX_PRICE = re.compile(
+PREFIX_PRICE = lazy_re(
     r"(?:(?<![\w.,$])|(?<=[" + _CJK_LETTERS + r"]))((?:" + LOCAL_PREFIXES + r")[  \u00a0]?|[$€£¥₹₽฿](?=\d)|(?<!\d" + _SP + r")[$€£¥₹₽฿]" + _SP
     + r"|(?:" + CURRENCY_CODES + "|" + _CASED_CODES + r")[  \u00a0]?)(" + NUMBER + r")(?![\d])")
 
@@ -298,7 +299,7 @@ CJK_CURRENCY_WORDS = "米ドル|ドル|ユーロ|美元|美金|欧元|港元|新
 # «1.540,– €», «1508,-- €», «1510.-€», «18,000.- บาท», «2,50,000/- रुपये»:
 # прочерк вместо копеек перед валютой.
 _NO_CENTS = r"(?:[.,](?:--?|[–—])|/-)"
-SUFFIX_PRICE = re.compile(
+SUFFIX_PRICE = lazy_re(
     NOT_INSIDE + r"(" + NUMBER + r")" + _NO_CENTS + r"?"
     # Слово-множитель — целым словом: «18945 kgbp» — не тысячи фунтов.
     r"(?:" + _SP + r"?(?:" + _CJK_SCALE + "|" + "|".join(_GLUED_SCALES) + r"|(?:" + _SCALE_WORDS + r")(?:\.|(?![^\W\d_]))"
@@ -312,7 +313,7 @@ SUFFIX_PRICE = re.compile(
 # то, чего нет в списке единиц проекта, но что всё равно является фактом.
 # Отрицательный просмотр назад отсекает «топ-10», «айфон-15», «ГОСТ-12»:
 # число, приклеенное к слову дефисом, — часть названия, а не мера.
-GENERIC_FACT = re.compile(
+GENERIC_FACT = lazy_re(
     r"(?<![^\W\d_]-)" + NOT_INSIDE + "(" + NUMBER + ")[  \\u00a0]?(м²|м2|km²|" + unit_word(14)
     + "|[%°$€£₽¥₹])", re.U)
 
@@ -450,7 +451,7 @@ def _unit_forms(units: list) -> list:
 
 # Иероглифы, кана и хангыль: в этих письменностях нет пробелов, и за единицей
 # сразу идёт следующее слово — «44分です», «5ヶ月分», «34분입니다».
-_CJK_CHAR = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]")
+_CJK_CHAR = lazy_re(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff]")
 
 
 def build_fact_pattern(units: list):
@@ -523,11 +524,11 @@ def _scaled(raw: str, factor: int) -> str:
 
 # «14万5000円», «9万8千円», «14만 5000원» — одно число, 145000 и 98000. Раньше
 # множитель применялся к одному числу, и от цены оставался хвост «5000円».
-_CJK_COMPOUND = re.compile(r"(?<![\d.,])(\d{1,4})([万萬]|만" + _SP + r"?)(\d{1,4})([千천])?(?![\d.,]?\d)")
+_CJK_COMPOUND = lazy_re(r"(?<![\d.,])(\d{1,4})([万萬]|만" + _SP + r"?)(\d{1,4})([千천])?(?![\d.,]?\d)")
 
 
 # «1億2000万円», «3억 2천만원» — тоже одно число: 120000000 и 320000000.
-_CJK_OKU = re.compile(r"(?<![\d.,])(\d{1,4})([億亿]|억" + _SP + r"?)(\d{1,4})(千[万萬]|천만|[万萬]|만)"
+_CJK_OKU = lazy_re(r"(?<![\d.,])(\d{1,4})([億亿]|억" + _SP + r"?)(\d{1,4})(千[万萬]|천만|[万萬]|만)"
                       r"(?![\d.,]?\d)")
 
 
@@ -646,8 +647,8 @@ _LIST_AND = (r"(?:" + _SP + r"+(?:and|or|и|или|و|یا|und|oder|et|ou|y|o|e|
              # ивритское «ו» — через макаф или дефис («ו-149»).
              r"|" + _SP + r"+(?:و|ו[\-\u05be]?))")
 _LIST_COMMA = _SP + r"*[,،、;]" + _SP + r"*"
-_LIST_LAST = re.compile(NOT_INSIDE + r"(" + NUMBER + r")(?:" + _LIST_COMMA + r")?" + _LIST_AND + r"$", re.I)
-_LIST_MORE = re.compile(NOT_INSIDE + r"(" + NUMBER + r")" + _LIST_COMMA + r"$")
+_LIST_LAST = lazy_re(NOT_INSIDE + r"(" + NUMBER + r")(?:" + _LIST_COMMA + r")?" + _LIST_AND + r"$", re.I)
+_LIST_MORE = lazy_re(NOT_INSIDE + r"(" + NUMBER + r")" + _LIST_COMMA + r"$")
 MAX_LISTED = 6
 
 # Диапазон с одной единицей: «12–27 minutes», «4 to 6 months», «10–15%»,
@@ -656,20 +657,20 @@ MAX_LISTED = 6
 # «A4-5») — это название, а не край диапазона.
 _RANGE_JOIN = (r"(?:" + _SP + r"*[" + _HYPHEN_SIGNS + r"–—]" + _SP + r"*|" + _SP
                + r"+(?:to|до|bis|tot|à)" + _SP + r"+)")
-_RANGE_FIRST = re.compile(r"(?<![\w.,\-–—])(" + NUMBER + r")" + _RANGE_JOIN + r"$", re.I)
-_RANGE_SECOND = re.compile(_RANGE_JOIN + r"(" + NUMBER + r")(?![\d.,]?\d)(?![\w\-–—])", re.I)
+_RANGE_FIRST = lazy_re(r"(?<![\w.,\-–—])(" + NUMBER + r")" + _RANGE_JOIN + r"$", re.I)
+_RANGE_SECOND = lazy_re(_RANGE_JOIN + r"(" + NUMBER + r")(?![\d.,]?\d)(?![\w\-–—])", re.I)
 
 
 # Срок оплаты после цены: «a month», «per night», «/mo», «в месяц».
-_PER_PERIOD = re.compile(
+_PER_PERIOD = lazy_re(
     _SP + r"*(?:(?:a|an|per|each|every|в|за)" + _SP + r"+|/" + _SP + r"?)"
     r"(?:(?:months?|mo|years?|yr|weeks?|wk|nights?|days?|person)(?![^\W\d_])"
     r"|(?:месяц|мес|год|недел|ноч|сут|день|дн)[а-яё]*)"
     r"|" + _SP + r"*(?:monthly|yearly|annually|weekly|nightly|ежемесячно)(?![^\W\d_])", re.I)
 # Слово с заглавной после числа — имя: «1600 Oak Avenue», «2000 Main St».
-_NAME_AFTER = re.compile(_SP + r"+[A-ZА-ЯЁ][a-zа-яё]+")
+_NAME_AFTER = lazy_re(_SP + r"+[A-ZА-ЯЁ][a-zа-яё]+")
 # Но валюта и множитель с заглавной — продолжение цены: «2000 Euro», «2 Million».
-_SUFFIX_AFTER = re.compile(
+_SUFFIX_AFTER = lazy_re(
     _SP + r"*(?:(?:" + CURRENCY_WORDS + "|" + _SCALE_WORDS + r")(?![^\W\d_])|"
     r"(?:Per|A|Each)" + _SP + r")", re.I)
 
@@ -687,8 +688,8 @@ def _year_like(number: str) -> bool:
 
 # Год буддийской эры — «ปี 2569», «พ.ศ. 2569», «2569 BE» — тоже год, но только
 # с подписью эры: голое 2569 бывает и ценой.
-_BE_BEFORE = re.compile(r"(?:ปี|พ\.\s?ศ\.)" + _SP + r"*$")
-_BE_AFTER = re.compile(_SP + r"*(?:B\.\s?E\.|BE(?![^\W\d_]))")
+_BE_BEFORE = lazy_re(r"(?:ปี|พ\.\s?ศ\.)" + _SP + r"*$")
+_BE_AFTER = lazy_re(_SP + r"*(?:B\.\s?E\.|BE(?![^\W\d_]))")
 
 
 def _year_at(text: str, start: int, end: int, number: str) -> bool:
@@ -730,13 +731,13 @@ def _listed_before(text: str, start: int) -> list:
 
 # Только после оценки: «4.6 out of 5», «4,6 из 5», «4.6/5». «A deposit of 10
 # weeks» и «Kaution von 5 Monaten» — не шкала, и число не должно пропадать.
-_SCALE = re.compile(r"(\d(?:\s+(?!out\b)[^\W\d_]{1,12})?)(?:\s*\b(?:out\s+of|of|из|von|sur|su|de|na)\s+|\s?/\s?)"
+_SCALE = lazy_re(r"(\d(?:\s+(?!out\b)[^\W\d_]{1,12})?)(?:\s*\b(?:out\s+of|of|из|von|sur|su|de|na)\s+|\s?/\s?)"
                     r"(?:5|10|100)\b(?!\s?%)", re.I)
 
 
 # Дата «2026年11月18日», «11월 18일» — не два количества: «November 18»
 # второй эшелон тоже не читает (месяцы — в `NON_UNITS`).
-_CJK_DATE = re.compile(r"(?<![\d.,])(?:\d{4}" + _SP + r"?[年년]" + _SP + r"?)?(\d{1,2})" + _SP
+_CJK_DATE = lazy_re(r"(?<![\d.,])(?:\d{4}" + _SP + r"?[年년]" + _SP + r"?)?(\d{1,2})" + _SP
                        + r"?[月월]" + _SP + r"?(\d{1,2})" + _SP + r"?[日일]")
 
 
@@ -748,7 +749,7 @@ def _without_cjk_dates(text: str) -> str:
     return _CJK_DATE.sub(blank, text)
 
 
-_ISO_DATETIME = re.compile(r"(?<![\w.])\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?"
+_ISO_DATETIME = lazy_re(r"(?<![\w.])\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(?::\d{2}(?:[.,]\d+)?)?"
                            r"(?:Z|[+-]\d{2}:?\d{2})?(?![\w:])")
 
 def _generic_numbers_in(text: str) -> dict:
@@ -854,7 +855,7 @@ _SPELLED = {
 _HYPHENS = r"\-\u2010\u2011"
 _JOIN = r"(?:\s+|[" + _HYPHENS + r"\u2013\u2014])"
 # Слово перед числительным — через любые знаки: «one thousand, twenty minutes».
-_WORD_BEFORE = re.compile(r"([^\W\d_]+)\W+$")
+_WORD_BEFORE = lazy_re(r"([^\W\d_]+)\W+$")
 
 
 def build_spelled_patterns(units: list) -> dict:
@@ -941,16 +942,16 @@ def _spelled_numbers_in(text: str, patterns: dict, lang: str = "") -> dict:
 # Дефис сам по себе числу не мешает: `3-5 days` — это и 3, и 5, а `2026-03-15`
 # — три числа. Мешает буква в той же цепочке через дефис. Раньше любой дефис
 # рядом выбрасывал число, и диапазон из данных не поддерживал собственные края.
-ROW_NUMBER = re.compile(r"(?<![\w.,])(" + NUMBER + r")(?!\w)")
-_SCALED_NUMBER = re.compile(r"(?<![\w.,])(" + NUMBER + r")")
-_CHAIN = re.compile(r"[\w\-–—]*")
-_CHAIN_BACK = re.compile(r"[\w\-–—]*$")
+ROW_NUMBER = lazy_re(r"(?<![\w.,])(" + NUMBER + r")(?!\w)")
+_SCALED_NUMBER = lazy_re(r"(?<![\w.,])(" + NUMBER + r")")
+_CHAIN = lazy_re(r"[\w\-–—]*")
+_CHAIN_BACK = lazy_re(r"[\w\-–—]*$")
 
 
 # Единица, приклеенная к числу в ячейке: «34min», «1450EUR», «45m²», «145000円»,
 # «34分». Так пишут в таблицах и всегда — в японском и китайском. Буквы перед
 # числом и цифры после единицы — уже артикул («A90», «90A15»), его число не берётся.
-_GLUED_UNIT = re.compile(r"(?<![\w.,\-–—])(" + NUMBER + r")[^\W\d_]{1,8}(?![\w\-–—])")
+_GLUED_UNIT = lazy_re(r"(?<![\w.,\-–—])(" + NUMBER + r")[^\W\d_]{1,8}(?![\w\-–—])")
 
 
 # Дата и адрес в ячейке — не набор фактов. Колонка «проверено 2026-11-18» или
@@ -958,9 +959,9 @@ _GLUED_UNIT = re.compile(r"(?<![\w.,\-–—])(" + NUMBER + r")[^\W\d_]{1,8}(?![
 # одна дата на все строки делала их постоянными сайта: любая страница могла
 # написать «залог 11 месяцев» или «18 минут до центра». Числа даты годятся
 # только для даты на странице — «11月18日», см. `_date_parts`.
-_URL_IN_CELL = re.compile(r"(?<![\w])[a-z][a-z0-9+.\-]*://\S+", re.I)
+_URL_IN_CELL = lazy_re(r"(?<![\w])[a-z][a-z0-9+.\-]*://\S+", re.I)
 _TIME_TAIL = r"(?:[T ]\d{1,2}:\d{2}(?::\d{2})?(?:\.\d+)?(?:Z|[+\-]\d{2}:?\d{2})?)?"
-_DATE_IN_CELL = re.compile(
+_DATE_IN_CELL = lazy_re(
     r"(?<![\d.,\-])(?:(?P<y>\d{4})(?P<s>[\-/.])(?P<m>\d{1,2})(?P=s)(?P<d>\d{1,2})"
     r"|(?P<a>\d{1,2})(?P<t>[\-/.])(?P<b>\d{1,2})(?P=t)(?P<year>\d{4}))" + _TIME_TAIL + r"(?![\d.,]?\d)")
 
@@ -1011,15 +1012,15 @@ _MONTH_NUMBER = {m: str(i) for i, m in enumerate(
     ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"), 1)}
 _MONTH_NAME = (r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?"
                r"|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)")
-_NAMED_DATE_IN_CELL = re.compile(
+_NAMED_DATE_IN_CELL = lazy_re(
     r"(?<![\w.,])(?:(?P<nd>\d{1,2})(?:st|nd|rd|th)?" + _SP + r"+(?P<nm>" + _MONTH_NAME + r")\.?,?"
     + _SP + r"+(?P<ny>\d{4})|(?P<mm>" + _MONTH_NAME + r")\.?" + _SP + r"+(?P<md>\d{1,2})"
     r"(?:st|nd|rd|th)?,?" + _SP + r"+(?P<my>\d{4}))(?![\w.,]?\d)", re.I)
-_SHORT_DATE_IN_CELL = re.compile(
+_SHORT_DATE_IN_CELL = lazy_re(
     r"(?<![\w.,\-/:])(?:(?P<ym>\d{4})[\-/](?P<mo>\d{1,2})|(?P<mo2>\d{1,2})/(?P<my2>\d{4})"
     r"|(?P<p>\d{1,2})(?P<t>[/.])(?P<q>\d{1,2})(?P=t)(?P<yy>\d{2}))(?![\w.,\-/:]?\d)")
 # Время дня в ячейке — «8:30», «9:00-18:00» — не количество минут или часов.
-_CLOCK_IN_CELL = re.compile(
+_CLOCK_IN_CELL = lazy_re(
     r"(?<![\w.,:])(?:[01]?\d|2[0-3]):[0-5]\d(?::[0-5]\d)?(?:" + _SP + r"?(?:[ap]\.?m\.?)(?!\w))?(?![\w.,:]?\d)",
     re.I)
 
@@ -1044,7 +1045,7 @@ def _date_parts(row: dict) -> set:
 # Иероглиф или кана перед числом — граница слова, а не артикул: «徒歩5分»,
 # «押金3个月», «月租4500元» пишут без пробела. Латиница перед числом («A90») —
 # по-прежнему артикул.
-_CJK_BEFORE_DIGIT = re.compile(r"([\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff])(?=\d)")
+_CJK_BEFORE_DIGIT = lazy_re(r"([\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uac00-\ud7af\uf900-\ufaff])(?=\d)")
 
 
 def _numbers_of(value) -> list:
@@ -1073,7 +1074,7 @@ def _column_scale(column) -> int:
 
 
 # «Free» в ячейке цены — это ноль: «Entry is $0» на такой странице верно.
-_FREE = re.compile(r"free|gratis|gratuit[eo]?|gratuita|kostenlos|бесплатно|безкоштовно", re.I)
+_FREE = lazy_re(r"free|gratis|gratuit[eo]?|gratuita|kostenlos|бесплатно|безкоштовно", re.I)
 
 
 def _row_numbers(row: dict) -> set:
@@ -1166,11 +1167,11 @@ def _site_constant_columns(rows: list, share: float = 0.5) -> dict:
 
 
 # Телефон, адрес, индекс — номер, а не величина: его числа не меряются ничем.
-_ID_COLUMN = re.compile(
+_ID_COLUMN = lazy_re(
     r"(?<![^\W\d_])(?:phones?|tel|telephone|mobile|fax|whatsapp|address|addr|street|zip|zipcode|"
     r"postcode|postal|телефон|тел|адрес|улица|индекс)(?![^\W\d_])", re.I)
-_PHONE_CELL = re.compile(r"\+?\(?\d[\d \u00a0().\-]{5,}\d")
-_ADDRESS_CELL = re.compile(
+_PHONE_CELL = lazy_re(r"\+?\(?\d[\d \u00a0().\-]{5,}\d")
+_ADDRESS_CELL = lazy_re(
     r"(?<![^\W\d_])(?:street|avenue|ave|road|suite|blvd|boulevard|lane|floor|"
     r"улица|ул|проспект|офис)(?![^\W\d_])", re.I)
 
@@ -1480,7 +1481,7 @@ _MEASURES_MORE = {
 }
 _MEASURES = tuple((name, words + "|" + _MEASURES_MORE[name] if name in _MEASURES_MORE else words)
                   for name, words in _MEASURES)
-_MEASURE = [(name, re.compile(r"(?:" + words + r")\.?", re.I)) for name, words in _MEASURES]
+_MEASURE = [(name, lazy_re(r"(?:" + words + r")\.?", re.I)) for name, words in _MEASURES]
 
 
 def _measure(unit: str) -> str:
@@ -1501,7 +1502,7 @@ def _measure(unit: str) -> str:
 # Единица в названии колонки: `rent_usd`, `deposit_months`, `commute_minutes`.
 # Срок — только во множественном числе последним словом: `price_per_month` и
 # `rent_monthly` — цена за месяц, а не число месяцев.
-_COLUMN_MONEY = re.compile(r"(?<![^\W\d_])(?:" + CURRENCY_WORDS + "|" + CURRENCY_CODES
+_COLUMN_MONEY = lazy_re(r"(?<![^\W\d_])(?:" + CURRENCY_WORDS + "|" + CURRENCY_CODES
                            + r")(?![^\W\d_])|[$€£¥₹₽₪₩₫₺₴₸฿₱₦]", re.I)
 _COLUMN_TERMS = {"minutes", "mins", "hours", "hrs", "days", "weeks", "months", "years", "yrs",
                  "минут", "часов", "дней", "суток", "недель", "месяцев", "лет"}
@@ -1556,7 +1557,7 @@ def _row_measures(row: dict, fact_pattern) -> dict:
 
 # Единица времени в конце названия колонки: `deposit_months`, `commute_min`.
 # «price_per_month» — цена за месяц, а не месяцы, и сюда не подходит.
-_COLUMN_UNIT = re.compile(
+_COLUMN_UNIT = lazy_re(
     r"(?<![^\W_])(?<!per_)(?<!per )(minutes|mins|hours|hrs|days|weeks|months|years|yrs)$", re.I)
 
 
@@ -1654,14 +1655,14 @@ DERIVED_MIN = 100         # меньше — слишком легко полу�
 DERIVED_MAX_INPUTS = 12   # в строке длиннее совпадение пар становится правилом
 
 
-_MONEY = re.compile(
+_MONEY = lazy_re(
     # Сокращения из букв — целым словом: «rs» в «hours» и «rm» в «rms» — не
     # рупии и не ринггиты, иначе срок в часах считался ценой.
     r"(?<![^\W\d_])(?:" + LOCAL_PREFIXES + r")(?![^\W\d_])|[" + CURRENCY_SIGNS + r"]|"
     + CJK_CURRENCY_WORDS + r"|"
     r"(?<![^\W\d_])(?:" + CURRENCY_WORDS + "|" + CURRENCY_CODES + "|(?-i:" + _CASED_CODES
     + r"))(?![^\W\d_])", re.I | re.U)
-_PERCENT_COLUMN = re.compile(r"%|percent|pct|процент|discount|скидк", re.I)
+_PERCENT_COLUMN = lazy_re(r"%|percent|pct|процент|discount|скидк", re.I)
 
 
 def _kind(text: str) -> str:
@@ -1676,7 +1677,7 @@ def _kind(text: str) -> str:
     return words[-1][:4] if words else ""
 
 
-_PRICE_PER_PERIOD = re.compile(r"(?<![\w.,])(?:" + NUMBER + ")(?:" + _PER_PERIOD.pattern + ")", re.I | re.U)
+_PRICE_PER_PERIOD = lazy_re(r"(?<![\w.,])(?:" + NUMBER + ")(?:" + _PER_PERIOD.pattern + ")", re.I | re.U)
 
 
 def has_price(text: str) -> bool:
@@ -1786,10 +1787,10 @@ def _derivation(number: str, row_numbers: set, kinds: dict = None, kind: str = N
 
 # Число даты на странице: «11月18日», «2026年». Только эти подписи берут
 # поддержку из даты строки.
-_DATE_UNIT = re.compile(r"[年月日년월일]")
+_DATE_UNIT = lazy_re(r"[年月日년월일]")
 
 
-_HOURS_MINUTES = re.compile(
+_HOURS_MINUTES = lazy_re(
     r"(?<![\w.,])(\d{1,2})" + _SP + r"?(?:hours?|hrs?|h|час(?:а|ов)?|ч)\.?,?" + _SP + r"*(?:and" + _SP
     + r"+|и" + _SP + r"+)?(\d{1,2})" + _SP + r"?(?:minutes?|mins?|минут[аы]?|мин)(?!\w)", re.I)
 
@@ -1829,7 +1830,7 @@ def _descending_before(text: str, fact_pattern) -> dict:
 # ошибиться колонкой. Голый текущий и следующий год не сверяются вовсе —
 # «прием на 2027 год» законно стоит рядом с любой датой. Уровень — «просмотри
 # глазами»: привязка по словам — догадка, а не разметка.
-_YEAR_COLUMN = re.compile(
+_YEAR_COLUMN = lazy_re(
     r"year|founded|established|since|built|opened|launched|started|born|(?<![^\W\d_])est\b|"
     r"год|основан|открыт|постро", re.I)
 # Слова, которыми страница называет колонку, кроме слов её названия.
@@ -1841,17 +1842,17 @@ _DATE_SYNONYMS = {
     "opened": ("open", "открыт", "開業", "开业", "开设"),
     "expires": ("expir", "valid", "until"),
 }
-_PAGE_YEAR = re.compile(r"(?<![\w.,\-/:'’])(\d{4})(?![\w\-/'’]|[.,:]\d)")
-_ISO_DAY = re.compile(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})-(\d{1,2})" + _TIME_TAIL + r"(?![\w\-/]|[.,:]\d)")
-_ISO_MONTH = re.compile(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})(?![\w\-/]|[.,:]\d)")
-_CJK_DAY = re.compile(r"(?<![\d.,])(\d{4})" + _SP + r"?[年년]" + _SP + r"?(\d{1,2})" + _SP
+_PAGE_YEAR = lazy_re(r"(?<![\w.,\-/:'’])(\d{4})(?![\w\-/'’]|[.,:]\d)")
+_ISO_DAY = lazy_re(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})-(\d{1,2})" + _TIME_TAIL + r"(?![\w\-/]|[.,:]\d)")
+_ISO_MONTH = lazy_re(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})(?![\w\-/]|[.,:]\d)")
+_CJK_DAY = lazy_re(r"(?<![\d.,])(\d{4})" + _SP + r"?[年년]" + _SP + r"?(\d{1,2})" + _SP
                       + r"?[月월]" + _SP + r"?(\d{1,2})" + _SP + r"?[日일]")
-_MONTH_YEAR = re.compile(r"(?<![\w.,])(" + _MONTH_NAME + r")\.?,?" + _SP + r"+(\d{4})(?![\w.,]?\d)", re.I)
+_MONTH_YEAR = lazy_re(r"(?<![\w.,])(" + _MONTH_NAME + r")\.?,?" + _SP + r"+(\d{4})(?![\w.,]?\d)", re.I)
 # Дата в местной записи: «15.03.2026» (день, месяц, год через точку — так
 # пишут в Европе, в России и в Турции; через косую черту порядок неоднозначен
 # и не читается) и «15 марта 2026», «15. März 2026», «15 de marzo de 2026».
 # Раньше такая дата не читалась вовсе, и неверный день на странице проходил.
-_DOTTED_DAY = re.compile(r"(?<![\w.,\-/])(\d{1,2})\.(\d{1,2})\.(\d{4})(?![\w\-/]|[.,:]\d)")
+_DOTTED_DAY = lazy_re(r"(?<![\w.,\-/])(\d{1,2})\.(\d{1,2})\.(\d{4})(?![\w\-/]|[.,:]\d)")
 _LOCAL_MONTHS = {
     name: str(number) for names in (
         # ru, uk (родительный падеж — так пишут дату)
@@ -1875,14 +1876,14 @@ _LOCAL_MONTHS = {
         ("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia",
          "września", "października", "listopada", "grudnia"))
     for number, name in enumerate(names, 1)}
-_LOCAL_DAY = re.compile(
+_LOCAL_DAY = lazy_re(
     r"(?<![\w.,])(\d{1,2})\.?" + _SP + r"+(?:de" + _SP + r"+)?("
     + "|".join(sorted(_LOCAL_MONTHS, key=len, reverse=True)) + r")" + _SP
     + r"+(?:de" + _SP + r"+)?(\d{4})(?![\w.,]?\d)", re.I)
 # Двоеточие фразу не обрывает: «Deadline: 2027-02-28» — подпись и её дата.
-_CLAUSE_END = re.compile(r"[.!?;\n。！？；|\u061f\u06d4\u0964\u0965\u104b\u1362\u17d4](?!\d)")
-_CONTEXT_WORD = re.compile(r"[^\W\d_]+")
-_COPYRIGHT = re.compile(r"©|\(c\)|copyright|все права", re.I)
+_CLAUSE_END = lazy_re(r"[.!?;\n。！？；|\u061f\u06d4\u0964\u0965\u104b\u1362\u17d4](?!\d)")
+_CONTEXT_WORD = lazy_re(r"[^\W\d_]+")
+_COPYRIGHT = lazy_re(r"©|\(c\)|copyright|все права", re.I)
 
 
 def _valid_parts(parts: tuple) -> bool:
@@ -2296,7 +2297,7 @@ SECTION_SEAM_MIN = 5
 TEMPLATE_PART = 0.3
 
 
-_SLUG_TOKEN = re.compile(r"[-_.]+")
+_SLUG_TOKEN = lazy_re(r"[-_.]+")
 _SLUG_DEPTH = 8
 
 
@@ -2537,8 +2538,8 @@ def check_template_seams(pages: list, cfg: dict = None) -> dict:
 #
 # Список именно белый, а не чёрный: чёрный я уже написал неверно — диапазон
 # «нелатиницы» захватил кириллицу, и «тут» перестало быть находкой.
-JUDGEABLE_LETTER = re.compile(r"[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u052f]")
-ANY_LETTER = re.compile(r"[^\W\d_]", re.UNICODE)
+JUDGEABLE_LETTER = lazy_re(r"[A-Za-z\u00c0-\u024f\u0370-\u03ff\u0400-\u052f]")
+ANY_LETTER = lazy_re(r"[^\W\d_]", re.UNICODE)
 
 # Короткие анкоры, информативные сами по себе: языки и площадки.
 KNOWN_SHORT_ANCHORS = {
@@ -2572,16 +2573,16 @@ def _uninformative_length(anchor: str, cfg: dict) -> bool:
     return len(text) < cfg["min_anchor_chars"]
 
 
-_FIELD_LEFTOVER = re.compile(r"\b(?:undefined|NaN)\b|(?<=\S)\s+\b(?:null|None)\b")
+_FIELD_LEFTOVER = lazy_re(r"\b(?:undefined|NaN)\b|(?<=\S)\s+\b(?:null|None)\b")
 # Пустое значение стоит там, где генератор подставляет поле: в начале, после
 # предлога или разделителя. «Plumbers in undefined», «Austin, null» — шов;
 # «Handling None values», «Why NaN !== NaN» — предмет текста.
-_SLOT_BEFORE = re.compile(
+_SLOT_BEFORE = lazy_re(
     r"(?:^|[,|·•—–:;(\-]|\b(?:in|for|near|at|from|of|to|в|во|для|на|из|по|у))\s*$", re.I)
 # `{{ft^2}}` — нотация единиц, а не переменная: внутри шва стоит имя поля.
 # Имя поля бывает и не латинским: `{{ город }}` — тот же шов, что `{{ city }}`.
-_SLOT_NAME = re.compile(r"^\s*(?!\d)\w[\w.]*\s*(?:\|[^{}]*)?$")
-_IDENT = re.compile(r"(?!\d)\w+")
+_SLOT_NAME = lazy_re(r"^\s*(?!\d)\w[\w.]*\s*(?:\|[^{}]*)?$")
+_IDENT = lazy_re(r"(?!\d)\w+")
 
 
 def _docs_page(page) -> bool:
@@ -2616,7 +2617,7 @@ def _template_verdict(sample: str, columns: set, docs: bool) -> str:
         return "critical" if names & columns else "warning"
     return "warning" if docs else "critical"
 
-_EMPTY_SLOT = re.compile(
+_EMPTY_SLOT = lazy_re(
     # «Plumbers in , TX»: пробел перед знаком — пустое место. «Where it comes
     # from?» — законный предлог в конце фразы, пробела там нет.
     # Знак после пробела и перед пробелом или концом: «GraphQL for .NET» и
