@@ -220,6 +220,7 @@ def lines(result: dict, limit: int = 8) -> list:
 
 def table(include_closed: bool = True) -> list:
     """Строки справочника для документации и `--json`: имя, API, как узнаётся, индекс."""
+    from . import products
     rows = []
     for entry in entries(include_closed=include_closed):
         det = _detection(entry)
@@ -230,5 +231,7 @@ def table(include_closed: bool = True) -> list:
                      "signature_agents": list(det.get("signature_agents") or ()),
                      "referrers": list(det.get("referrers") or ()),
                      "bots": list(entry.get("bots") or ()),
-                     "detectable": detectable(entry)})
+                     "detectable": detectable(entry),
+                     # Новое в 2.4: id в реестре продуктов (products.json).
+                     "canonical_id": products.canonical(entry.get("id"), "ai_browsers")})
     return rows

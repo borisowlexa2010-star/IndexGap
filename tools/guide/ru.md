@@ -181,6 +181,27 @@ indexgap skills install --global
 indexgap mcp
 ```
 
+### Сеть и рынок: `--online` и `--market`
+
+Флаги называются одинаково во всех командах (с 2.4). Во внешний сервис пишет
+только `--send`; без него команда — пробный прогон. Любое чтение из сети
+включается явно: точечным флагом (`--fetch`, `--live`, `--probe-bots`…) или
+общим `--online` — он включает все чтения этой команды и ничего не отправляет.
+У `doctor` это `--live`, `--probe-bots`, `--probe-robots` и `--verify-bots`, у
+`indexnow`, `bing`, `cite`, `listings`, `entity`, `maps` и `domain-check` —
+`--fetch`, у `integrations` — проверка ключей. Полная таблица — в STABILITY.md.
+
+```bash
+indexgap doctor --site https://shop.example --sitemap ./public/sitemap.xml --online
+indexgap markets --market GCC,KZ        # группы ARAB и GCC, коды через запятую
+```
+
+Рынок везде задаётся `--market`: коды стран, списки через запятую, `KSA`,
+`UAE` и группы `ARAB` и `GCC`; без флага берётся `"markets"` из indexgap.json.
+Старые имена (`--countries`, `maps --perf`, `cite --import` и другие)
+работают, как раньше, и предупреждают в stderr — замены перечислены в
+CHANGELOG.
+
 **Сборки нет, есть только адрес** — чужой сайт на аудите, CMS, которую не
 собрать у себя. `fetch` скачивает страницы из sitemap (`--sitemap`, иначе
 строки `Sitemap:` из robots.txt, иначе `/sitemap.xml`) в каталог, который
@@ -525,7 +546,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -549,7 +570,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -1574,7 +1595,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.3.0
+  rev: v2.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

@@ -91,9 +91,9 @@ TOOLS = [
      "title": N_("Воронка: сгенерировано → sitemap → индекс"),
      "about": N_("Воронка от сгенерированных страниц через sitemap к индексам поисковиков "
                  "по выгрузкам консолей, логам ботов и замерам цитирования; возвращает JSON "
-                 "отчёта doctor. Локально; live, probe_bots, probe_robots, verify_bots и "
-                 "sitemap по адресу ходят в сеть и требуют send: true; send с market CN "
-                 "отправляет китайские страницы в Baidu."),
+                 "отчёта doctor. Локально; live, probe_bots, probe_robots, verify_bots, online "
+                 "(все четыре сразу) и sitemap по адресу ходят в сеть и требуют send: true; "
+                 "send с market CN отправляет китайские страницы в Baidu."),
      "params": [_ROOT, _SITE, _CONFIG, _PROFILE, _SITEMAP, _INDEXED,
                 P("logs", "array", "--logs", N_("access-логи сервера (combined, JSON, .gz)"), "path"),
                 P("cite", "array", "--cite", N_("результаты indexgap cite (JSON)"), "path"),
@@ -103,6 +103,9 @@ TOOLS = [
                 P("probe_bots", "boolean", "--probe-bots", N_("открыть главную как боты ИИ"), "net"),
                 P("probe_robots", "boolean", "--probe-robots", N_("прочитать живой robots.txt"), "net"),
                 P("verify_bots", "boolean", "--verify-bots", N_("проверить адреса ботов по DNS"), "net"),
+                P("online", "boolean", "--online",
+                  N_("все чтения из сети команды сразу: live, probe_bots, probe_robots, "
+                     "verify_bots"), "net"),
                 dict(_SEND, flag="--send")]},
     {"name": "check", "command": ["check"], "out": ("--out", "indexgap-check.json"),
      "title": N_("Проверка сгенерированных страниц"),
@@ -131,7 +134,9 @@ TOOLS = [
                  "open-geo, canonry, JSON cite), по prompts.csv и brand.json: кого называют, "
                  "рекомендуют и цитируют. Ничего не спрашивает у ИИ и ничего не тратит; "
                  "fetch скачивает процитированные страницы и требует send: true."),
-     "params": [P("import", "array", "--import", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
+     # Аргумент инструмента по-прежнему `import`; флаг CLI — новое имя
+     # `--import-answers` (старое `--import` устарело в 2.4).
+     "params": [P("import", "array", "--import-answers", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
                 P("prompts", "string", "--prompts", N_("prompts.csv с вопросами"), "required", "path"),
                 P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
                 _SITE,
@@ -139,12 +144,17 @@ TOOLS = [
                 P("root", "string", "--root", N_("каталог сборки сайта для facts"), "path"),
                 _DATASET,
                 P("fetch", "boolean", "--fetch", N_("скачать процитированные страницы"), "net"),
+                P("online", "boolean", "--online", N_("все чтения из сети команды; здесь — то же, что fetch"), "net"),
                 _SEND]},
     {"name": "markets", "command": ["markets", "--json"], "out": None,
      "title": N_("Карта рынков"),
      "about": N_("Какие поисковики, консоли и ИИ-поверхности нужны странам проекта, с "
                  "долями поиска и датой. Без сети."),
-     "params": [P("countries", "string", "--countries", N_("коды стран через запятую, например RU,KZ")),
+     # `market` — общее имя 2.4; `countries` принимается, как раньше. Оба
+     # передаются флагом --market (старый --countries устарел).
+     "params": [P("market", "string", "--market",
+                  N_("рынки: коды стран или группы (ARAB, GCC) через запятую, например RU,KZ")),
+                P("countries", "string", "--market", N_("коды стран через запятую, например RU,KZ")),
                 _CONFIG]},
     {"name": "integrations", "command": ["integrations", "--json"], "out": None,
      "title": N_("Внешние сервисы и ключи"),
@@ -171,6 +181,7 @@ TOOLS = [
      "params": [P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
                 P("only", "string", "--only", N_("группы через запятую")),
                 P("fetch", "boolean", "--fetch", N_("скачать страницы из listings"), "net"),
+                P("online", "boolean", "--online", N_("все чтения из сети команды; здесь — то же, что fetch"), "net"),
                 _SEND]},
     {"name": "sitemap", "command": ["sitemap"], "out": "dir",
      "title": N_("Собрать sitemap"),

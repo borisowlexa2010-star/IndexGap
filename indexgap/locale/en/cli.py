@@ -734,4 +734,13 @@ MESSAGES = {
     '    … ещё {a0} — все в JSON':
         '    … {a0} more — all in the JSON',
     "{a0}… и ещё {a1}": "{a0}… and {a1} more",
+    # 2.4: словарь флагов — --online и --market.
+    "включить все чтения из сети этой команды: {a0}. Во внешние сервисы ничего не пишет — "
+    "для этого только --send":
+        "turn on every network read of this command: {a0}. Writes nothing to outside "
+        "services — only --send does that",
+    "рынки: коды стран или группы (ARAB, GCC) через запятую, можно повторять; по умолчанию — "
+    "\"markets\" из indexgap.json":
+        "markets: country codes or groups (ARAB, GCC), comma-separated, may be repeated; "
+        "by default \"markets\" from indexgap.json",
 }

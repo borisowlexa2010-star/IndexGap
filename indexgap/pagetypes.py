@@ -974,26 +974,17 @@ def _merchant_policy(live: list, product_urls) -> list:
 
 # ── запросы ─────────────────────────────────────────────────────────────────
 
-_INTENT_RE = {}
-
-
 def query_intent(query: str) -> str:
     """
     Класс намерения запроса: navigational, alternatives, comparison, pricing,
     integrations, templates, best, transactional, howto, informational,
     usecase — или пусто. Первый подошедший класс в порядке справочника.
-    Подсказка, а не приговор: правила консервативны и узнают явные слова.
+
+    Тонкая обёртка над `intent.query_intent` в схеме `page`: правила
+    намерений у пакета одни.
     """
-    text = " ".join(str(query or "").lower().split())
-    if not text:
-        return ""
-    for intent_id, entry in intents().items():
-        pattern = _INTENT_RE.get(intent_id)
-        if pattern is None:
-            pattern = _INTENT_RE[intent_id] = re.compile(entry["re"], re.I | re.UNICODE)
-        if pattern.search(text):
-            return intent_id
-    return ""
+    from .intent import query_intent as _query_intent
+    return _query_intent(query, "page")
 
 
 def _query_demand(records: list) -> dict:

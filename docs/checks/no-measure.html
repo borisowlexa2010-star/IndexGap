@@ -107,7 +107,7 @@ font-size:.85rem;color:var(--ink3)}
 <p>The finding reads:</p>
 <pre><code>info  no-measure  AI answers are not measured for these indexes: …. Without a measurement you cannot see whether their interfaces cite the site — indexgap cite --send or cite --import, then engines --cite file.json</code></pre>
 
-<h2>How to fix it</h2><div class="fix"><p>Measure the answers of these indexes' interfaces: `indexgap cite --send` with a provider key or `indexgap cite --import` with answers collected in the apps, and pass the result to `indexgap engines --cite`.</p></div>
+<h2>How to fix it</h2><div class="fix"><p>Measure the answers of these indexes' interfaces: `indexgap cite --send` with a provider key or `indexgap cite --import-answers` with answers collected in the apps, and pass the result to `indexgap engines --cite`.</p></div>
 
 <h2>How it behaves at scale</h2>
 <p>This is a <b>site-level</b> finding: it belongs to the site, not to any one page, and is reported once however many pages are audited.</p>
@@ -122,8 +122,8 @@ indexgap engines --portfolio portfolio.json</code></pre><p>See <a href="../comma
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -1,0 +1,614 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:indexgap:schema:check",
+  "title": "indexgap check — report data",
+  "description": "The JSON that `indexgap check` writes next to its HTML report (the `--out` name with a .json extension) and that `indexgap.api.check()` returns. Format version: the `schema` key. New keys may appear in a minor release, so objects are open; a key listed in `required` is always written.",
+  "type": "object",
+  "required": [
+    "_indexgap",
+    "schema",
+    "site",
+    "pages",
+    "notes",
+    "issues",
+    "accepted",
+    "coverage",
+    "orphans",
+    "unreachable",
+    "duplicates",
+    "duplicate_pairs",
+    "duplicate_groups",
+    "duplicate_method",
+    "duplicate_method_label",
+    "duplicates_sampled",
+    "unique_share",
+    "funnel",
+    "causes",
+    "cross_engine",
+    "segments",
+    "repeated_skeletons",
+    "unmatched",
+    "rows_without_page",
+    "robots",
+    "templates",
+    "stack"
+  ],
+  "properties": {
+    "_indexgap": {
+      "type": "string",
+      "description": "Version of the package that wrote the file."
+    },
+    "schema": {
+      "type": "integer",
+      "enum": [
+        2
+      ],
+      "description": "Format version: changes only when the meaning of keys changes."
+    },
+    "site": {
+      "type": "string"
+    },
+    "pages": {
+      "type": "integer",
+      "description": "Pages read from the build."
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    },
+    "accepted": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      },
+      "description": "Findings accepted through `ignore` in indexgap.json: not counted, still listed."
+    },
+    "coverage": {
+      "type": "object",
+      "description": "Which groups of checks ran; a later --baseline tells a switched-off check from a fixed finding.",
+      "required": [
+        "facts",
+        "aeo",
+        "content",
+        "forms",
+        "pagetypes"
+      ],
+      "properties": {
+        "facts": {
+          "type": "boolean"
+        },
+        "aeo": {
+          "type": "boolean"
+        },
+        "content": {
+          "type": "boolean"
+        },
+        "forms": {
+          "type": "boolean"
+        },
+        "pagetypes": {
+          "type": "boolean"
+        }
+      }
+    },
+    "orphans": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "unreachable": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "duplicates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "a",
+          "b",
+          "jaccard"
+        ],
+        "properties": {
+          "a": {
+            "type": "string"
+          },
+          "b": {
+            "type": "string"
+          },
+          "jaccard": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "duplicate_pairs": {
+      "type": "integer"
+    },
+    "duplicate_groups": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "size",
+          "members",
+          "jaccard_min",
+          "jaccard_max"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "jaccard_min": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "jaccard_max": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        }
+      }
+    },
+    "duplicate_method": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duplicate_method_label": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "duplicates_sampled": {
+      "type": "boolean"
+    },
+    "unique_share": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "number"
+      },
+      "description": "Page URL → share of its text not shared with the template."
+    },
+    "funnel": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "$ref": "#/$defs/funnel",
+      "description": "Null unless --sitemap or --indexed was given."
+    },
+    "causes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "$ref": "#/$defs/cause"
+      }
+    },
+    "cross_engine": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object"
+      }
+    },
+    "segments": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "$ref": "#/$defs/segments"
+    },
+    "repeated_skeletons": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "object",
+        "required": [
+          "headings",
+          "count"
+        ],
+        "properties": {
+          "headings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "count": {
+            "type": "integer"
+          }
+        }
+      }
+    },
+    "unmatched": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "rows_without_page": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      }
+    },
+    "robots": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "found",
+        "rules",
+        "sitemaps"
+      ],
+      "properties": {
+        "found": {
+          "type": "boolean"
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "properties": {
+              "disallow": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "allow": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "sitemaps": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "signals": {
+          "type": "object"
+        }
+      }
+    },
+    "templates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "pattern",
+          "pages"
+        ],
+        "properties": {
+          "pattern": {
+            "type": "string"
+          },
+          "pages": {
+            "type": "integer"
+          },
+          "critical_share": {
+            "type": "number"
+          },
+          "warning_share": {
+            "type": "number"
+          },
+          "top_codes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "code",
+                "count"
+              ],
+              "properties": {
+                "code": {
+                  "type": "string"
+                },
+                "count": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "stack": {
+      "type": "object",
+      "description": "What the site is built with (empty when unknown)."
+    },
+    "page_types": {
+      "type": "object",
+      "description": "Only with a business profile (--profile saas, ecommerce, …).",
+      "properties": {
+        "found": {
+          "type": "object"
+        },
+        "missing": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "external": {
+          "type": "object"
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "Only with --baseline: the comparison with an earlier check JSON.",
+      "required": [
+        "path",
+        "new",
+        "fixed"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "new": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "fixed": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "accepted": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "unchecked": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "facts_off": {
+          "type": [
+            "boolean",
+            "string"
+          ]
+        },
+        "checks_off": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "duplicate_method_changed": {
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "required": [
+        "level",
+        "url",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "warning",
+            "info"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "Page URL; robots.txt or empty for a site-level finding."
+        },
+        "code": {
+          "type": "string",
+          "description": "A code of the finding registry (indexgap.api.findings())."
+        },
+        "message": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What the finding is about in full (numbers, addresses); the message may shorten it."
+        },
+        "subject_total": {
+          "type": "integer"
+        }
+      }
+    },
+    "funnel": {
+      "description": "The page funnel: generated → indexable → in the sitemap → indexed. The type is set where the definition is used (it may be null there).",
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "count"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "lost": {
+                "type": "integer"
+              },
+              "why": {
+                "type": "string"
+              },
+              "engine": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "measure": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "has_sitemap": {
+          "type": "boolean"
+        },
+        "has_index": {
+          "type": "boolean"
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_from_sitemap": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_indexed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_indexed_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cause": {
+      "type": "object",
+      "required": [
+        "id",
+        "cause",
+        "count"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "segments": {
+      "description": "Funnel losses by site section. The type is set where the definition is used.",
+      "required": [
+        "base",
+        "rows",
+        "highlighted"
+      ],
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "highlighted": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

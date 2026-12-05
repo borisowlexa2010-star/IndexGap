@@ -43,7 +43,7 @@ KIND = {"key": N_("ключевая"), "also": N_("ещё")}
 STATE = {"listed": N_("карточка есть"), "missing": N_("карточки нет"),
          "unknown": N_("brand.json не задан")}
 
-# Метрики Business Profile Performance API → столбцы таблицы `maps --perf`.
+# Метрики Business Profile Performance API → столбцы таблицы `maps --gbp-performance`.
 PERF_COLUMNS = (
     ("views_maps", N_("показы в Картах"), ("BUSINESS_IMPRESSIONS_DESKTOP_MAPS",
                                            "BUSINESS_IMPRESSIONS_MOBILE_MAPS")),
@@ -360,7 +360,7 @@ def _by_url(value: str) -> str:
     return ""
 
 
-# ── maps --perf: выгрузка Business Profile Performance API ──────────────────
+# ── maps --gbp-performance: выгрузка Business Profile Performance API ──────────────────
 
 def _series(payload) -> list:
     """[(метрика, TimeSeries)] из ответа fetchMulti… или getDailyMetricsTimeSeries."""

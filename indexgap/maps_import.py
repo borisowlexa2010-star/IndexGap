@@ -2,7 +2,7 @@
 """
 Выгрузки статистики карточек на картах: `indexgap maps --stats`.
 
-Рядом с Business Profile Performance API (`maps --perf`, формат подтверждён)
+Рядом с Business Profile Performance API (`maps --gbp-performance`, формат подтверждён)
 читаются выгрузки кабинетов:
 
   * Яндекс Бизнес — «Статистика → Профиль на Яндексе», график в Excel
@@ -239,13 +239,13 @@ def _int(value):
 
 
 def gbp_row(perf: dict) -> dict:
-    """Строка `maps --perf` в общем виде таблицы по провайдерам."""
+    """Строка `maps --gbp-performance` в общем виде таблицы по провайдерам."""
     return dict(perf, provider="google-maps", title="Google Business Profile",
                 confirmed=True)
 
 
 def render(rows: list) -> list:
-    """Таблица по картам: Google рядом с выгрузками кабинетов, столбцы — как у --perf."""
+    """Таблица по картам: Google рядом с выгрузками кабинетов, столбцы — как у --gbp-performance."""
     from . import maps
     lines = []
     heads = [tr(label) for _key, label, _names in maps.PERF_COLUMNS]

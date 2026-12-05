@@ -101,7 +101,7 @@ font-size:.85rem;color:var(--ink3)}
 <p>Works out where the pages are, the site URL, the content type and the dataset, writes indexgap.json, installs the agent skills into .claude/skills/ and adds the working files to .gitignore. Run once per project.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap init [-h] [--site SITE] [--content CONTENT]
-                     [--profile PROFILE] [--dataset DATASET] [--key]
+                     [--profile PROFILE] [--dataset DATASET] [--new-key]
                      [--agents] [--force]
                      [dir]
 
@@ -116,7 +116,7 @@ options:
                      saas, ecommerce, local, media, marketplace, app,
                      devtools, ymyl — with a page-type check
   --dataset DATASET  keyword CSV
-  --key              mint a new IndexNow key for this project
+  --new-key          mint a new IndexNow key for this project
   --agents           create AGENTS.md for Codex if it is missing
   --force            overwrite an existing indexgap.json</code></pre>
 <h2>The rest of the pipeline</h2>
@@ -125,8 +125,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

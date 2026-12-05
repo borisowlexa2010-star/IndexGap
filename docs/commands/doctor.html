@@ -200,8 +200,8 @@ closed on 2026-08-09 and is not supported. Data as of 2026-12-05, from <code>ind
                        [--indexed [engine=]file.csv] [--logs access.log]
                        [--baseline old-doctor.json] [--history reports/]
                        [--probe-bots] [--probe-robots] [--verify-bots]
-                       [--cite indexgap-cite.json] [--market CN] [--send]
-                       [--out OUT]
+                       [--online] [--cite indexgap-cite.json] [--market CN]
+                       [--send] [--out OUT]
                        [root]
 
 positional arguments:
@@ -249,6 +249,9 @@ options:
                         lines). Uses the network
   --verify-bots         check the bot addresses from --logs against published
                         ranges and DNS and drop spoofed ones. Uses the network
+  --online              turn on every network read of this command: --live,
+                        --probe-bots, --probe-robots, --verify-bots. Writes
+                        nothing to outside services — only --send does that
   --cite indexgap-cite.json
                         the output of `indexgap cite --send`: cited pages join
                         the funnel and the gaps by section
@@ -270,8 +273,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

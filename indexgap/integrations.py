@@ -213,7 +213,12 @@ def entries(env: dict = None, registry: dict = None, cite_cfg: dict = None) -> l
             "local_check": raw.get("local_check"),
         })
 
+    from . import products
     for item in out:
+        # Новое в 2.4: id продукта в реестре (products.json) — `claude` у cite и
+        # `anthropic` в справочнике сводятся к одному `anthropic`.
+        item["canonical_id"] = products.canonical(
+            item["name"], "cite" if item["kind"] == "cite" else "integrations")
         if item["group"] not in GROUPS:
             item["group"] = "other"
         item["set"] = _set(env, item["env"])

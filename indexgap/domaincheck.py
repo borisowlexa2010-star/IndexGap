@@ -644,9 +644,9 @@ def offline_rows(path: str, domain: str, many: bool) -> list:
     if os.path.isdir(path):
         path = os.path.join(path, f"{domain}.json")
         if not os.path.isfile(path):
-            raise SourceError(tr("--offline: нет файла {a0}", a0=path))
+            raise SourceError(tr("--cdx-file: нет файла {a0}", a0=path))
     elif many:
-        raise SourceError(tr("--offline с файлом — только для одного домена; для нескольких "
+        raise SourceError(tr("--cdx-file с файлом — только для одного домена; для нескольких "
                              "укажи каталог с файлами <домен>.json"))
     text, _ = read_text(path)
     return parse_cdx(text, path)

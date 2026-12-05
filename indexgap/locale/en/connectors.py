@@ -14,7 +14,7 @@ MESSAGES = {
     "CTR: ctr-gap": "CTR: ctr-gap",
     "AI Overview в выдаче: ctr-gap --serp": "AI Overview in results: ctr-gap --serp",
     "ссылки: domain-check --links": "links: domain-check --links",
-    "визиты ботов: crawlers --import": "bot visits: crawlers --import",
+    "визиты ботов: crawlers --import-format": "bot visits: crawlers --import-format",
     "профили бренда: entity": "brand profiles: entity",
     "ответы ИИ: cite": "AI answers: cite",
     "семантика: plan": "keyword sets: plan",

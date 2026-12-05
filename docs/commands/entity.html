@@ -101,7 +101,7 @@ font-size:.85rem;color:var(--ink3)}
 <p>Prints a dated checklist of the places an AI answer learns who you are from (indexgap/data/entity.json): company databases (Crunchbase, LinkedIn, Wikidata), reviews (G2, Capterra, Trustpilot, Clutch), app stores (App Store, Google Play) and maps (Google Business Profile, Apple Business Connect, Bing Places, Yandex Business and 2GIS, the last two with the markets they matter in). brand.json gains two optional fields: "facts" (name, founded, address, phone, email, prices) and "profiles" (a site id or name mapped to the address of your profile; for Wikidata the QID). Without --fetch nothing touches the network. With --fetch only those addresses are downloaded, Wikidata through Special:EntityData, and every fact the profile shows is compared with brand.json: a different value is entity-fact-mismatch, a missing one is not. --out writes JSON, --strict exits 1 on a mismatch. G2 and Capterra are also in indexgap listings, which is about directories and link attributes; entity is about the facts being the same everywhere.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap entity [-h] [--brand BRAND] [--config CONFIG]
-                       [--common-crawl [example.com]] [--fetch]
+                       [--common-crawl [example.com]] [--fetch] [--online]
                        [--out entity.json] [--strict]
 
 [experimental] the brand's profiles off the site (Crunchbase, Wikidata,
@@ -123,6 +123,9 @@ options:
   --fetch               download the profiles listed in brand.json (Wikidata
                         through its API by QID) and check their facts. Without
                         the flag the network is not touched
+  --online              turn on every network read of this command: --fetch.
+                        Writes nothing to outside services — only --send does
+                        that
   --out entity.json     write the checklist and the findings to JSON
   --strict              exit code 1 when facts in the profiles differ from
                         brand.json — for CI</code></pre>
@@ -132,8 +135,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

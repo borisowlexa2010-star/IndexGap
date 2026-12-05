@@ -57,6 +57,27 @@ DEPRECATIONS = {
                       "`indexgap markets` — та же карта рынков."),
 }
 
+# 2.4, словарь флагов: одно имя — один смысл. Переименованный флаг: ключ →
+# (старое имя, новое имя). Старое работает как раньше и предупреждает.
+RENAMED_FLAGS = {
+    "countries": ("--countries", "--market"),
+    "maps-perf": ("maps --perf", "maps --gbp-performance"),
+    "timeline-perf": ("timeline --perf", "timeline --search-performance"),
+    "cite-import": ("cite --import", "cite --import-answers"),
+    "crawlers-import": ("crawlers --import", "crawlers --import-format"),
+    "crawlers-json": ("crawlers --json FILE", "crawlers --json-out FILE"),
+    "plan-json": ("plan --json FILE", "plan --json-out FILE"),
+    "domain-check-offline": ("domain-check --offline", "domain-check --cdx-file"),
+    "init-key": ("init --key", "init --new-key"),
+}
+
+RENAMED_TEXT = N_("флаг `{a1}` устарел и будет удалён в {a0}. Используй `{a2}` — то же "
+                  "самое под именем, которое значит одно и то же во всех командах.")
+
+for _key in RENAMED_FLAGS:
+    DEPRECATIONS[_key] = RENAMED_TEXT
+del _key
+
 _warned = set()
 
 
@@ -93,7 +114,8 @@ def warn(key: str, stream=None) -> bool:
     if key in _warned or suppressed():
         return False
     _warned.add(key)
-    text = tr(DEPRECATIONS[key], a0=REMOVAL)
+    old, new = RENAMED_FLAGS.get(key, ("", ""))
+    text = tr(DEPRECATIONS[key], a0=REMOVAL, a1=old, a2=new)
     print(tr("indexgap: предупреждение: {a0} (скрыть: {a1}=1)", a0=text, a1=ENV),
           file=stream or sys.stderr)
     return True

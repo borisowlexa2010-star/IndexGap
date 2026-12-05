@@ -13,12 +13,16 @@
         print(issue["level"], issue["code"], issue["url"])
 
     api.finding("robots-blocks-all").weight     # 1
-    api.version()                                # "2.3.0"
+    api.schema("check")["required"]             # ключи, которые есть всегда
+    api.version()                                # "2.4.0"
 
 `check` и `doctor` запускают ту же команду, что и командная строка, и
 возвращают те же данные, что она пишет в JSON рядом с отчётом (поле
 `schema` — версия формата). Сеть они трогают только по флагам, которые
-переданы явно в `args` (`--live`, `--probe-bots` и т. п.), как и сама команда.
+переданы явно в `args` (`--live`, `--probe-bots` и т. п. или общий `--online`,
+который включает все чтения из сети команды), как и сама команда. Имена флагов
+— те же, что в командной строке (словарь флагов — STABILITY.md); устаревшие
+имена работают и предупреждают в stderr, а значит и в `output`.
 """
 
 from __future__ import annotations
@@ -35,7 +39,7 @@ from . import findings as _findings
 from .findings import Finding
 
 __all__ = ["version", "check", "doctor", "findings", "finding", "families", "commands",
-           "Finding", "IndexgapError"]
+           "schema", "Finding", "IndexgapError"]
 
 
 class IndexgapError(RuntimeError):
@@ -48,7 +52,7 @@ class IndexgapError(RuntimeError):
 
 
 def version() -> str:
-    """Версия установленного пакета, например "2.3.0"."""
+    """Версия установленного пакета, например "2.4.0"."""
     return __version__
 
 
@@ -79,6 +83,27 @@ def commands() -> List[Dict[str, Optional[str]]]:
     names = list(cli.build_parser()._subparsers_map)
     return [{"name": name, "stability": stability.of(name),
              "replacement": stability.DEPRECATED_COMMANDS.get(name)} for name in names]
+
+
+_SCHEMAS = ("check", "doctor", "brief")
+
+
+def schema(name: str) -> dict:
+    """
+    JSON Schema (draft 2020-12) данных команды: "check", "doctor" или "brief".
+
+    Схемы лежат в пакете (`indexgap/schema/<name>.schema.json`) и описывают
+    JSON, который пишут `check` и `doctor` (и возвращают `check()` и
+    `doctor()` здесь), и наряды `brief` в виде списка записей. Объекты открыты:
+    в минорном выпуске ключи могут добавиться. Каждый вызов отдаёт свежую
+    копию — её можно менять. Неизвестное имя — `ValueError`.
+    """
+    if name not in _SCHEMAS:
+        raise ValueError(f"unknown schema {name!r}: expected one of {', '.join(_SCHEMAS)}")
+    path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "schema",
+                        f"{name}.schema.json")
+    with open(path, "r", encoding="utf-8") as fh:
+        return json.load(fh)
 
 
 def _run(command: str, root: str, site: Optional[str], args: Iterable[str],

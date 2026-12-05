@@ -134,6 +134,26 @@ indexgap skills install --global    # the skills for any agent, no clone needed
 indexgap mcp                        # the same commands as MCP tools over stdio
 ```
 
+### Network and markets: `--online` and `--market`
+
+Flags have the same names in every command (since 2.4). Only `--send` writes to an
+outside service; without it the command is a dry run. Every network read is opt-in:
+a fine-grained flag (`--fetch`, `--live`, `--probe-bots`, …) or the umbrella
+`--online`, which turns on all reads of that command and sends nothing. In `doctor`
+that is `--live`, `--probe-bots`, `--probe-robots` and `--verify-bots`; in
+`indexnow`, `bing`, `cite`, `listings`, `entity`, `maps` and `domain-check` it is
+`--fetch`; in `integrations` the key check. The full table is in STABILITY.md.
+
+```bash
+indexgap doctor --site https://shop.example --sitemap ./public/sitemap.xml --online
+indexgap markets --market GCC,KZ        # the ARAB and GCC groups, comma lists
+```
+
+The market is `--market` everywhere: country codes, comma lists, `KSA`, `UAE` and the
+`ARAB` and `GCC` groups; without it the `"markets"` list in indexgap.json is used. The
+old names (`--countries`, `maps --perf`, `cite --import` and others) work as before and
+warn on stderr; the replacements are listed in the CHANGELOG.
+
 ### No build? Fetch the live site
 
 `check` reads files. When all you have is a URL — a client's site, a
@@ -496,7 +516,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -520,7 +540,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -1384,7 +1404,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.3.0
+  rev: v2.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

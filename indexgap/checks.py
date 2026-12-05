@@ -37,6 +37,7 @@ from .core import ALWAYS_SKIP, fold, fold_arabic, tokenize, url_key
 from urllib.parse import unquote, urlsplit
 from .publish import indexable
 from .settings import display_width, text_volume
+from . import findings as _findings
 from .i18n import tr
 from .subject import Said
 
@@ -100,8 +101,11 @@ def _word_ids(words: list) -> list:
                 w = words[i]
                 v = ids.get(w)
                 if v is None:
+                    # «رحلة» и «رحله», «فی» и «في» — одно слово для сравнения
+                    # страниц: хэш берётся от ключа fold_arabic.
                     v = ids[w] = int.from_bytes(
-                        hashlib.blake2b(w.encode("utf-8"), digest_size=8).digest(), "little")
+                        hashlib.blake2b(fold_arabic(w).encode("utf-8"), digest_size=8).digest(),
+                        "little")
                 out[i] = v
     return out
 
@@ -1773,6 +1777,30 @@ _CLOSED_BY_DESIGN = {"print", "print.html", "toc", "toc.html", "search", "search
                      "404", "404.html", "search-results"}
 
 
+# Невидимые знаки направления письма: встраивания и переопределения
+# (U+202A–202E), изоляты (U+2066–2069) и метки LRM/RLM (U+200E/200F). В title,
+# description и адресе они не видны, но ломают сниппет (обрезка и порядок слов
+# в выдаче), копирование и вставку адреса и сравнение строк.
+_BIDI = re.compile("[\u200e\u200f\u202a-\u202e\u2066-\u2069]")
+
+
+def bidi_controls(page) -> str:
+    """Текст находки `bidi-control` — где и какие знаки направления письма — или пусто."""
+    places, found = [], set()
+    path = unquote(urlsplit(page.url or "").path)
+    for name, text in (("title", page.title), ("meta description", page.description),
+                       (tr("адрес страницы"), path)):
+        marks = set(_BIDI.findall(text or ""))
+        if marks:
+            places.append(name)
+            found |= marks
+    if not places:
+        return ""
+    return tr("невидимые знаки направления письма ({a0}) в: {a1} — в выдаче и при "
+              "копировании они ломают сниппет и адрес",
+              a0=", ".join("U+%04X" % ord(ch) for ch in sorted(found)), a1=", ".join(places))
+
+
 _INVISIBLE = re.compile("[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]")
 
 
@@ -1869,6 +1897,10 @@ def technical_issues(pages: list, cfg: dict = None, language: str = "",
                                tr("description {a0} символов", a0=n)
                                + _wide_note(p.description, n)))
 
+        bidi = bidi_controls(p)
+        if bidi:
+            issues.append(("info", p.url, "bidi-control", bidi))
+
         h1 = [t for lvl, t in p.headings if lvl == 1]
         if not p.headings:
             issues.append(("warning", p.url, "no-headings", tr("на странице нет заголовков")))
@@ -1952,75 +1984,9 @@ LEVEL_ORDER = {"critical": 0, "warning": 1, "info": 2}
 # Порядок важности внутри уровня: сначала то, что чинится и даёт трафик,
 # потом косметика. Раньше сортировка шла по алфавиту кода, и главная находка
 # пакета оказывалась в самом низу списка.
-CODE_WEIGHT = {
-    "stale-event": 0, "stale-event-part": 21, "translations-parked": 1, "unsupported-number": 1, "still-draft": 2, "brief-left": 3, "unfilled-slot": 2, "llm-leftover": 3, "mojibake": 4,
-    "mixed-script-word": 12, "markdown-leftover": 13,
-    "noindex": 3, "noindex-group": 2, "nosnippet": 4, "canonical-elsewhere": 5,
-    "hreflang-static-cluster": 4, "hreflang-canonical-conflict": 5,
-    "hreflang-no-self": 5, "hreflang-no-return": 6, "hreflang-in-body": 6,
-    "hreflang-target-blocked": 7, "hreflang-missing": 12, "hreflang-bad-code": 13,
-    "hreflang-lang-mismatch": 15, "hreflang-conflict": 14, "hreflang-relative": 13, "hreflang-unknown-target": 19, "lang-script-mismatch": 12, "lang-text-mismatch": 12, "rtl-no-dir": 11, "fact-drift": 20,
-    "robots-blocks-page": 5, "orphan": 6, "unreachable": 7, "hub-missing-links": 8,
-    "jsonld-mismatch": 9, "microdata-mismatch": 9, "no-viewport": 10, "stale-year": 11, "heavy-html": 11, "near-duplicate": 8, "low-uniqueness": 9,
-    "template-skeleton": 10, "same-opening": 11, "thin": 12,
-    "no-title": 13, "no-h1": 14, "duplicate-title": 15, "deep": 16,
-    "similar": 17, "duplicate-risk": 10, "broken-link": 17, "broken-image": 17, "redirect-home": 16, "wrong-link-form": 17, "canonical-form": 17, "source-note": 18, "check-by-eye": 19, "stale-closed": 30,
-    "price-not-text": 9, "lastmod-fake": 18, "no-source-field": 30,
-    "yandex-additional-blocked": 9, "market-engine-missing": 8,
-    # Покрытие индексов (`indexgap engines`).
-    "index-uncovered": 8, "no-measure": 25,
-    "indexnow-missing": 8,
-    "google-ai-language-unconfirmed": 25,
-    # Китай и Baidu (`doctor --market CN`).
-    "baiduspider-blocked": 5, "cn-blocked-asset": 10, "zh-hreflang-missing": 12,
-    "cn-host-risk": 18, "baidu-not-verified": 19,
-    # Домен перед покупкой (`indexgap domain-check`).
-    "domain-spam-terms": 3, "domain-doorway": 3, "spam-anchors": 3, "domain-pbn": 6,
-    "link-spike": 8, "domain-lang-change": 10, "domain-topic-low": 10, "domain-parked": 20,
-    "domain-archive-gap": 25,
-    # Боты: `doctor --probe-bots`, `indexgap crawlers --import`.
-    "bot-blocked-cdn": 6, "ai-never-crawled": 24,
-    # Замер ИИ-ответов (`indexgap prompts`, `indexgap cite --import`).
-    "ai-fact-wrong": 4, "prompt-branded-in-discovery": 6, "prompt-category-leak": 18,
-    "prompt-words-imbalance": 19, "prompt-few": 20, "prompt-dup": 21,
-    "cited-not-named": 18, "up-for-grabs": 20, "untracked-competitor": 22,
-    "own-page-dependence": 30,
-    # CTR по выгрузке показов (`indexgap ctr-gap`).
-    "ctr-below-curve": 15, "aio-present": 30,
-    # Сущность бренда вне сайта (`indexgap entity`, `cite --common-crawl`).
-    "entity-fact-mismatch": 12, "not-in-common-crawl": 16,
-    # Доступ к сайту целиком: robots.txt, Content-Signal, пустой HTML. Такая
-    # находка закрывает всё остальное, поэтому стоит в самом верху списка.
-    "robots-blocks-all": 1, "content-signal-blocks-search": 2, "js-shell": 2,
-    "ai-crawler-blocked": 3, "content-signal-blocks-ai-answers": 4,
-    "robots-unreadable": 4, "no-robots": 16, "robots-no-sitemap": 17,
-    # Сравнение двух сборок (`indexgap diff`).
-    "page-removed": 2, "page-closed": 3, "nosnippet-added": 5, "page-redirected": 6,
-    "new-finding": 8, "text-shrunk": 9, "template-change": 10,
-    "page-opened": 30, "pages-added": 30,
-    # Проверка чисел по датасету покрыла не все страницы.
-    "dataset-unbound": 6,
-    # Разметка и ответ для ИИ-поиска (`check --aeo`).
-    "jsonld-broken": 9, "jsonld-faq-invisible": 10, "no-answer": 12,
-    "answer-preamble": 18, "jsonld-no-type": 20, "no-date": 23, "no-author": 25,
-    "answer-short": 26, "answer-long": 26, "long-paragraph": 26,
-    "no-question-headings": 27, "no-structure": 27,
-    # Заголовки, описания и вид в выдаче.
-    "no-headings": 14, "no-description": 14, "title-short": 15, "many-h1": 18,
-    "duplicate-description": 18, "title-long": 20, "title-h1-mismatch": 21,
-    "description-length": 22, "no-og": 26, "vague-anchor": 25,
-    # Картинки.
-    "heavy-images": 16, "img-no-alt": 22, "img-alt-filler": 24, "img-alt-language": 24,
-    # Карты (`indexgap maps`).
-    "maps-listing-missing": 14, "maps-link-untagged": 26,
-    # Типы страниц для профиля бизнеса (`check --profile saas` и др.).
-    "product-markup-missing": 11, "pagetype-missing": 12, "app-store-link-missing": 12,
-    "localbusiness-missing": 13, "comparison-unnamed": 20, "pricing-opaque": 24,
-    "app-banner-missing": 26, "discover-image-preview": 27,
-    # Разметка, которой требует сама страница (вакансия, видео, новости, магазин).
-    "job-markup-missing": 14, "news-sitemap": 16, "video-markup-missing": 22,
-    "merchant-policy-missing": 25,
-}
+# Веса живут в реестре находок (`indexgap.findings.TABLE`) вместе с остальными
+# полями кода; здесь — вид только для чтения под прежним именем.
+CODE_WEIGHT = _findings.CODE_WEIGHT
 
 # Вес кода, которого нет в `CODE_WEIGHT`: самый лёгкий. Раньше в одном месте
 # стояло 50, в другом 99, и у 44 кодов веса не было вовсе — `robots-blocks-all`

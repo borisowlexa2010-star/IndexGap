@@ -298,7 +298,7 @@ class TestLogs(Base):
 class TestMapsCommand(Base):
     def test_markets_without_brand_touch_nothing(self):
         with mock.patch.object(aeo_facts, "fetch_page", no_network):
-            code, out = run("maps", "--countries", "RU,KR")
+            code, out = run("maps", "--market", "RU,KR")
         self.assertEqual(code, 0, out)
         for name in ("Яндекс Карты", "2ГИС", "Naver Map", "Kakao Map", "Google Maps"):
             self.assertIn(name, out)
@@ -321,10 +321,10 @@ class TestMapsCommand(Base):
         finally:
             os.chdir(cwd)
         self.assertEqual(code, 0)
-        self.assertIn("--countries", out)
+        self.assertIn("--market", out)
 
     def test_unknown_market_is_reported(self):
-        _, out = run("maps", "--countries", "XX,RU")
+        _, out = run("maps", "--market", "XX,RU")
         self.assertIn("XX", out)
 
     def test_missing_key_listing_and_untagged_link(self):
@@ -333,7 +333,7 @@ class TestMapsCommand(Base):
                           website_links={"google-business": "https://lumenly.example/",
                                          "2gis": "https://lumenly.example/?utm_source=2gis"})
         with mock.patch.object(aeo_facts, "fetch_page", no_network):
-            code, out = run("maps", "--countries", "RU", "--brand", path, "--strict")
+            code, out = run("maps", "--market", "RU", "--brand", path, "--strict")
         self.assertEqual(code, 1, out)
         self.assertIn("[карточка есть] ключевая", out)
         self.assertIn("maps-listing-missing", out)
@@ -387,7 +387,7 @@ class TestMapsCommand(Base):
             seen.append(url)
             return pages[url]
         with mock.patch.object(aeo_facts, "fetch_page", fake):
-            code, out = run("maps", "--countries", "RU", "--brand", path, "--fetch",
+            code, out = run("maps", "--market", "RU", "--brand", path, "--fetch",
                             "--out", out_json)
         self.assertEqual(code, 0, out)
         # только карты: профиль Crunchbase — дело indexgap entity
@@ -409,7 +409,7 @@ class TestMapsCommand(Base):
                          {"name": ["x"], "phone": ["1"], "address": ["a"]})
 
     def test_json_output(self):
-        code, out = run("maps", "--countries", "KR", "--json")
+        code, out = run("maps", "--market", "KR", "--json")
         self.assertEqual(code, 0)
         data = json.loads(out)
         self.assertEqual(data["markets"], ["KR"])
@@ -420,7 +420,7 @@ class TestMapsCommand(Base):
         path = self.brand(website_links={"google-maps": "https://lumenly.example/"})
         perf = self.file("gbp.json", perf_payload())
         try:
-            code, out = run("maps", "--countries", "RU,KR,CN", "--brand", path, "--perf", perf,
+            code, out = run("maps", "--market", "RU,KR,CN", "--brand", path, "--gbp-performance", perf,
                             "--lang", "en")
             _, out2 = run("analytics", "--lang", "en")
         finally:
@@ -472,7 +472,7 @@ class TestPerf(Base):
 
     def test_command_table(self):
         perf = self.file("gbp.json", perf_payload())
-        code, out = run("maps", "--perf", perf)
+        code, out = run("maps", "--gbp-performance", perf)
         self.assertEqual(code, 0, out)
         self.assertIn("клики на сайт", out)
         self.assertIn("2026-11-01…2026-11-30", out)
@@ -640,7 +640,7 @@ class TestMapsStats(Temp):
     def test_command_shows_google_next_to_the_others(self):
         gbp = self.file("gbp.json", json.dumps(perf_payload()))
         out_json = os.path.join(self.tmp, "maps.json")
-        code, out = run("maps", "--perf", gbp,
+        code, out = run("maps", "--gbp-performance", gbp,
                         "--stats", os.path.join(MAPS, "yandex-business-actions.csv"),
                         "--stats", "apple=" + os.path.join(MAPS, "apple-insights.csv"),
                         "--stats", os.path.join(MAPS, "2gis-stats.csv"), "--out", out_json)

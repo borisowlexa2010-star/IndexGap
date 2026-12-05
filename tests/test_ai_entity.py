@@ -187,7 +187,7 @@ class TestImportVia(Base):
             aeo_import.load(root)
 
     def test_cli_shows_the_way_answers_were_collected(self):
-        code, out = run(["cite", "--import", os.path.join(FIX, "answers"), "--prompts",
+        code, out = run(["cite", "--import-answers", os.path.join(FIX, "answers"), "--prompts",
                          os.path.join(FIX, "prompts.csv"), "--brand",
                          os.path.join(FIX, "brand.json"), "--out",
                          os.path.join(self.dir, "scored.json")])

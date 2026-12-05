@@ -169,7 +169,7 @@ class TestDeprecations(Base):
             "no-check": ["integrations", "--no-check", "--json"],
             "product": ["check", site, "--site", SITE, "--profile", "product",
                         "--out", self.path("p.html")],
-            "engines-map": ["engines", "--map", "--countries", "US", "--json"],
+            "engines-map": ["engines", "--map", "--market", "US", "--json"],
         }
 
     WORDS = {"notify": "indexnow push --source manifest", "gsc-check": "--indexed google=",
@@ -189,7 +189,7 @@ class TestDeprecations(Base):
 
     def test_json_output_stays_parseable(self):
         for argv in (["integrations", "--no-check", "--json"],
-                     ["engines", "--map", "--countries", "US", "--json"]):
+                     ["engines", "--map", "--market", "US", "--json"]):
             code, out, err = run_split(*argv)
             self.assertEqual(code, 0)
             json.loads(out)
@@ -247,7 +247,7 @@ class TestDeprecations(Base):
         self.assertEqual(stream.getvalue().count(MARK), 2)
 
     def test_stable_commands_print_no_warning(self):
-        code, out, err = run_split("markets", "--countries", "US", "--json")
+        code, out, err = run_split("markets", "--market", "US", "--json")
         self.assertEqual(code, 0)
         self.assertNotIn(MARK, out + err)
 

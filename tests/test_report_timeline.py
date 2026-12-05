@@ -496,7 +496,7 @@ class TestCommand(Base):
     def test_console_json_and_csv(self):
         out_json = os.path.join(self.tmp, "timeline.json")
         out_csv = os.path.join(self.tmp, "timeline.csv")
-        code, printed = run("timeline", self.repo.root, "--site", SITE, "--perf", self.perf,
+        code, printed = run("timeline", self.repo.root, "--site", SITE, "--search-performance", self.perf,
                             "--out", out_json, "--out", out_csv)
         self.assertEqual(code, 0, printed)
         self.assertIn("Когорты по месяцу публикации", printed)
@@ -520,7 +520,7 @@ class TestCommand(Base):
     def test_without_perf_it_says_what_to_add(self):
         code, printed = run("timeline", self.repo.root, "--site", SITE)
         self.assertEqual(code, 0)
-        self.assertIn("добавь --perf", printed)
+        self.assertIn("добавь --search-performance", printed)
 
     def test_refuses_to_overwrite_a_foreign_csv(self):
         foreign = os.path.join(self.tmp, "keywords.csv")
@@ -532,7 +532,7 @@ class TestCommand(Base):
             self.assertIn("keyword", fh.read())
 
     def test_bad_inputs(self):
-        for extra in (["--perf", os.path.join(self.tmp, "missing.csv")],
+        for extra in (["--search-performance", os.path.join(self.tmp, "missing.csv")],
                       ["--sitemap", "https://lumenly.example/sitemap.xml"],
                       ["--out", os.path.join(self.tmp, "timeline.html")],
                       ["--window", "3"],
@@ -543,7 +543,7 @@ class TestCommand(Base):
     def test_english_output_has_no_russian(self):
         try:
             code, printed = run("timeline", self.repo.root, "--site", SITE,
-                                "--perf", self.perf, "--lang", "en")
+                                "--search-performance", self.perf, "--lang", "en")
         finally:
             i18n.set_lang("ru")
         self.assertEqual(code, 0)

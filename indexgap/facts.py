@@ -87,6 +87,170 @@ _CURRENCY = {
     "جنيهات": "EGP", "ليرات": "TRY",
 }
 
+# Риал, динар, дирхам и «جنيه» — валюты нескольких стран. До 2.4 «ريال» всегда
+# читался саудовским риалом, «درهم» — дирхамом ОАЭ, «جنيه» — египетским фунтом,
+# и катарская цена «١٠٠ ريال» при `QAR 100` в данных была чужой валютой, а при
+# `SAR 100` — своей. Теперь такое слово — «валюта страны неизвестна», пока
+# страницу не уточнит контекст (`currency_context`): явный код или знак на
+# странице, регион `lang`, регион hreflang, рынок из indexgap.json. Без
+# уточнения цена сверяется только со строками, где названа валюта той же
+# семьи, — и никогда не превращается в SAR молча.
+AMBIGUOUS = {
+    "RIYAL": ("SAR", "QAR", "OMR", "YER", "IRR"),
+    "DINAR": ("KWD", "BHD", "JOD", "IQD", "DZD", "TND", "LYD", "RSD"),
+    "DIRHAM": ("AED", "MAD"),
+    "JUNAYH": ("EGP", "SDG", "SSP", "GBP"),
+}
+for _code, _words in (
+        ("RIYAL", ("ريال", "ريالا", "ريالاً", "ريالًا", "ريالات", "riyal", "riyals", "﷼")),
+        ("DIRHAM", ("درهم", "دراهم", "درهما", "درهماً", "درهمًا", "dirham", "dirhams")),
+        ("JUNAYH", ("جنيه", "جنيها", "جنيهاً", "جنيهًا", "جنيهات"))):
+    for _word in _words:
+        _CURRENCY[_word] = _code
+del _code, _words, _word
+
+# Страна → её валюта из неоднозначных семей: регион `lang`, hreflang и рынка.
+_COUNTRY_CURRENCY = {
+    "SA": "SAR", "QA": "QAR", "OM": "OMR", "YE": "YER", "IR": "IRR",
+    "KW": "KWD", "BH": "BHD", "JO": "JOD", "IQ": "IQD", "DZ": "DZD", "TN": "TND",
+    "LY": "LYD", "RS": "RSD", "AE": "AED", "MA": "MAD", "EG": "EGP", "SD": "SDG",
+    "SS": "SSP", "GB": "GBP",
+}
+# Прилагательное страны рядом со словом валюты: «ريال قطري», «الدينار الكويتي»,
+# «Omani rial». Сверяется по ключу fold_arabic: «قطرى» и «قطري» — одно слово.
+_ADJECTIVES = {
+    "سعودي": "SA", "قطري": "QA", "عماني": "OM", "يمني": "YE", "ايراني": "IR",
+    "كويتي": "KW", "بحريني": "BH", "اردني": "JO", "عراقي": "IQ", "جزائري": "DZ",
+    "تونسي": "TN", "ليبي": "LY", "اماراتي": "AE", "مغربي": "MA", "مصري": "EG",
+    "سوداني": "SD", "استرليني": "GB",
+    "saudi": "SA", "qatari": "QA", "omani": "OM", "yemeni": "YE", "iranian": "IR",
+    "kuwaiti": "KW", "bahraini": "BH", "jordanian": "JO", "iraqi": "IQ",
+    "algerian": "DZ", "tunisian": "TN", "libyan": "LY", "emirati": "AE", "uae": "AE",
+    "moroccan": "MA", "egyptian": "EG", "sudanese": "SD",
+}
+_ADJECTIVE_AFTER = re.compile(
+    r"(?:ريال|ريالات|دينار|دنانير|درهم|دراهم|جنيه|جنيهات)\w*\s+(?:ال)?([^\W\d_]+)", re.U)
+_ADJECTIVE_BEFORE = re.compile(
+    r"([A-Za-z]+)\s+(?:riyals?|rials?|dinars?|dirhams?|pounds?)\b", re.I)
+
+
+def _region(code: str) -> str:
+    """Регион языкового кода: `ar-QA` → QA, `ar` → пусто."""
+    parts = re.split(r"[-_]", (code or "").strip())
+    for part in parts[1:]:
+        if len(part) == 2 and part.isalpha():
+            return part.upper()
+    return ""
+
+
+def _pick(family: str, countries) -> str:
+    """Код валюты семьи, если страны называют ровно одну её валюту, иначе пусто."""
+    codes = {_COUNTRY_CURRENCY.get(c) for c in countries} & set(AMBIGUOUS[family])
+    return codes.pop() if len(codes) == 1 else ""
+
+
+def _named_on_page(text: str) -> set:
+    """Валюты неоднозначных семей, названные на странице явно: код, знак, прилагательное."""
+    from .content import _ALL_CODES
+    from .core import fold_arabic
+    named = set()
+    for symbol, code in ARABIC_SYMBOLS.items():
+        if symbol in text:
+            named.add(code)
+    for word in re.findall(r"(?<![A-Za-z])[A-Z]{3}(?![A-Za-z])", text):
+        if word in _ALL_CODES:
+            named.add(word)
+    folded = fold_arabic(text)
+    for match in _ADJECTIVE_AFTER.finditer(folded):
+        word = match.group(1)
+        country = _ADJECTIVES.get(word) or _ADJECTIVES.get(word[:-1] if word.endswith("ه") else "")
+        if country:
+            named.add(_COUNTRY_CURRENCY[country])
+    for match in _ADJECTIVE_BEFORE.finditer(text):
+        country = _ADJECTIVES.get(match.group(1).lower())
+        if country:
+            named.add(_COUNTRY_CURRENCY[country])
+    return named
+
+
+def currency_context(page=None, markets=None) -> dict:
+    """
+    {неоднозначная валюта: код ISO} для страницы — то, что уточняет «ريال»,
+    «دينار», «درهم» и «جنيه». По порядку, первое однозначное:
+
+      1. валюта семьи, названная на странице явно и одна: `QAR`, «ر.ق»,
+         «ريال قطري» (две разные — страница сравнивает валюты, не уточняет);
+      2. регион `lang` страницы: `ar-QA`;
+      3. регион hreflang, которым страница называет саму себя;
+      4. рынок проекта (`markets` из indexgap.json), если среди них ровно
+         одна страна этой семьи.
+
+    Неуточнённая валюта остаётся «страна неизвестна»: такую цену сверяют
+    только с ценами в валюте той же семьи (`same_currency`).
+    """
+    out = {}
+    text = ""
+    lang_region = own_regions = None
+    if page is not None:
+        text = " ".join(part for part in (getattr(page, "title", ""), getattr(page, "description", ""),
+                                          getattr(page, "text", "")) if part)
+        lang_region = _region(getattr(page, "lang", "") or "")
+    named = _named_on_page(text) if text else set()
+    for family, codes in AMBIGUOUS.items():
+        mine = named & set(codes)
+        if len(mine) == 1:
+            out[family] = mine.pop()
+            continue
+        if mine:
+            continue
+        code = _pick(family, [lang_region]) if lang_region else ""
+        if not code and page is not None:
+            if own_regions is None:
+                own_regions = _own_hreflang_regions(page)
+            code = _pick(family, own_regions)
+        if not code and markets:
+            code = _pick(family, markets)
+        if code:
+            out[family] = code
+    return out
+
+
+def _own_hreflang_regions(page) -> set:
+    """Регионы hreflang, которыми страница называет саму себя (`ar-QA` → QA)."""
+    from .hreflang import absolute, read_alternates
+    out = set()
+    try:
+        alternates = read_alternates(page)
+    except Exception:                       # noqa: BLE001 — разметка не повод падать
+        return out
+    for code, href in alternates or ():
+        if url_key(absolute(page.url, href) if href else "") == page.key:
+            region = _region(code or "")
+            if region:
+                out.add(region)
+    return out
+
+
+def same_currency(one: str, other: str) -> bool:
+    """
+    Одна ли валюта у двух подписей для сверки: равные коды или неуточнённая
+    семья («RIYAL») и код из неё (`QAR`). Два разных явных кода семьи — `SAR`
+    и `QAR` — разные валюты.
+    """
+    if one == other:
+        return True
+    if one in AMBIGUOUS:
+        return other in AMBIGUOUS[one]
+    if other in AMBIGUOUS:
+        return one in AMBIGUOUS[other]
+    return False
+
+
+def resolve(kind: str, context: dict) -> str:
+    """Вид цены с поправкой на контекст страницы: «RIYAL» → `QAR` на катарской странице."""
+    return (context or {}).get(kind, kind)
+
+
 # Сокращения арабских валют пишутся через точку — `_kind` делит подпись по
 # точкам, поэтому они сверяются целиком до деления.
 ARABIC_SYMBOLS = {
@@ -182,7 +346,31 @@ def facts_of(page) -> dict:
     for text in (page.text, getattr(page, "title", ""), getattr(page, "description", "")):
         if text:
             _facts_in(text, out)
+    # «ريال» на странице `ar-QA` — катарский риал: сравнивается с `QAR` оригинала.
+    context = currency_context(page) if set(out) & set(AMBIGUOUS) else {}
+    for family, code in context.items():
+        if family in out:
+            merged = out.pop(family)
+            for number, shown in merged.items():
+                out.setdefault(code, {}).setdefault(number, shown)
     return out
+
+
+def _paired(theirs: dict, mine: dict) -> tuple:
+    """
+    Неуточнённая валюта одной версии («RIYAL») против единственной валюты той
+    же семьи в другой (`SAR`): сравнивается с ней. Если валют семьи у другой
+    версии несколько или ни одной, пара не сравнивается.
+    """
+    theirs, mine = dict(theirs), dict(mine)
+    for one, other in ((theirs, mine), (mine, theirs)):
+        for family, codes in AMBIGUOUS.items():
+            if family not in one or family in other:
+                continue
+            present = [c for c in codes if c in other]
+            if len(present) == 1 and present[0] not in one:
+                one[present[0]] = one.pop(family)
+    return theirs, mine
 
 
 def _clusters(pages: list) -> list:
@@ -424,9 +612,9 @@ def drift(pages: list) -> list:
         for page in sorted(group, key=lambda p: p.url):
             if page is ref:
                 continue
-            mine = facts_of(page)
+            ref_pair, mine = _paired(ref_facts, facts_of(page))
             reported = set()
-            for kind, theirs in sorted(ref_facts.items()):
+            for kind, theirs in sorted(ref_pair.items()):
                 ours = mine.get(kind) or {}
                 if not ours or len(theirs) > MAX_FACTS or len(ours) > MAX_FACTS:
                     continue

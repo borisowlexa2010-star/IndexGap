@@ -26,6 +26,10 @@ MESSAGES = {
     "же карта рынков.":
         "the `engines --map` flag is deprecated and will be removed in {a0}. Use "
         "`indexgap markets` — the same market map.",
+    "флаг `{a1}` устарел и будет удалён в {a0}. Используй `{a2}` — то же самое под именем, "
+    "которое значит одно и то же во всех командах.":
+        "the `{a1}` flag is deprecated and will be removed in {a0}. Use `{a2}` — the same "
+        "thing under a name that means one thing in every command.",
     "      устарел: будет удалён в {a0}; вместо него — saas, для сайта мобильного "
     "приложения — app":
         "      deprecated: removed in {a0}; use saas instead, or app for a mobile app's site",

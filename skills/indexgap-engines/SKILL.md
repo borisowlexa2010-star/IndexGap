@@ -40,7 +40,7 @@ surface → index table).
 
 Global ones always: Google, Bing, Brave, Perplexity, xAI, Apple, Meta.
 Regional ones when they have a share in the project's markets (`"markets"` in
-indexgap.json or `--countries`): Yandex (RU, KZ, BY, UZ, TR), Naver (KR),
+indexgap.json or `--market`): Yandex (RU, KZ, BY, UZ, TR), Naver (KR),
 Seznam (CZ), Staan (FR, DE), Baidu, 360 Search and Sogou (CN), Daum (KR), Petal
 Search (EG, IQ, JO). An index with less than 10% is info. The Chinese, Korean and
 Petal indexes have webmaster consoles whose exports indexgap does not read yet:
@@ -50,8 +50,8 @@ and never required; Yep crawls with AhrefsBot, so blocking AhrefsBot also remove
 the site from Yep.
 
 Arabic-speaking markets (SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ, LB) can
-be given one by one or as groups: `--countries ARAB` for all thirteen,
-`--countries GCC` for the Gulf states. Google holds over 90% in all of them, and
+be given one by one or as groups: `--market ARAB` for all thirteen,
+`--market GCC` for the Gulf states. Google holds over 90% in all of them, and
 Bing is second.
 
 ## Facts and colour
@@ -65,7 +65,7 @@ Bing is second.
 
 `--visits` is a crawler visits JSON: a list of rows
 `{"date", "bot", "index", "url", "status"}` or an object with a `rows` field
-(as `indexgap crawlers --import` writes it). `index` may be left out — it is
+(as `indexgap crawlers --import-format` writes it). `index` may be left out — it is
 taken from the bot's name in the registry.
 
 * **green** — every applicable fact is there;
@@ -112,9 +112,9 @@ suggest one without a review of its code.
 
 * **Cloudflare** (official MCP `https://mcp.cloudflare.com/mcp`) — read and
   change bot settings and AI Crawl Control in Cloudflare; bot visits are Logpush
-  `http_requests` files → `indexgap crawlers --import cloudflare`. Whether the
+  `http_requests` files → `indexgap crawlers --import-format cloudflare`. Whether the
   connector returns AI Crawl Control reports is not verified — do not promise it.
 * **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` (JSON) →
-  `indexgap crawlers --import ahrefs-bot`; `site-explorer-referring-domains` and
+  `indexgap crawlers --import-format ahrefs-bot`; `site-explorer-referring-domains` and
   `site-explorer-anchors` → `indexgap domain-check --links`.
 * **Bing** — `indexgap bing pull`, not an unofficial MCP.

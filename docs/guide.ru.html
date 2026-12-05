@@ -205,6 +205,11 @@ indexgap timeline ./content --site https://example.com --perf gsc-pages-daily.cs
 # 21. Скиллы для любого агента и MCP-сервер — см. «Скиллы и MCP без клона»
 indexgap skills install --global
 indexgap mcp</code></pre>
+<h3 id="сеть-и-рынок---online-и---market">Сеть и рынок: <code>--online</code> и <code>--market</code></h3>
+<p>Флаги называются одинаково во всех командах (с 2.4). Во внешний сервис пишет только <code>--send</code>; без него команда — пробный прогон. Любое чтение из сети включается явно: точечным флагом (<code>--fetch</code>, <code>--live</code>, <code>--probe-bots</code>…) или общим <code>--online</code> — он включает все чтения этой команды и ничего не отправляет. У <code>doctor</code> это <code>--live</code>, <code>--probe-bots</code>, <code>--probe-robots</code> и <code>--verify-bots</code>, у <code>indexnow</code>, <code>bing</code>, <code>cite</code>, <code>listings</code>, <code>entity</code>, <code>maps</code> и <code>domain-check</code> — <code>--fetch</code>, у <code>integrations</code> — проверка ключей. Полная таблица — в STABILITY.md.</p>
+<pre><code>indexgap doctor --site https://shop.example --sitemap ./public/sitemap.xml --online
+indexgap markets --market GCC,KZ        # группы ARAB и GCC, коды через запятую</code></pre>
+<p>Рынок везде задаётся <code>--market</code>: коды стран, списки через запятую, <code>KSA</code>, <code>UAE</code> и группы <code>ARAB</code> и <code>GCC</code>; без флага берётся <code>"markets"</code> из indexgap.json. Старые имена (<code>--countries</code>, <code>maps --perf</code>, <code>cite --import</code> и другие) работают, как раньше, и предупреждают в stderr — замены перечислены в CHANGELOG.</p>
 <p><b>Сборки нет, есть только адрес</b> — чужой сайт на аудите, CMS, которую не собрать у себя. <code>fetch</code> скачивает страницы из sitemap (<code>--sitemap</code>, иначе строки <code>Sitemap:</code> из robots.txt, иначе <code>/sitemap.xml</code>) в каталог, который <code>check</code> читает как сборку, и печатает готовую команду проверки. robots.txt соблюдается, на другой хост запрос не уходит даже по редиректу, по умолчанию не больше 500 страниц (<code>--limit 0</code> — все, только вместе с <code>--all</code>). Коды ответов и редиректы — в <code>fetch.json</code>, <code>X-Robots-Tag</code> — в <code>_headers</code>, страницы больше 2 МБ отмечены.</p>
 <p><code>--crawl</code> идёт ещё и по ссылкам, в ширину: сначала главная и адреса sitemap, потом их ссылки, потом ссылки ссылок — с теми же <code>--limit</code>, <code>--delay</code>, <code>--jobs</code> и robots.txt. Только свой хост (<code>www.</code> — тот же сайт), без адресов с параметрами (если их нет в sitemap) и без картинок, PDF, скриптов и прочих файлов. В <code>fetch.json</code> у каждого адреса записано, как он найден: <code>found_by</code> — <code>sitemap</code> или <code>link</code>, у ссылки ещё <code>linked_from</code>. В сводке — страницы, найденные только по ссылкам (их нет в sitemap), адреса sitemap, на которые не ссылается ни одна скачанная страница (кандидаты в сироты; если обход срезан <code>--limit</code>, это оценка), и ссылки, которые отвечают 4xx/5xx. С <code>--crawl</code> отсутствие sitemap не ошибка: обход начнётся с одной главной.</p>
 <p>Без <code>--render</code> страницы, чей HTML — пустой JS-каркас, считаются, и сводка об этом говорит. <code>--render</code> прогоняет каждую сохраняемую страницу через установленный браузер семейства Chromium (<code>google-chrome</code>, <code>chromium</code>, <code>chromium-browser</code>, <code>chrome</code> или <code>msedge</code> в PATH, на macOS — Chrome или Chromium в <code>/Applications</code>; свой путь — <code>--browser PATH</code>) с <code>--headless=new --dump-dom --virtual-time-budget=5000</code> и сохраняет отрисованный DOM вместо исходного HTML. Код ответа, размер и заголовки в <code>fetch.json</code> остаются от исходного ответа, у страницы появляется <code>rendered: true</code>. Каждой странице — новый временный профиль и 60 секунд; зависший браузер останавливается, и сохраняется исходный HTML. Без браузера <code>--render</code> останавливается до первого запроса (код 2) и говорит, что поставить. Браузер выпускается только на сайт: весь его трафик, loopback тоже, идёт через прокси пакета, а тот соединяет только с хостом и портом сайта по адресу, разрешённому один раз. Скрипты, шрифты и API с других хостов, другие порты твоей машины и адрес метаданных облака не грузятся (страница, которой они нужны, нарисуется без них). Песочница остаётся включённой; под root на Linux <code>--render</code> не стартует, пока <code>--browser-no-sandbox</code> не скажет, что риск принят. Чего <code>fetch</code> всё равно не видит: адреса с параметрами, которых нет в sitemap, и без <code>--crawl</code> — страницы, которых нет в sitemap.</p>
@@ -263,7 +268,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -279,7 +284,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -542,14 +547,14 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.3.0
+  rev: v2.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

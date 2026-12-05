@@ -62,35 +62,6 @@ MESSAGES = {
         "the push address was not found — check that the site is added in Baidu",
     "ошибка на стороне Baidu — повтори позже": "an error on Baidu's side — try again later",
     "Baidu ответил {a0}: {a1}": "Baidu answered {a0}: {a1}",
-    # Справочник находок (report, repair).
-    "Китайская страница тянет ресурсы с хостов, которые из материкового Китая не загружаются.":
-        "A Chinese page pulls resources from hosts that do not load from mainland China.",
-    "Сайт на хостинге, который не гарантирует доступность из материкового Китая.":
-        "The site is on hosting that does not guarantee availability from mainland China.",
-    "Сайт не подтверждён в Baidu Search Resource Platform.":
-        "The site is not verified in Baidu Search Resource Platform.",
-    "Китайская версия многоязычного сайта не связана hreflang с другими языками.":
-        "The Chinese version of a multilingual site is not linked to the other languages "
-        "with hreflang.",
-    "robots.txt не пускает Baiduspider на страницы для Китая.":
-        "robots.txt keeps Baiduspider out of the pages for China.",
-    "Шрифты, скрипты аналитики и капчу отдавай со своего домена или с CDN, который работает в Китае; видео — с китайской площадки или своим файлом. Страница не должна ждать хост, который не ответит.":
-        "Serve fonts, analytics scripts and the captcha from your own domain or from a CDN "
-        "that works in China; video from a Chinese platform or as your own file. The page "
-        "must not wait for a host that will not answer.",
-    "Проверь «抓取诊断» (диагностику обхода) в Baidu Search Resource Platform до вложений в китайский контент. Не проходит — подними статическое зеркало в Гонконге или Сингапуре на своём домене.":
-        "Run “抓取诊断” (crawl diagnosis) in Baidu Search Resource Platform before investing "
-        "in Chinese content. If it fails — set up a static mirror in Hong Kong or Singapore "
-        "on your own domain.",
-    "Подтверди сайт в Baidu Search Resource Platform: meta baidu-site-verification в <head> главной или файл baidu_verify_*.html в корне сайта.":
-        "Verify the site in Baidu Search Resource Platform: a baidu-site-verification meta "
-        "tag in the <head> of the home page or a baidu_verify_*.html file at the site root.",
-    "Свяжи китайскую версию hreflang со всеми языковыми версиями страницы (zh-CN, zh-TW — отдельными кодами) и поставь ей <html lang> с тем же кодом.":
-        "Link the Chinese version with hreflang to every language version of the page "
-        "(zh-CN and zh-TW as separate codes) and give it an <html lang> with the same code.",
-    "Убери правило Disallow, которое закрывает Baiduspider (или `*`) для китайских страниц, если они должны быть в Baidu.":
-        "Remove the Disallow rule that closes the Chinese pages to Baiduspider (or to `*`) "
-        "if they are meant to be in Baidu.",
     # doctor: консоль и справка.
     "\nКитай и Baidu (--market CN): китайских страниц {a0}, из них для материка (zh-CN, zh-Hans, zh) — {a1}":
         "\nChina and Baidu (--market CN): Chinese pages {a0}, of them for the mainland "

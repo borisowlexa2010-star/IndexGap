@@ -74,62 +74,11 @@ MESSAGES = {
     "той же темой.":
         "It is safer not to relaunch the site but to 301 it to a page of a related project on "
         "the same topic.",
-    "--offline: нет файла {a0}": "--offline: no file {a0}",
-    "--offline с файлом — только для одного домена; для нескольких укажи каталог с файлами "
+    "--cdx-file: нет файла {a0}": "--cdx-file: no file {a0}",
+    "--cdx-file с файлом — только для одного домена; для нескольких укажи каталог с файлами "
     "<домен>.json":
-        "--offline with a file works for one domain only; for several, give a folder with "
+        "--cdx-file with a file works for one domain only; for several, give a folder with "
         "<domain>.json files",
-
-    # Краткие описания находок (report.CODE_HELP) и что делать (repair.FIX).
-    "В истории домена страницы-дорвеи: заголовки из повторов и перечней ключей.":
-        "The domain's history has doorway pages: titles made of repeats and keyword lists.",
-    "В истории домена казино, фарма, взрослый контент или микрозаймы — вне ниши проекта.":
-        "The domain's history has casino, pharma, adult or payday-loan content outside the "
-        "project's niche.",
-    "В истории домена главная со множеством ссылок на посторонние сайты — след PBN.":
-        "In the domain's history the homepage links to many unrelated sites — a PBN trace.",
-    "Язык сайта на домене менялся.": "The language of the site on the domain changed.",
-    "Домен стоял на парковке или продавался.": "The domain was parked or for sale.",
-    "В архиве долгий провал: домен мог простаивать или сменить владельца.":
-        "A long gap in the archive: the domain may have lapsed or changed hands.",
-    "Анкоры входящих ссылок — казино, фарма, взрослый контент вне ниши проекта.":
-        "Anchors of inbound links are casino, pharma or adult terms outside the project's niche.",
-    "Всплеск новых ссылок за месяц, в разы выше обычного.":
-        "A spike of new links in one month, several times the usual.",
-    "Не покупай: прошлый дорвей тянет за собой и ссылки, и историю, которые придётся отмывать "
-    "дольше, чем растить новый домен.":
-        "Do not buy: a former doorway brings links and a history that take longer to clean up "
-        "than growing a new domain.",
-    "Не покупай: новая тема на домене с историей казино или фармы — ровно пример "
-    "злоупотребления истёкшими доменами из правил Google.":
-        "Do not buy: a new topic on a domain with a casino or pharma history is exactly the "
-        "expired domain abuse example in Google's policies.",
-    "Открой снимки сам: ссылки на десятки посторонних сайтов с главной — обычно сеть сайтов "
-    "для продажи ссылок. Если так — не покупай.":
-        "Open the snapshots yourself: a homepage linking to dozens of unrelated sites is "
-        "usually a network built to sell links. If so, do not buy.",
-    "Проверь по снимкам, когда сменился владелец; ссылки и репутация до смены к твоей теме и "
-    "языку не относятся.":
-        "Use the snapshots to see when the owner changed; links and reputation from before the "
-        "change do not belong to your topic and language.",
-    "Парковка после истечения — обычное дело; смотри снимки до неё.":
-        "Parking after expiry is common; look at the snapshots before it.",
-    "Не рассчитывай на прошлое домена: тему не продолжить. Покупай, только если нравится имя, "
-    "и строй сайт как новый.":
-        "Do not count on the domain's past: the topic cannot be continued. Buy it only for the "
-        "name, and build the site as a new one.",
-    "Посмотри снимки до и после провала: другой сайт после него — другая история, прежние "
-    "ссылки к нему не относятся.":
-        "Look at the snapshots before and after the gap: a different site after it is a "
-        "different history, and the old links do not belong to it.",
-    "Не покупай или будь готов отклонить эти ссылки: анкоры не по нише — след прошлой "
-    "ссылочной манипуляции.":
-        "Do not buy, or be ready to disavow these links: off-niche anchors are a trace of past "
-        "link manipulation.",
-    "Открой ссылки этого месяца в выгрузке: всплеск — часто купленные или автоматические "
-    "ссылки. Не покупай, пока не ясно, откуда они.":
-        "Open that month's links in the export: a spike is often bought or automated links. Do "
-        "not buy until you know where they came from.",
 
     # Команда.
     "домен перед покупкой: история в Wayback Machine, тема, следы спама, ссылки из выгрузки и "
@@ -149,10 +98,10 @@ MESSAGES = {
         "touched",
     "сохранённый ответ CDX (output=json) или каталог с <домен>.json":
         "a saved CDX response (output=json) or a folder with <domain>.json",
-    "каталог сохранённых снимков <timestamp>.html для --offline":
-        "a folder of saved snapshots <timestamp>.html for --offline",
-    "с --fetch: сохранить ответ CDX и снимки для --offline":
-        "with --fetch: save the CDX response and snapshots for --offline",
+    "каталог сохранённых снимков <timestamp>.html для --cdx-file":
+        "a folder of saved snapshots <timestamp>.html for --cdx-file",
+    "с --fetch: сохранить ответ CDX и снимки для --cdx-file":
+        "with --fetch: save the CDX response and snapshots for --cdx-file",
     "сколько снимков читать, от 5 до 10 (по умолчанию 8)":
         "how many snapshots to read, 5 to 10 (default 8)",
     "с какой даты смотреть архив (from в CDX)": "start of the archive window (from in CDX)",
@@ -176,8 +125,8 @@ MESSAGES = {
         "requests, the package's User-Agent):",
     "    и до {a0} снимков главной в сыром виде (id_)":
         "    and up to {a0} raw homepage snapshots (id_)",
-    "Или --offline с сохранённым ответом CDX (output=json).":
-        "Or --offline with a saved CDX response (output=json).",
+    "Или --cdx-file с сохранённым ответом CDX (output=json).":
+        "Or --cdx-file with a saved CDX response (output=json).",
     "CDX API для {a0} не ответил: {a1}": "The CDX API did not answer for {a0}: {a1}",
     "\nПолитика Google: «expired domain abuse» — покупка истёкшего домена, чтобы поднять в "
     "поиске малополезный контент на его прошлой репутации, — спам. Продолжать тему прошлого "

@@ -132,7 +132,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.3.0
+- uses: borisowlexa2010-star/IndexGap@v2.4.0
   with:
     root: out
     site: https://example.com
@@ -143,7 +143,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.3.0
+  rev: v2.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

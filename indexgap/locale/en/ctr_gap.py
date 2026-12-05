@@ -110,27 +110,4 @@ MESSAGES = {
     "занижено.":
         "  Search Console is still finalising the last two or three days: an after-window that "
         "ends yesterday is understated.",
-
-    # report, repair
-    "CTR ниже медианы самого сайта для этой позиции: сниппет собирает меньше кликов, чем соседи.":
-        "CTR below the site's own median for this position: the snippet gets fewer clicks than "
-        "its neighbours.",
-    "В выдаче по запросу есть AI Overview: низкий CTR не обязательно вина сниппета.":
-        "The results page for the query has an AI Overview: low CTR is not necessarily the "
-        "snippet's fault.",
-    "Открой страницу из ctr_targets.csv и перепиши title и description так, чтобы они прямо "
-    "отвечали на запрос: что человек получит, цена, срок или год, если они важны. Проверь, что "
-    "поисковик показывает твой title, а не переписанный. Через две-три недели сравни окна: "
-    "`indexgap ctr-gap … --compare ДАТА_ПРАВКИ`.":
-        "Open the page from ctr_targets.csv and rewrite the title and description so they "
-        "answer the query directly: what the reader gets, the price, the term or the year if "
-        "they matter. Check that the search engine shows your title rather than a rewritten "
-        "one. Two or three weeks later compare the windows: "
-        "`indexgap ctr-gap … --compare EDIT_DATE`.",
-    "Сниппет здесь вторичен: над ссылками стоит ответ AI Overview. Сделай страницу источником, "
-    "который этот ответ цитирует, — прямой ответ в первом абзаце и факты текстом, — и не меряй "
-    "её CTR кривой обычной выдачи.":
-        "The snippet matters less here: an AI Overview answer sits above the links. Make the "
-        "page a source worth quoting in that answer — a direct answer in the first paragraph "
-        "and the facts as text — and do not judge its CTR by the curve of ordinary results.",
 }

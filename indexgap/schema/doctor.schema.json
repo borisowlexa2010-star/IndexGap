@@ -1,0 +1,724 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:indexgap:schema:doctor",
+  "title": "indexgap doctor — report data",
+  "description": "The JSON that `indexgap doctor` writes next to its HTML report (the `--out` name with a .json extension) and that `indexgap.api.doctor()` returns. Format version: the `schema` key. New keys may appear in a minor release, so objects are open; a key listed in `required` is always written, and one that is null had no input in this run (no --logs, no --probe-bots, …).",
+  "type": "object",
+  "required": [
+    "_indexgap",
+    "schema",
+    "site",
+    "funnel",
+    "stack",
+    "causes",
+    "cross_engine",
+    "segments",
+    "ai_crawlers",
+    "ai_segments",
+    "ai_referrals",
+    "map_referrals",
+    "ai_browser_agents",
+    "visitor_browsers",
+    "foreign",
+    "live",
+    "near_page_one",
+    "bot_probe",
+    "robots_probe",
+    "google_ai_languages",
+    "notes",
+    "issues"
+  ],
+  "properties": {
+    "_indexgap": {
+      "type": "string",
+      "description": "Version of the package that wrote the file."
+    },
+    "schema": {
+      "type": "integer",
+      "enum": [
+        2
+      ],
+      "description": "Format version: changes only when the meaning of keys changes."
+    },
+    "site": {
+      "type": "string"
+    },
+    "funnel": {
+      "type": "object",
+      "$ref": "#/$defs/funnel"
+    },
+    "stack": {
+      "type": "object",
+      "description": "What the site is built with (empty when unknown)."
+    },
+    "causes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cause"
+      }
+    },
+    "cross_engine": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "segments": {
+      "type": "object",
+      "$ref": "#/$defs/segments"
+    },
+    "ai_crawlers": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --logs: which pages the AI and search bots fetched.",
+      "properties": {
+        "bots": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "purpose",
+              "hits",
+              "pages"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "operator": {
+                "type": "string"
+              },
+              "purpose": {
+                "type": "string"
+              },
+              "hits": {
+                "type": "integer"
+              },
+              "pages": {
+                "type": "integer"
+              },
+              "of": {
+                "type": "integer"
+              },
+              "errors": {
+                "type": "integer"
+              },
+              "statuses": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "errors": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "fetched": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "ai_not_fetched": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "ai_segments": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "$ref": "#/$defs/segments",
+      "description": "Only with --logs: the sections AI search skips."
+    },
+    "ai_referrals": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --logs: visits referred by AI assistants.",
+      "required": [
+        "total"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "assistants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "visits"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "visits": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "visits"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "visits": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "map_referrals": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --logs: visits referred by map services.",
+      "required": [
+        "total"
+      ],
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "maps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "name",
+              "visits"
+            ],
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "visits": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "pages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "visits"
+            ],
+            "properties": {
+              "path": {
+                "type": "string"
+              },
+              "visits": {
+                "type": "integer"
+              }
+            }
+          }
+        }
+      }
+    },
+    "ai_browser_agents": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --logs: AI browser agents seen in the log.",
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "agents": {
+          "type": "array"
+        },
+        "pages": {
+          "type": "array"
+        },
+        "undetectable": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "visitor_browsers": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --logs: the browsers of people's visits.",
+      "properties": {
+        "total": {
+          "type": "integer"
+        },
+        "browsers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "visits"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "visits": {
+                "type": "integer"
+              },
+              "share": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        "unknown": {
+          "type": "integer"
+        }
+      }
+    },
+    "foreign": {
+      "type": "object",
+      "description": "Addresses the engines know that are not among the site's pages.",
+      "properties": {
+        "other_hosts": {
+          "type": "array"
+        },
+        "files": {
+          "type": "array"
+        },
+        "missing": {
+          "type": "array"
+        },
+        "by_host": {
+          "type": "object"
+        },
+        "exported": {
+          "type": "object"
+        }
+      }
+    },
+    "live": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --live: what the addresses the engine knows and the build lacks answer now."
+    },
+    "near_page_one": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "url",
+          "engine",
+          "impressions"
+        ],
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "engine": {
+            "type": "string"
+          },
+          "impressions": {
+            "type": "integer"
+          },
+          "clicks": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "position": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    "bot_probe": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --probe-bots: the home page as a browser and as each bot sees it."
+    },
+    "robots_probe": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Only with --probe-robots: the live robots.txt against the build's."
+    },
+    "google_ai_languages": {
+      "type": "object",
+      "description": "Languages of the pages and whether Google's AI Overviews and AI Mode serve them.",
+      "properties": {
+        "date": {
+          "type": "string"
+        },
+        "verified": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "languages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "lang",
+              "pages"
+            ],
+            "properties": {
+              "lang": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "pages": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "unknown_pages": {
+          "type": "integer"
+        },
+        "markets": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    },
+    "notes": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/issue"
+      }
+    },
+    "markets": {
+      "type": "object",
+      "description": "Only when indexgap.json names \"markets\": the search engines of those countries and whether the run has data from their consoles.",
+      "properties": {
+        "markets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "threshold": {
+          "type": "number"
+        },
+        "consoles": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "google": {
+          "type": "object"
+        }
+      }
+    },
+    "china": {
+      "type": "object",
+      "description": "Only with --market CN (or CN in \"markets\"): readiness for mainland China and Baidu.",
+      "required": [
+        "issues",
+        "notes"
+      ],
+      "properties": {
+        "issues": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/issue"
+          }
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "zh": {
+          "type": "integer"
+        },
+        "mainland": {
+          "type": "integer"
+        },
+        "verified": {
+          "type": "boolean"
+        }
+      }
+    },
+    "baseline": {
+      "type": "object",
+      "description": "Only with --baseline or --history: the comparison with an earlier doctor JSON.",
+      "required": [
+        "path"
+      ],
+      "properties": {
+        "path": {
+          "type": "string"
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "newly_not_indexed": {
+          "type": "array"
+        },
+        "recovered": {
+          "type": "array"
+        },
+        "newly_off_sitemap": {
+          "type": "array"
+        },
+        "back_in_sitemap": {
+          "type": "array"
+        },
+        "segments": {
+          "type": "object"
+        },
+        "ai_segments": {
+          "type": "object"
+        },
+        "bots": {
+          "type": "object"
+        },
+        "not_compared": {
+          "type": "array"
+        },
+        "sources_changed": {
+          "type": "object"
+        },
+        "site_changed": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "issue": {
+      "type": "object",
+      "required": [
+        "level",
+        "url",
+        "code",
+        "message"
+      ],
+      "properties": {
+        "level": {
+          "type": "string",
+          "enum": [
+            "critical",
+            "warning",
+            "info"
+          ]
+        },
+        "url": {
+          "type": "string",
+          "description": "Page URL; robots.txt or empty for a site-level finding."
+        },
+        "code": {
+          "type": "string",
+          "description": "A code of the finding registry (indexgap.api.findings())."
+        },
+        "message": {
+          "type": "string"
+        },
+        "subject": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "What the finding is about in full (numbers, addresses); the message may shorten it."
+        },
+        "subject_total": {
+          "type": "integer"
+        }
+      }
+    },
+    "funnel": {
+      "description": "The page funnel: generated → indexable → in the sitemap → indexed. The type is set where the definition is used (it may be null there).",
+      "required": [
+        "steps"
+      ],
+      "properties": {
+        "steps": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "id",
+              "name",
+              "count"
+            ],
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "count": {
+                "type": "integer"
+              },
+              "lost": {
+                "type": "integer"
+              },
+              "why": {
+                "type": "string"
+              },
+              "engine": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string"
+              },
+              "measure": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "has_sitemap": {
+          "type": "boolean"
+        },
+        "has_index": {
+          "type": "boolean"
+        },
+        "blocked": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "missing_from_sitemap": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_indexed": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "not_indexed_reasons": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "cause": {
+      "type": "object",
+      "required": [
+        "id",
+        "cause",
+        "count"
+      ],
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "cause": {
+          "type": "string"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "urls": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "segments": {
+      "description": "Funnel losses by site section. The type is set where the definition is used.",
+      "required": [
+        "base",
+        "rows",
+        "highlighted"
+      ],
+      "properties": {
+        "base": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        },
+        "highlighted": {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      }
+    }
+  }
+}

@@ -28,18 +28,18 @@ MESSAGES = {
     "и даты публикации старых страниц занижены. Нужен git fetch --unshallow":
         "the repository is a shallow clone: its first commit is not the publication, and "
         "old pages get publication dates that are too late. Run git fetch --unshallow",
-    "--perf {a0}: период пишется как 2026-01-01..2026-01-28":
-        "--perf {a0}: write the period as 2026-01-01..2026-01-28",
+    "--search-performance {a0}: период пишется как 2026-01-01..2026-01-28":
+        "--search-performance {a0}: write the period as 2026-01-01..2026-01-28",
     "{a0}: не нашёл столбец показов. Нужна выгрузка «Эффективность → Страницы» (клики, "
     "показы по страницам). Заголовки файла: {a1}":
         "{a0}: no impressions column found. Use the Performance → Pages export (clicks and "
         "impressions per page). Headers in the file: {a1}",
     "{a0}: не нашёл колонку с адресами страниц.": "{a0}: no column with page URLs found.",
     "{a0}: в выгрузке нет колонки с датой, и период не указан. Назови файл с периодом "
-    "(pages-2026-01-01_2026-01-28.csv) или укажи его: --perf google@2026-01-01..2026-01-28={a0}":
+    "(pages-2026-01-01_2026-01-28.csv) или укажи его: --search-performance google@2026-01-01..2026-01-28={a0}":
         "{a0}: the export has no date column and no period was given. Put the period in the "
         "file name (pages-2026-01-01_2026-01-28.csv) or pass it: "
-        "--perf google@2026-01-01..2026-01-28={a0}",
+        "--search-performance google@2026-01-01..2026-01-28={a0}",
     "{a0}: ни одной строки со страницей и показами.":
         "{a0}: not a single row with a page and impressions.",
     "{a0}: период {a1}…{a2} перекрывается с {a3} — файл пропущен, иначе показы за одни и те "
@@ -83,9 +83,9 @@ MESSAGES = {
         "(an edit is {a4}+ lines)",
     "Данные {a0}: {a1} … {a2}, дней с данными {a3}; адресов не из сборки: {a4}":
         "{a0} data: {a1} … {a2}, days with data {a3}; URLs not in the build: {a4}",
-    "\nРезультатов нет: добавь --perf с выгрузкой «Эффективность → Страницы» (с колонкой "
+    "\nРезультатов нет: добавь --search-performance с выгрузкой «Эффективность → Страницы» (с колонкой "
     "даты или по файлу на период), чтобы связать правки с показами.":
-        "\nNo results: add --perf with a Performance → Pages export (with a date column or "
+        "\nNo results: add --search-performance with a Performance → Pages export (with a date column or "
         "one file per period) to link edits with impressions.",
     "\nКогорты по месяцу публикации: доля страниц с {a0} за первые N дней":
         "\nCohorts by publication month: share of pages with {a0} in their first N days",

@@ -2319,7 +2319,13 @@ def _china_market(args, project: dict) -> bool:
     Рынок CN — из `--market` или из `"markets"` в indexgap.json. Ключ для
     `--send` проверяется до работы: узнать о нём после всего прогона обидно.
     """
-    given = china.markets(getattr(args, "market", None))
+    raw = getattr(args, "market", None)
+    if raw:
+        # Те же правила, что у --market других команд: запятые, псевдонимы
+        # (KSA, UAE) и группы (ARAB, GCC) из markets.json.
+        good, bad = markets.parse(raw)
+        raw = good + bad
+    given = china.markets(raw)
     for code in sorted(given - set(china.MARKETS_SUPPORTED)):
         print(tr("--market {a0}: отдельных проверок для этого рынка в doctor нет, "
                  "есть только для CN", a0=code))
@@ -3113,8 +3119,8 @@ def cmd_cite(args):
         return _cite_common_crawl(args)
     if getattr(args, "facts", False) or (getattr(args, "targets", "")
                                          and "brave" not in (args.provider or ())):
-        raise SourceError(tr("--facts и --targets работают с ответами: добавь --import answers/ "
-                             "(или --import cite.json)"))
+        raise SourceError(tr("--facts и --targets работают с ответами: добавь "
+                             "--import-answers answers/ (или --import-answers cite.json)"))
     baseline = cite.load_result(args.baseline) if getattr(args, "baseline", "") else None
     if getattr(args, "against", ""):
         if baseline is None:
@@ -3372,21 +3378,21 @@ def _cite_common_crawl(args) -> int:
 
 
 def _scored_data(path: str):
-    """Разбор `cite --import` из файла — или None, если это замер через API."""
+    """Разбор `cite --import-answers` из файла — или None, если это замер через API."""
     from .aeo_score import SCHEMA
     data = read_json_object(path)
     return data if data is not None and data.get("schema") == SCHEMA else None
 
 
 def _scored(path: str) -> int:
-    """1, если это разбор `cite --import`, а не замер через API."""
+    """1, если это разбор `cite --import-answers`, а не замер через API."""
     return int(_scored_data(path) is not None)
 
 
 def _load_scored(path: str) -> dict:
     data = _scored_data(path)
     if data is None:
-        raise SourceError(tr("{a0}: это не разбор `indexgap cite --import`. Разбор ответов "
+        raise SourceError(tr("{a0}: это не разбор `indexgap cite --import-answers`. Разбор ответов "
                              "сравнивается только с разбором, а замер через API — с замером.",
                              a0=path))
     return data
@@ -3707,7 +3713,7 @@ def _print_crawler_import(data: dict, result: dict, pages_from: str) -> None:
     for url in never[:20]:
         print(f"  ai-never-crawled  {url}")
     if len(never) > 20:
-        print(tr("  … и ещё {a0} — полный список в --json", a0=len(never) - 20))
+        print(tr("  … и ещё {a0} — полный список в --json-out", a0=len(never) - 20))
     if not result["ai_visits"]:
         print(tr("  ! в выгрузке нет ни одного визита бота ИИ-поиска или ассистента — проверь "
                  "robots.txt, защиту CDN (doctor --probe-bots) и то, что выгрузка их включает"))
@@ -3719,7 +3725,7 @@ def cmd_markets(args):
     if bad:
         print(f"  ! {markets.unknown_note(bad)}")
     if not codes:
-        print(tr("Рынки не заданы: --countries RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
+        print(tr("Рынки не заданы: --market RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
                  "indexgap.json. Известны: {a0}", a0=", ".join(markets.known())))
         return 2 if bad else 0
     data = markets.data()
@@ -3953,7 +3959,7 @@ def cmd_domain_check(args) -> int:
         for name in domains:
             print(f"  {domaincheck.cdx_url(name, args.since, args.until, data)}")
             print(tr("    и до {a0} снимков главной в сыром виде (id_)", a0=samples))
-        print(tr("Или --offline с сохранённым ответом CDX (output=json)."))
+        print(tr("Или --cdx-file с сохранённым ответом CDX (output=json)."))
         return 0
     fetcher = None
     if args.fetch:
@@ -4175,7 +4181,7 @@ def cmd_entity(args) -> int:
 
 
 def cmd_maps(args) -> int:
-    """Карты по рынкам, карточки из brand.json, NAP с --fetch, выгрузка --perf."""
+    """Карты по рынкам, карточки из brand.json, NAP с --fetch, выгрузка --gbp-performance."""
     from . import maps as maps_mod
     value, path = (args.countries, "") if args.countries else _config_markets(args)
     codes, bad = markets.parse(value)
@@ -4211,7 +4217,7 @@ def cmd_maps(args) -> int:
             return 1 if (args.strict and result["issues"]) else 0
         _write_json(args.out, payload)
     if not codes and not perf and not stats:
-        print(tr("Рынки не заданы: --countries RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
+        print(tr("Рынки не заданы: --market RU,KZ или \"markets\": [\"RU\", \"KZ\"] в "
                  "indexgap.json. Известны: {a0}", a0=", ".join(markets.known())))
     if path and codes:
         print(tr("Рынки из {a0}: {a1}", a0=path, a1=", ".join(codes)))
@@ -4574,9 +4580,9 @@ def cmd_timeline(args) -> int:
             raise SourceError(tr("--sitemap {a0}: timeline не ходит в сеть — сохрани sitemap "
                                  "в файл и передай путь к нему", a0=item))
     _given_files_exist(args)
-    for flag, values in (("--perf", args.perf), ("--cite", args.cite_runs)):
+    for flag, values in (("--search-performance", args.perf), ("--cite", args.cite_runs)):
         for spec in values or ():
-            path = sources.parse_spec(spec)[1] if flag == "--perf" else spec
+            path = sources.parse_spec(spec)[1] if flag == "--search-performance" else spec
             if not os.path.exists(path):
                 raise SourceError(tr("{a0} {a1}: такого файла нет.", a0=flag, a1=path))
     if args.history and not os.path.isdir(args.history):
@@ -4640,8 +4646,8 @@ def _print_timeline(result: dict, top: int) -> None:
     for note in result["notes"]:
         print(f"  ! {note}")
     if not result["engines"]:
-        print(tr("\nРезультатов нет: добавь --perf с выгрузкой «Эффективность → Страницы» "
-                 "(с колонкой даты или по файлу на период), чтобы связать правки с показами."))
+        print(tr("\nРезультатов нет: добавь --search-performance с выгрузкой «Эффективность → "
+                 "Страницы» (с колонкой даты или по файлу на период), чтобы связать правки с показами."))
 
     if summary["cohorts"]:
         measure = summary.get("cohort_measure")
@@ -5168,6 +5174,126 @@ class _RootParser(argparse.ArgumentParser):
         return "\n".join(out) + "\n"
 
 
+# ── словарь флагов (2.4) ─────────────────────────────────────────────────────
+#
+# Правила — раздел «Flag vocabulary» в STABILITY.md:
+#   * во внешний сервис пишет только `--send`;
+#   * любое чтение из сети включается явно: точечным флагом (`--fetch`,
+#     `--live`, `--probe-bots`…) или общим `--online` — он включает все чтения
+#     команды, перечисленные в ONLINE_READS;
+#   * одно имя флага — один смысл во всех командах. Если смысл разный, у
+#     каждого своё имя, а старое работает как устаревший синоним до 3.0.
+
+# Команда → её флаги чтения из сети, которые включает `--online`.
+ONLINE_READS = {
+    "indexnow": ("--fetch",),
+    "bing": ("--fetch",),
+    "cite": ("--fetch",),
+    "listings": ("--fetch",),
+    "domain-check": ("--fetch",),
+    "entity": ("--fetch",),
+    "maps": ("--fetch",),
+    "doctor": ("--live", "--probe-bots", "--probe-robots", "--verify-bots"),
+    # `integrations --send` только читает: один бесплатный запрос на ключ.
+    "integrations": ("--send",),
+}
+
+
+def _flag_dest(flag: str) -> str:
+    return flag.lstrip("-").replace("-", "_")
+
+
+def _online(p, command: str) -> None:
+    """Общий флаг `--online`: включает чтения из сети команды из ONLINE_READS."""
+    p.add_argument("--online", action="store_true",
+                   help=tr("включить все чтения из сети этой команды: {a0}. Во внешние "
+                           "сервисы ничего не пишет — для этого только --send",
+                           a0=", ".join(ONLINE_READS[command])))
+
+
+def _apply_online(args) -> None:
+    """`--online` → точечные флаги команды. Что включил он, а не человек, — в `_online_set`."""
+    if not getattr(args, "online", False):
+        return
+    turned = []
+    for flag in ONLINE_READS.get(getattr(args, "cmd", None), ()):
+        dest = _flag_dest(flag)
+        if not getattr(args, dest, False):
+            setattr(args, dest, True)
+            turned.append(dest)
+    args._online_set = turned
+
+
+class _Renamed:
+    """
+    Действие флага, у которого есть устаревшее имя.
+
+    Старое имя — тот же флаг (тот же dest, тот же разбор), но его
+    использование записывается в `_deprecated_flags` пространства имён, а
+    `_warn_deprecated` печатает предупреждение в stderr. В справке старое
+    имя не показывается (`_FlagHelpFormatter`).
+    """
+
+    def __init__(self, *args, old_names=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.old_names = dict(old_names or {})
+
+    def __call__(self, parser, namespace, values, option_string=None):
+        key = self.old_names.get(option_string)
+        if key:
+            used = list(getattr(namespace, "_deprecated_flags", None) or ())
+            if key not in used:
+                used.append(key)
+            namespace._deprecated_flags = used
+        super().__call__(parser, namespace, values, option_string)
+
+
+class _RenamedStore(_Renamed, argparse._StoreAction):
+    pass
+
+
+class _RenamedAppend(_Renamed, argparse._AppendAction):
+    pass
+
+
+class _RenamedStoreTrue(_Renamed, argparse._StoreTrueAction):
+    pass
+
+
+_RENAMED_ACTIONS = {None: _RenamedStore, "store": _RenamedStore,
+                    "append": _RenamedAppend, "store_true": _RenamedStoreTrue}
+
+
+def _renamed(p, new: str, old: str, key: str, **kwargs):
+    """Флаг под новым именем `new`; `old` — устаревший синоним (ключ `key` в stability)."""
+    kwargs["action"] = _RENAMED_ACTIONS[kwargs.get("action")]
+    kwargs.setdefault("dest", _flag_dest(new))
+    return p.add_argument(new, old, old_names={old: key}, **kwargs)
+
+
+def _market(p) -> None:
+    """`--market` для команд, где выбираются рынки; `--countries` — устаревший синоним."""
+    _renamed(p, "--market", "--countries", "countries", dest="countries",
+             action="append", metavar="RU,KZ",
+             help=tr("рынки: коды стран или группы (ARAB, GCC) через запятую, можно "
+                     "повторять; по умолчанию — \"markets\" из indexgap.json"))
+
+
+class _FlagHelpFormatter(argparse.HelpFormatter):
+    """Справка команды без устаревших имён флагов: они работают, но не советуются."""
+
+    def _format_action_invocation(self, action):
+        old = getattr(action, "old_names", None)
+        if not old:
+            return super()._format_action_invocation(action)
+        saved = action.option_strings
+        action.option_strings = [o for o in saved if o not in old]
+        try:
+            return super()._format_action_invocation(action)
+        finally:
+            action.option_strings = saved
+
+
 def _common(p):
     """Флаги проекта, общие для команд, читающих страницы: каталог, сайт, конфиг."""
     p.add_argument("root", nargs="?", default="",
@@ -5199,8 +5325,8 @@ def _add_setup_parsers(sub):
                    help=tr("тип контента: catalog, events, ugc, product")
                    + _profile_business())
     p.add_argument("--dataset", default="", help=tr("CSV с семантикой"))
-    p.add_argument("--key", action="store_true",
-                   help=tr("сгенерировать новый ключ IndexNow для этого проекта"))
+    _renamed(p, "--new-key", "--key", "init-key", dest="key", action="store_true",
+             help=tr("сгенерировать новый ключ IndexNow для этого проекта"))
     p.add_argument("--agents", action="store_true",
                    help=tr("создать AGENTS.md для Codex, если его нет"))
     p.add_argument("--force", action="store_true",
@@ -5252,7 +5378,8 @@ def _add_build_parsers(sub):
     p.add_argument("--min-filled", type=float, default=0.0,
                    help=tr("доля заполненных колонок, ниже которой строка отбраковывается (по умолчанию 0 — не отбраковывать)"))
     p.add_argument("--brief", help=tr("файл со своим шаблоном брифа вместо стандартного"))
-    p.add_argument("--json", help=tr("куда записать разбор целиком"))
+    _renamed(p, "--json-out", "--json", "plan-json", dest="json",
+             help=tr("куда записать разбор целиком"))
     p.add_argument("--write", action="store_true", help=tr("действительно создать файлы"))
     p.set_defaults(func=cmd_plan)
 
@@ -5398,6 +5525,7 @@ def _add_submit_parsers(sub):
                    help=tr("первая отправка: журнала ещё нет, и уйти должен весь sitemap"))
     p.add_argument("--fetch", action="store_true",
                    help=tr("разрешить скачать sitemap по адресу в сети"))
+    _online(p, "indexnow")
     p.add_argument("--send", action="store_true",
                    help=tr("действительно отправить; без него — пробный прогон"))
     # Флаги режима manifest — те же, что у notify.
@@ -5437,6 +5565,7 @@ def _add_submit_parsers(sub):
                    help=tr("submit --changed: дата YYYY-MM-DD или ревизия git"))
     p.add_argument("--fetch", action="store_true",
                    help=tr("разрешить скачать sitemap по адресу в сети"))
+    _online(p, "bing")
     p.add_argument("--send", action="store_true",
                    help=tr("submit: действительно отправить; без него — пробный прогон"))
     p.set_defaults(func=cmd_bing)
@@ -5480,7 +5609,8 @@ def _add_visibility_parsers(sub):
                    help=tr("прошлый замер: показать, что изменилось, и что из этого не шум"))
     p.add_argument("--against", default="", metavar="new-cite.json",
                    help=tr("сравнить --baseline с готовым замером, ничего не отправляя"))
-    p.add_argument("--import", dest="import_", action="append", metavar="answers/",
+    _renamed(p, "--import-answers", "--import", "cite-import", dest="import_",
+             action="append", metavar="answers/",
                    help=tr("разобрать готовые ответы: каталог answers/<engine>/<id>.md "
                            "(папки движков — chatgpt, claude, gemini, perplexity, copilot, "
                            "alice, gigachat, deepseek, qwen, quark, reddit, comet, neon, dia, leo и другие из `indexgap "
@@ -5504,6 +5634,7 @@ def _add_visibility_parsers(sub):
     p.add_argument("--fetch", action="store_true",
                    help=tr("скачать процитированные страницы: для --targets, --facts и "
                            "находки cited-not-named. Без флага сеть не трогается"))
+    _online(p, "cite")
     p.set_defaults(func=cmd_cite)
 
     p = sub.add_parser("prompts",
@@ -5550,6 +5681,7 @@ def _add_visibility_parsers(sub):
     p.add_argument("--fetch", action="store_true",
                    help=tr("скачать страницы из listings в brand.json и поискать на них "
                            "бренд и домен. Без флага сеть не трогается"))
+    _online(p, "listings")
     p.add_argument("--out", default="", metavar="listings.csv",
                    help=tr("записать чек-лист в CSV"))
     p.set_defaults(func=cmd_listings)
@@ -5566,12 +5698,14 @@ def _add_visibility_parsers(sub):
                            "CSV domain,anchor,first_seen"))
     p.add_argument("--fetch", action="store_true",
                    help=tr("запросить CDX API и снимки архива. Без флага сеть не трогается"))
-    p.add_argument("--offline", default="", metavar="cdx.json",
+    _online(p, "domain-check")
+    _renamed(p, "--cdx-file", "--offline", "domain-check-offline", dest="offline",
+             default="", metavar="cdx.json",
                    help=tr("сохранённый ответ CDX (output=json) или каталог с <домен>.json"))
     p.add_argument("--snapshots", default="", metavar="DIR",
-                   help=tr("каталог сохранённых снимков <timestamp>.html для --offline"))
+                   help=tr("каталог сохранённых снимков <timestamp>.html для --cdx-file"))
     p.add_argument("--save", default="", metavar="DIR",
-                   help=tr("с --fetch: сохранить ответ CDX и снимки для --offline"))
+                   help=tr("с --fetch: сохранить ответ CDX и снимки для --cdx-file"))
     p.add_argument("--samples", type=int, default=0,
                    help=tr("сколько снимков читать, от 5 до 10 (по умолчанию 8)"))
     p.add_argument("--from", dest="since", default="", metavar="YYYY",
@@ -5639,6 +5773,7 @@ def _add_visibility_parsers(sub):
     p.add_argument("--fetch", action="store_true",
                    help=tr("скачать профили из brand.json (Wikidata — через API по QID) и "
                            "сверить факты. Без флага сеть не трогается"))
+    _online(p, "entity")
     p.add_argument("--out", default="", metavar="entity.json",
                    help=tr("записать чек-лист и находки в JSON"))
     p.add_argument("--strict", action="store_true",
@@ -5650,8 +5785,7 @@ def _add_visibility_parsers(sub):
                        help=tr("карты (Google Maps, Яндекс Карты, 2ГИС, Naver…): какие карточки "
                                "нужны рынкам проекта, есть ли они в brand.json, сверка NAP и "
                                "выгрузка Business Profile Performance API"))
-    p.add_argument("--countries", default="", metavar="RU,KZ",
-                   help=tr("коды стран через запятую; по умолчанию — \"markets\" из indexgap.json"))
+    _market(p)
     p.add_argument("--config", default="",
                    help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
     p.add_argument("--brand", default="",
@@ -5661,7 +5795,9 @@ def _add_visibility_parsers(sub):
     p.add_argument("--fetch", action="store_true",
                    help=tr("скачать карточки из brand.json и сверить название, индекс и "
                            "телефон. Без флага сеть не трогается"))
-    p.add_argument("--perf", action="append", metavar="gbp.json",
+    _online(p, "maps")
+    _renamed(p, "--gbp-performance", "--perf", "maps-perf", dest="perf",
+             action="append", metavar="gbp.json",
                    help=tr("JSON-ответ Business Profile Performance API "
                            "(fetchMultiDailyMetricsTimeSeries); можно несколько"))
     p.add_argument("--stats", action="append", metavar="[yandex|apple|2gis=]FILE",
@@ -5686,7 +5822,8 @@ def _add_index_parsers(sub):
                        help=tr("визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или "
                                "access-лога: по индексам за 30 дней и страницы, которых ИИ-боты "
                                "не получали"))
-    p.add_argument("--import", dest="fmt", required=True, choices=list(crawl_import.FORMATS),
+    _renamed(p, "--import-format", "--import", "crawlers-import", dest="fmt", required=True,
+             choices=list(crawl_import.FORMATS),
                    help=tr("формат выгрузки: cloudflare — Logpush http_requests (JSON-строки); "
                            "ahrefs-bot — ответ Ahrefs API v3 bot-analytics/"
                            "crawled-pages-by-crawler (JSON или CSV); raw — access-лог "
@@ -5704,14 +5841,13 @@ def _add_index_parsers(sub):
                            "{a0}", a0=crawl_import.DEFAULT_DAYS))
     p.add_argument("--out", default="", metavar="crawls.csv",
                    help=tr("записать общие строки (date, bot, url, status, index, visits) в CSV"))
-    p.add_argument("--json", default="", metavar="crawlers.json",
-                   help=tr("записать отчёт в JSON"))
+    _renamed(p, "--json-out", "--json", "crawlers-json", dest="json", default="",
+             metavar="crawlers.json", help=tr("записать отчёт в JSON"))
     p.set_defaults(func=cmd_crawlers)
 
     p = sub.add_parser("markets",
                        help=tr("карта рынков: какие поисковики и консоли нужны странам проекта"))
-    p.add_argument("--countries", default="", metavar="RU,KZ",
-                   help=tr("коды стран через запятую; по умолчанию — \"markets\" из indexgap.json"))
+    _market(p)
     p.add_argument("--config", default="",
                    help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
     p.add_argument("--json", action="store_true", help=tr("вывести карту в JSON"))
@@ -5723,8 +5859,7 @@ def _add_index_parsers(sub):
                    help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге"))
     p.add_argument("--portfolio", default="", metavar="portfolio.json",
                    help=tr("JSON портфеля: таблица по каждому проекту"))
-    p.add_argument("--countries", default="", metavar="RU,KZ",
-                   help=tr("коды стран через запятую; по умолчанию — \"markets\" из indexgap.json"))
+    _market(p)
     p.add_argument("--site", default="", help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
     p.add_argument("--robots", default="", help=tr("robots.txt сайта; по умолчанию ищется у страниц"))
     p.add_argument("--indexed", action="append", metavar=tr("движок=файл.csv"),
@@ -5736,7 +5871,7 @@ def _add_index_parsers(sub):
                    help=tr("access-лог сервера, как у doctor --logs"))
     p.add_argument("--visits", action="append", metavar="crawler-visits.json",
                    help=tr("JSON визитов краулеров: строки {date, bot, index, url, status}, "
-                           "например из indexgap crawlers --import"))
+                           "например из indexgap crawlers --import-format"))
     p.add_argument("--cite", action="append", metavar="indexgap-cite.json",
                    help=tr("замер indexgap cite: какие интерфейсы замерены"))
     p.add_argument("--json", action="store_true", help=tr("вывести покрытие в JSON"))
@@ -5759,6 +5894,7 @@ def _add_index_parsers(sub):
                    help=tr("проверить каждый заданный ключ одним бесплатным запросом; "
                            "где бесплатного нет — пропустить. Ходит в сеть. С set и "
                            "setup — проверить сохранённый ключ"))
+    _online(p, "integrations")
     p.add_argument("--group", choices=("ai", "index", "cdn", "markets", "other"),
                    help=tr("для setup: только одна группа — ai (ответы ИИ), index "
                            "(индексация), cdn (логи и CDN), markets (рынки)"))
@@ -5784,7 +5920,8 @@ def _add_index_parsers(sub):
                    help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
     p.add_argument("--config", default="",
                    help=tr("путь к indexgap.json; по умолчанию ищется рядом со страницами"))
-    p.add_argument("--perf", action="append", metavar="[google[@START..END]=]pages.csv",
+    _renamed(p, "--search-performance", "--perf", "timeline-perf", dest="perf",
+             action="append", metavar="[google[@START..END]=]pages.csv",
                    help=tr("выгрузка «Эффективность → Страницы» (Search Console, Bing, "
                            "Вебмастер): с колонкой даты или одна на период — период в имени "
                            "файла или в метке google@2026-01-01..2026-01-28=pages.csv. "
@@ -5840,6 +5977,7 @@ def _add_index_parsers(sub):
                            "строки Content-Signal). Ходит в сеть"))
     p.add_argument("--verify-bots", action="store_true",
                    help=tr("проверить адреса ботов из --logs по опубликованным диапазонам и DNS и исключить поддельных. Ходит в сеть"))
+    _online(p, "doctor")
     p.add_argument("--cite", action="append", metavar="indexgap-cite.json",
                    help=tr("результат `indexgap cite --send`: процитированные страницы идут в воронку и в разбивку по разделам"))
     p.add_argument("--market", action="append", metavar="CN",
@@ -5898,6 +6036,9 @@ def _warn_deprecated(args) -> None:
     if (getattr(args, "profile", "") or "").strip().lower() == "product":
         # Профиль из indexgap.json предупреждает в profiles.apply.
         stability.warn("profile-product")
+    # Старые имена переименованных флагов (`_renamed`): работают, но предупреждают.
+    for key in getattr(args, "_deprecated_flags", None) or ():
+        stability.warn(key)
 
 
 def build_parser():
@@ -5919,6 +6060,8 @@ def build_parser():
     def add_parser(name, **kwargs):
         ap.command_help[name] = kwargs.get("help") or ""
         mark = stability.label(name)
+        # Справка команды не показывает устаревшие имена флагов.
+        kwargs.setdefault("formatter_class", _FlagHelpFormatter)
         if mark and "description" not in kwargs:
             # Экспериментальная или устаревшая команда говорит об этом и в
             # своей справке, а не только в `indexgap --help`.
@@ -6003,6 +6146,7 @@ def main(argv=None):
     # Один запуск — каждое предупреждение об устаревшем не больше одного раза.
     stability.reset()
     _warn_deprecated(args)
+    _apply_online(args)
     out = sys.stdout
     sys.stdout = _PipeGuard(out)
     try:

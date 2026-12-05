@@ -71,16 +71,6 @@ MESSAGES = {
         "assistant's app often arrives without a referrer and looks like a direct visit in "
         "analytics, while the person's answer in the form keeps it. `indexgap analytics "
         "--form` prints a ready field",
-    "Форма заявки без поля «Откуда вы о нас узнали?»: переходы из ИИ-ассистентов без referrer "
-    "в аналитике выглядят прямыми заходами.":
-        "A lead form without a “How did you hear about us?” field: visits from AI assistants "
-        "that carry no referrer look like direct visits in analytics.",
-    "Добавь в форму заявки необязательное поле «Откуда вы о нас узнали?» с вариантами ChatGPT, "
-    "Perplexity, Google AI, Алиса, Claude и «другое». Готовый HTML печатает `indexgap analytics "
-    "--form`; ответы сводите с каналом «AI» в GA4 и сегментом Метрики.":
-        "Add an optional “How did you hear about us?” field to the lead form with ChatGPT, "
-        "Perplexity, Google AI, Alice, Claude and “other”. `indexgap analytics --form` prints "
-        "the HTML; read the answers next to the “AI” channel in GA4 and the Metrica segment.",
 
     # doctor --logs
     "\nПереходов людей из ИИ-ассистентов по реферу в логах нет. Переходы из приложений "

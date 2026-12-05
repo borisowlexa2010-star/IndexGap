@@ -171,7 +171,7 @@ positions without impressions are not imported.</li>
 <p>An unofficial server receives the user's API key: read its code before running it.</p>
 
 <h2>Usage</h2>
-<pre><code>usage: indexgap integrations [-h] [--send]
+<pre><code>usage: indexgap integrations [-h] [--send] [--online]
                              [--group {ai,index,cdn,markets,other}] [--force]
                              [--connectors] [--json]
                              [{list,setup,set,unset,where}] [name]
@@ -189,6 +189,9 @@ options:
   --send                check each configured key with one free request; skip
                         where there is no free one. Uses the network. With set
                         and setup, checks the saved key
+  --online              turn on every network read of this command: --send.
+                        Writes nothing to outside services — only --send does
+                        that
   --group {ai,index,cdn,markets,other}
                         for setup: one group only — ai (AI answers), index
                         (indexing), cdn (logs and CDN), markets
@@ -203,8 +206,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

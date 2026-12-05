@@ -421,7 +421,7 @@ def pack(prompts: dict, engines=DEFAULT_ENGINES) -> str:
            "сделай ещё два замера в новых временных чатах: `answers-s2/<engine>/<id>.md` и "
            "`answers-s3/<engine>/<id>.md`. Ответ недетерминирован, и один замер на вопрос — "
            "это одна выборка, а не факт.", a0=len(repeat)),
-        tr("5. Затем: `indexgap cite --import answers/ --import answers-s2/ --import answers-s3/ "
+        tr("5. Затем: `indexgap cite --import-answers answers/ --import-answers answers-s2/ --import-answers answers-s3/ "
            "--prompts prompts.csv --brand brand.json --out cite.json`."),
         "",
         tr("Папки движков: {a0}.", a0=", ".join(f"`{e}`" for e in engines)), "",

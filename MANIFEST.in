@@ -11,6 +11,8 @@ recursive-include examples *
 recursive-include indexgap/skills *.md
 # Справочные данные (хосты, доли поисковиков) с источником и датой.
 recursive-include indexgap/data *.json
+# JSON Schema отчётов check, doctor и brief (`indexgap.api.schema`).
+recursive-include indexgap/schema *.json
 # Тест обёртки плагина сверяет её с генератором — оба нужны рядом с тестами.
 recursive-include tools *.py
 # Список страниц поставщиков: tests/test_data_vendor_watch.py его читает. Снимок

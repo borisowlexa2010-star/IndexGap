@@ -557,7 +557,7 @@ class TestFormats(unittest.TestCase):
         self.assertIn("до 1.31", str(caught.exception))
 
     def test_cli_needs_prompts_and_brand(self):
-        code, out = run_import131(["cite", "--import", os.path.join(FIX, "answers"), "--lang", "ru"])
+        code, out = run_import131(["cite", "--import-answers", os.path.join(FIX, "answers"), "--lang", "ru"])
         self.assertEqual(code, 2)
         self.assertIn("prompts.csv", out)
 
@@ -691,7 +691,7 @@ class TestRerunAndBaseline(unittest.TestCase):
         shutil.rmtree(self.dir, ignore_errors=True)
 
     def cite(self, *extra):
-        return run(["cite", "--import", os.path.join(FIX, "answers"), "--prompts",
+        return run(["cite", "--import-answers", os.path.join(FIX, "answers"), "--prompts",
                     os.path.join(FIX, "prompts.csv"), "--brand", os.path.join(FIX, "brand.json"),
                     "--out", self.out, "--lang", "ru", *extra])
 
@@ -835,7 +835,7 @@ class TestFacts(unittest.TestCase):
         folder = tempfile.mkdtemp(prefix="ig131-")
         try:
             out = os.path.join(folder, "cite.json")
-            base = ["cite", "--import", os.path.join(FIX, "answers"), "--prompts",
+            base = ["cite", "--import-answers", os.path.join(FIX, "answers"), "--prompts",
                     os.path.join(FIX, "prompts.csv"), "--brand", os.path.join(FIX, "brand.json"),
                     "--out", out, "--facts", "--lang", "ru"]
             code, printed = run(base + ["--root", os.path.join(FIX, "site"), "--site",
@@ -929,7 +929,7 @@ class TestTargets(unittest.TestCase):
         folder = tempfile.mkdtemp(prefix="ig131-")
         try:
             path = os.path.join(folder, "targets.csv")
-            argv = ["cite", "--import", os.path.join(FIX, "answers"), "--prompts",
+            argv = ["cite", "--import-answers", os.path.join(FIX, "answers"), "--prompts",
                     os.path.join(FIX, "prompts.csv"), "--brand", os.path.join(FIX, "brand.json"),
                     "--out", os.path.join(folder, "cite.json"), "--targets", path, "--lang", "ru"]
             with mock.patch("indexgap.aeo_facts.fetch_page", side_effect=fake) as fetched:

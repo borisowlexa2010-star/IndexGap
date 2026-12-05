@@ -107,7 +107,7 @@ class Base(unittest.TestCase):
 
     def check(self, *extra, domain="oldocs.example", project=None):
         code, out = run("domain-check", domain, "--project", project or self.brand,
-                        "--offline", os.path.join(self.dir, "arch"), "--json", *extra)
+                        "--cdx-file", os.path.join(self.dir, "arch"), "--json", *extra)
         self.assertEqual(code, 0, out)
         return json.loads(out)[0]
 
@@ -320,7 +320,7 @@ class TestVerdict(Base):
     def test_text_output_and_policy_note(self):
         self.archive({ts: page("Lumen docs", DOCS_EN) for ts in YEARS})
         code, out = run("domain-check", "oldocs.example", "--project", self.brand,
-                        "--offline", os.path.join(self.dir, "arch"))
+                        "--cdx-file", os.path.join(self.dir, "arch"))
         self.assertEqual(code, 0, out)
         self.assertIn("Вердикт: buy-and-build", out)
         self.assertIn("expired domain abuse", out)
@@ -331,11 +331,11 @@ class TestVerdict(Base):
     def test_offline_file_for_one_domain(self):
         path = self.write("one.json", cdx(YEARS))
         code, out = run("domain-check", "oldocs.example", "--project", self.brand,
-                        "--offline", path, "--json")
+                        "--cdx-file", path, "--json")
         self.assertEqual(code, 0, out)
         self.assertEqual(json.loads(out)[0]["history"]["count"], 8)
         code, out = run("domain-check", "oldocs.example", "keystone.example",
-                        "--project", self.brand, "--offline", path)
+                        "--project", self.brand, "--cdx-file", path)
         self.assertEqual(code, 2)
 
 
@@ -412,7 +412,7 @@ class TestLinks(Base):
     def test_unknown_columns_rejected(self):
         path = self.write("ui.csv", "Referring domain,Anchor text,First seen date\na,b,c\n")
         code, out = run("domain-check", "oldocs.example", "--project", self.brand,
-                        "--offline", os.path.join(self.dir, "arch"), "--links", path)
+                        "--cdx-file", os.path.join(self.dir, "arch"), "--links", path)
         self.assertEqual(code, 2)
         self.assertIn("domain,anchor,first_seen", out)
 
@@ -420,11 +420,11 @@ class TestLinks(Base):
         self.archive({ts: page("Lumen docs", DOCS_EN) for ts in YEARS}, domain="keystone.example")
         path = self.write("links.csv", "domain,anchor,first_seen\na.example,cheap viagra pharmacy,2018-01-01\n")
         code, out = run("domain-check", "oldocs.example", "keystone.example",
-                        "--project", self.brand, "--offline", os.path.join(self.dir, "arch"),
+                        "--project", self.brand, "--cdx-file", os.path.join(self.dir, "arch"),
                         "--links", path)
         self.assertEqual(code, 2)
         code, out = run("domain-check", "oldocs.example", "keystone.example",
-                        "--project", self.brand, "--offline", os.path.join(self.dir, "arch"),
+                        "--project", self.brand, "--cdx-file", os.path.join(self.dir, "arch"),
                         "--links", f"keystone.example={path}", "--json")
         self.assertEqual(code, 0, out)
         results = {r["domain"]: r for r in json.loads(out)}
@@ -475,7 +475,7 @@ class TestFetch(Base):
         self.assertGreaterEqual(max(sleeps), 10)            # после 429 — длинная пауза
         # Сохранённое читается в --offline тем же результатом.
         code, out = run("domain-check", "oldocs.example", "--project", self.brand,
-                        "--offline", save, "--json")
+                        "--cdx-file", save, "--json")
         self.assertEqual(code, 0, out)
         self.assertEqual(json.loads(out)[0]["history"]["count"], 8)
         self.assertEqual(json.loads(out)[0]["verdict"], "buy-and-build")
@@ -526,7 +526,7 @@ class TestEnglish(Base):
         os.environ["INDEXGAP_LANG"] = "en"
         i18n.set_lang("en")
         code, out = run("domain-check", "oldocs.example", "--project", self.brand,
-                        "--offline", os.path.join(self.dir, "arch"), "--links", path,
+                        "--cdx-file", os.path.join(self.dir, "arch"), "--links", path,
                         "--lang", "en")
         self.assertEqual(code, 0, out)
         self.assertIn("Verdict: skip", out)

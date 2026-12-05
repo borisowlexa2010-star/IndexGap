@@ -55,4 +55,6 @@ version = { attr = "indexgap.__version__" }
 # Справочные данные (доли поисковиков, эндпоинты): каталог без __init__.py,
 # поэтому он входит в колесо только через этот шаблон.
 # py.typed — пакет с аннотациями (PEP 561): `indexgap.api` проверяется mypy.
-indexgap = ["skills/*/SKILL.md", "skills/*/SKILL.*.md", "data/*.json", "py.typed"]
+# schema/*.json — JSON Schema отчётов (`indexgap.api.schema`), тоже без __init__.py.
+indexgap = ["skills/*/SKILL.md", "skills/*/SKILL.*.md", "data/*.json", "schema/*.json",
+            "py.typed"]

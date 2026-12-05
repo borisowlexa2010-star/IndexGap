@@ -247,7 +247,7 @@ def add_doctor(ev: dict, path: str) -> None:
 def read_visits(path: str) -> list:
     """
     JSON визитов краулеров: список строк `{date, bot, index, url, status}` или
-    объект с этим списком в поле `rows` (так пишет `indexgap crawlers --import`).
+    объект с этим списком в поле `rows` (так пишет `indexgap crawlers --import-format`).
     `index` можно не указывать — тогда он берётся по имени бота из реестра.
     """
     raw = _load_json(path, tr("визиты краулеров"))
@@ -354,6 +354,48 @@ def _measurable(index: str) -> bool:
     return any(i["index"] == index and i["measure"] in ("api", "export") for i in interfaces())
 
 
+def _providers(index: str) -> list:
+    """Имена замера у интерфейсов индекса (`interfaces[].cite`), без повторов."""
+    return sorted({p for i in interfaces() if i["index"] == index for p in i["cite"]})
+
+
+def _measured(index: str, measured) -> bool:
+    """
+    Замерен ли хоть один интерфейс индекса. Имена сводятся через реестр
+    продуктов: у интерфейса ChatGPT записано `chatgpt`, замер приходит как
+    `openai` или меткой `cite-openai`, Brave Search — `brave` против
+    `brave-answers`. Прямое совпадение строк засчитывается как раньше.
+    """
+    from . import products
+    own = set(_providers(index))
+    names = {str(m).lower() for m in measured or ()}
+    if own & names:
+        return True
+    wanted = {products.canonical(p, "engines_map_cite") for p in own} - {None}
+    got = {products.canonical(m, "cite") for m in names} - {None}
+    return bool(wanted & got)
+
+
+def _cite_provider(index: str) -> str:
+    """
+    Провайдер `indexgap cite --provider` для индекса. В engines_map у
+    интерфейса бывает имя продукта (`chatgpt`, `claude`, `brave`), а cite знает
+    провайдеров под своими именами (`openai`, `brave-answers`): подсказка с
+    `--provider chatgpt` вела в «неизвестный провайдер».
+    """
+    from . import products
+    from .cite import PROVIDERS
+    names = _providers(index)
+    for name in names:
+        if name in PROVIDERS:
+            return name
+    for name in names:
+        for alias in products.aliases(products.canonical(name, "engines_map_cite"), "cite"):
+            if alias in PROVIDERS:
+                return alias
+    return names[0] if names else ""
+
+
 def assess(index: str, ev: dict) -> dict:
     """Факты и цвет одного индекса."""
     info = index_info(index)
@@ -364,8 +406,7 @@ def assess(index: str, ev: dict) -> dict:
         facts["robots"] = _robots_allows(ev["robots"], info["bots"])
         facts["logs"] = bool(ev["visits"].get(index)) if ev["visits_known"] else None
     if _measurable(index):
-        providers = {p for i in interfaces() if i["index"] == index for p in i["cite"]}
-        facts["measure"] = bool(providers & ev["measured"])
+        facts["measure"] = _measured(index, ev["measured"])
     blocked = sorted(b for b in info["bots"] if b.lower() in ev["blocked_bots"])
     known = {k: v for k, v in facts.items() if v is not None}
     have = sum(1 for v in known.values() if v)
@@ -387,7 +428,14 @@ def assess(index: str, ev: dict) -> dict:
             "refused": ev["refused"].get(index, 0), "visits": ev["visits"].get(index, 0),
             "lever": info["lever"], "console": info["console"], "url": info["url"],
             "export": info["export"], "webmaster": info["webmaster"],
-            "interfaces": [i["interface"] for i in interfaces() if i["index"] == index]}
+            "interfaces": [i["interface"] for i in interfaces() if i["index"] == index],
+            # Новое в 2.4: id индекса в реестре продуктов (products.json).
+            "canonical_id": _canonical_index(index)}
+
+
+def _canonical_index(index: str):
+    from . import products
+    return products.canonical(index, "engines_map")
 
 
 def _todo(row: dict) -> str:
@@ -406,9 +454,8 @@ def _todo(row: dict) -> str:
             return tr("принести логи (--logs или --visits) и проверить, ходит ли {a0}",
                       a0=", ".join(row["bots"]))
         if fact == "measure":
-            providers = sorted({p for i in interfaces() if i["index"] == row["index"]
-                                for p in i["cite"]})
-            return tr("замерить ответы: indexgap cite --provider {a0}", a0=providers[0])
+            return tr("замерить ответы: indexgap cite --provider {a0}",
+                      a0=_cite_provider(row["index"]))
     if row["facts"].get("robots") is None and row["bots"]:
         return tr("положить robots.txt рядом с проектом или назвать его --robots")
     if row["facts"].get("logs") is None and row["bots"]:
@@ -449,7 +496,7 @@ def coverage(market_codes: list, ev: dict) -> dict:
         issues.append(("info", "indexgap.json", "no-measure",
                        tr("ответы ИИ не замерены для индексов: {a0}. Без замера не видно, "
                           "цитируют ли сайт их интерфейсы — indexgap cite --send или "
-                          "cite --import, затем engines --cite файл.json",
+                          "cite --import-answers, затем engines --cite файл.json",
                           a0=", ".join(r["title"] for r in unmeasured))))
     green = sum(1 for r in rows if r["status"] == GREEN)
     return {"markets": list(market_codes or ()), "indexes": rows,

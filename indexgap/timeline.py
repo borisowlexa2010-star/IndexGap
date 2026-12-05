@@ -266,7 +266,7 @@ def _spec(spec: str) -> tuple:
         name, _, span = name.partition("@")
         found = _PERIOD.search(span)
         if not found:
-            raise SourceError(tr("--perf {a0}: период пишется как 2026-01-01..2026-01-28",
+            raise SourceError(tr("--search-performance {a0}: период пишется как 2026-01-01..2026-01-28",
                                  a0=spec))
         period = (parse_day(found.group(1)), parse_day(found.group(2)))
     if period is None:
@@ -274,7 +274,7 @@ def _spec(spec: str) -> tuple:
         if found and parse_day(found.group(1)) and parse_day(found.group(2)):
             period = (parse_day(found.group(1)), parse_day(found.group(2)))
     if period and (None in period or period[0] > period[1]):
-        raise SourceError(tr("--perf {a0}: период пишется как 2026-01-01..2026-01-28",
+        raise SourceError(tr("--search-performance {a0}: период пишется как 2026-01-01..2026-01-28",
                              a0=spec))
     return name.strip(), period, path
 
@@ -326,7 +326,7 @@ def read_performance(path: str, site: str, period=None) -> dict:
         raise SourceError(tr(
             "{a0}: в выгрузке нет колонки с датой, и период не указан. Назови файл с "
             "периодом (pages-2026-01-01_2026-01-28.csv) или укажи его: "
-            "--perf google@2026-01-01..2026-01-28={a0}", a0=path))
+            "--search-performance google@2026-01-01..2026-01-28={a0}", a0=path))
     out = []
     for row in rows[start:]:
         if max(col, imp) >= len(row):
