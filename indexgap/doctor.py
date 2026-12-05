@@ -1236,7 +1236,7 @@ def near_page_one(specs: list, pages: list, site: str = "", notes: list = None) 
         got = _performance_rows(path, site, built, notes)
         if not got:
             continue
-        # Одна и та же выгрузка дважды (`--gsc` и `--indexed google=`) не
+        # Одна и та же выгрузка, переданная дважды (`--indexed google=…`), не
         # удваивает показы: из двух файлов одного поисковика берётся больший.
         if sum(v[0] for v in got.values()) > sum(
                 v[0] for v in by_engine.get(name, {}).values()):

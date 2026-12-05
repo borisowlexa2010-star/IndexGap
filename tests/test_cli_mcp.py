@@ -180,14 +180,20 @@ class TestStdioServer(unittest.TestCase):
         result = self.s.call("cite_import", out_dir=os.path.join(self.tmp, "cite"),
                              prompts=os.path.join(FIX, "prompts.csv"),
                              brand=os.path.join(FIX, "brand.json"),
-                             **{"import": [os.path.join(FIX, "answers")]})
+                             import_answers=[os.path.join(FIX, "answers")])
         self.assertFalse(result["isError"], result["content"][0]["text"][:500])
         self.assertIn("indexgap-cite.json", result["structuredContent"]["files"])
         self.assertIsInstance(result["structuredContent"]["data"], dict)
 
     def test_markets_returns_json(self):
-        data = self.s.call("markets", countries="RU,KZ")["structuredContent"]["data"]
+        data = self.s.call("markets", market="RU,KZ")["structuredContent"]["data"]
         self.assertEqual([m["code"] for m in data["markets"]], ["RU", "KZ"])
+
+    def test_removed_argument_names_the_new_one(self):
+        # 3.0: аргумент `countries` удалён — ошибка инструмента называет `market`.
+        result = self.s.call("markets", countries="RU,KZ")
+        self.assertTrue(result["isError"])
+        self.assertIn("`market`", result["content"][0]["text"])
 
     def test_analytics_and_listings(self):
         data = self.s.call("analytics", ga4=True)["structuredContent"]["data"]

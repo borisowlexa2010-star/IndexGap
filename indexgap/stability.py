@@ -1,14 +1,23 @@
 # -*- coding: utf-8 -*-
 """
-Стабильность команд и устаревшие возможности. / Command stability and deprecations.
+Стабильность команд, устаревшее и удалённое. / Command stability, deprecations, removals.
 
 Правила — в STABILITY.md в корне репозитория. Коротко:
 
   * `stable` — команда, её флаги, ключи JSON и коды находок не меняются и не
-    исчезают в пределах 2.x;
+    исчезают в пределах 3.x;
   * `experimental` — может измениться в минорном выпуске;
   * `deprecated` — работает как раньше, но печатает предупреждение в stderr и
-    будет удалена в 3.0.
+    будет удалена в следующем мажорном выпуске.
+
+Здесь две таблицы:
+
+  * устаревшее (DEPRECATED_COMMANDS, DEPRECATIONS, RENAMED_FLAGS) — пока
+    работает и предупреждает. В 3.0 таблицы пусты, а механизм остаётся для
+    будущих переименований;
+  * удалённое в 3.0 (REMOVED_COMMANDS, REMOVED_FLAGS, REMOVED_PROFILES,
+    REMOVED_MCP_ARGS) — старое имя не работает, но вместо «неизвестного
+    аргумента» человек видит, чем его заменить (код возврата 2).
 
 Предупреждение идёт только в stderr — stdout остаётся чистым, и `--json`
 по-прежнему разбирается. Каждое печатается один раз за запуск;
@@ -24,61 +33,89 @@ from .i18n import N_, tr
 
 STABLE, EXPERIMENTAL, DEPRECATED = "stable", "experimental", "deprecated"
 
-# Версия, в которой устаревшее будет удалено.
-REMOVAL = "3.0"
+# Версия, в которой будет удалено то, что устареет в 3.x.
+REMOVAL = "4.0"
+
+# Версия, в которой удалено устаревшее в 2.x.
+REMOVED_IN = "3.0"
 
 ENV = "INDEXGAP_NO_DEPRECATION"
 
 # Экспериментальные команды: вывод и флаги могут поменяться в минорном выпуске.
 EXPERIMENTAL_COMMANDS = ("analytics", "domain-check", "entity", "listings", "maps", "timeline")
 
-# Устаревшие команды → чем заменить.
-DEPRECATED_COMMANDS = {"notify": "indexnow push --source manifest"}
+# Устаревшие команды → чем заменить. Сейчас таких нет.
+DEPRECATED_COMMANDS: dict = {}
 
 LABELS = {
     EXPERIMENTAL: N_("[экспериментальная]"),
-    DEPRECATED: N_("[устарела, удаляется в 3.0]"),
+    DEPRECATED: N_("[устарела, будет удалена]"),
 }
 
-# Ключ → текст предупреждения. В каждом названа замена.
-DEPRECATIONS = {
-    "notify": N_("команда `notify` устарела и будет удалена в {a0}. Используй "
-                 "`indexgap indexnow push --source manifest` (каталог страниц — "
-                 "сразу после push) — те же флаги и тот же вывод."),
-    "gsc": N_("флаг `--gsc ФАЙЛ` устарел и будет удалён в {a0}. Используй "
-              "`--indexed google=ФАЙЛ`."),
-    "integrations-no-check": N_("флаг `integrations --no-check` устарел и будет удалён в {a0}. "
-                                "Он ничего не делает: без --send ключи и так не проверяются — "
-                                "просто убери его."),
-    "profile-product": N_("профиль `product` устарел и будет удалён в {a0}. Используй `saas` — "
-                          "те же пороги плюс проверка типов страниц; для сайта мобильного "
-                          "приложения — `app`."),
-    "engines-map": N_("флаг `engines --map` устарел и будет удалён в {a0}. Используй "
-                      "`indexgap markets` — та же карта рынков."),
-}
+# Ключ → текст предупреждения ({a0} — REMOVAL). В каждом названа замена.
+DEPRECATIONS: dict = {}
 
-# 2.4, словарь флагов: одно имя — один смысл. Переименованный флаг: ключ →
-# (старое имя, новое имя). Старое работает как раньше и предупреждает.
-RENAMED_FLAGS = {
-    "countries": ("--countries", "--market"),
-    "maps-perf": ("maps --perf", "maps --gbp-performance"),
-    "timeline-perf": ("timeline --perf", "timeline --search-performance"),
-    "cite-import": ("cite --import", "cite --import-answers"),
-    "crawlers-import": ("crawlers --import", "crawlers --import-format"),
-    "crawlers-json": ("crawlers --json FILE", "crawlers --json-out FILE"),
-    "plan-json": ("plan --json FILE", "plan --json-out FILE"),
-    "domain-check-offline": ("domain-check --offline", "domain-check --cdx-file"),
-    "init-key": ("init --key", "init --new-key"),
-}
+# Переименованный флаг: ключ → (старое имя, новое имя). Старое работает как
+# раньше и предупреждает (cli._renamed). Сейчас таких нет.
+RENAMED_FLAGS: dict = {}
 
 RENAMED_TEXT = N_("флаг `{a1}` устарел и будет удалён в {a0}. Используй `{a2}` — то же "
                   "самое под именем, которое значит одно и то же во всех командах.")
 
 for _key in RENAMED_FLAGS:
     DEPRECATIONS[_key] = RENAMED_TEXT
-del _key
+
+# --- Удалено в 3.0 ------------------------------------------------------------
+
+# Удалённые команды → чем заменить.
+REMOVED_COMMANDS = {"notify": "indexgap indexnow push --source manifest"}
+
+# (команда, удалённый флаг) → замена. None — замены нет: флаг ничего не делал.
+REMOVED_FLAGS = {
+    ("check", "--gsc"): "--indexed google=FILE",
+    ("doctor", "--gsc"): "--indexed google=FILE",
+    ("integrations", "--no-check"): None,
+    ("engines", "--map"): "indexgap markets",
+    ("markets", "--countries"): "--market",
+    ("engines", "--countries"): "--market",
+    ("maps", "--countries"): "--market",
+    ("maps", "--perf"): "--gbp-performance",
+    ("timeline", "--perf"): "--search-performance",
+    ("cite", "--import"): "--import-answers",
+    ("crawlers", "--import"): "--import-format",
+    ("crawlers", "--json"): "--json-out",
+    ("plan", "--json"): "--json-out",
+    ("domain-check", "--offline"): "--cdx-file",
+    ("init", "--key"): "--new-key",
+}
+
+# Удалённые профили → замена.
+REMOVED_PROFILES = {"product": "saas"}
+
+# Удалённые аргументы инструментов MCP → новое имя аргумента.
+REMOVED_MCP_ARGS = {"countries": "market", "import": "import_answers"}
+
+REMOVED_TEXT = N_("`{a0}` удалён в {a1}: используй `{a2}`")
+REMOVED_NO_REPLACEMENT = N_("`{a0}` удалён в {a1}: он ничего не делал — просто убери его")
+REMOVED_PROFILE_TEXT = N_("профиль `{a0}` удалён в {a1}: используй `{a2}` (те же пороги плюс "
+                          "проверка типов страниц; для сайта мобильного приложения — `app`)")
 
 _warned = set()
+
+
+def removed(old: str, new=None) -> str:
+    """Сообщение об удалённом имени: что удалено, в какой версии и чем заменить."""
+    if new is None:
+        return tr(REMOVED_NO_REPLACEMENT, a0=old, a1=REMOVED_IN)
+    return tr(REMOVED_TEXT, a0=old, a1=REMOVED_IN, a2=new)
+
+
+def removed_profile(name: str) -> str:
+    """Сообщение об удалённом профиле — или пусто, если такой профиль не удалялся."""
+    key = (name or "").strip().lower()
+    if key not in REMOVED_PROFILES:
+        return ""
+    return tr(REMOVED_PROFILE_TEXT, a0=key, a1=REMOVED_IN, a2=REMOVED_PROFILES[key])
 
 
 def of(command: str) -> str:

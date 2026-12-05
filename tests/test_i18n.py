@@ -227,7 +227,7 @@ class TestNothingRussianLeaks(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertNoRussian(out, "sitemap")
         code, out = self.run_cli(
-            ["notify", os.path.join(self.dir, "content"), "--site", SITE,
+            ["indexnow", "push", os.path.join(self.dir, "content"), "--source", "manifest", "--site", SITE,
              "--lang", "en", "--key", "a" * 32, "--offline"])
         self.assertEqual(code, 0)
         self.assertNoRussian(out, "notify")

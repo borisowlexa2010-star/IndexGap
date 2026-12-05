@@ -77,7 +77,7 @@ def P(name, kind, flag, about, *props):
 _ROOT = P("root", "string", "", N_("каталог со сборкой или страницами; по умолчанию из indexgap.json"), "path")
 _SITE = P("site", "string", "--site", N_("адрес сайта целиком, со схемой"))
 _CONFIG = P("config", "string", "--config", N_("путь к indexgap.json"), "path")
-_PROFILE = P("profile", "string", "--profile", N_("тип контента: catalog, events, ugc, product"))
+_PROFILE = P("profile", "string", "--profile", N_("тип контента: catalog, events, ugc"))
 _SITEMAP = P("sitemap", "array", "--sitemap",
              N_("путь к sitemap.xml; адрес http(s) скачивается и требует send: true"), "url", "path")
 _INDEXED = P("indexed", "array", "--indexed",
@@ -134,9 +134,9 @@ TOOLS = [
                  "open-geo, canonry, JSON cite), по prompts.csv и brand.json: кого называют, "
                  "рекомендуют и цитируют. Ничего не спрашивает у ИИ и ничего не тратит; "
                  "fetch скачивает процитированные страницы и требует send: true."),
-     # Аргумент инструмента по-прежнему `import`; флаг CLI — новое имя
-     # `--import-answers` (старое `--import` устарело в 2.4).
-     "params": [P("import", "array", "--import-answers", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
+     # Аргумент `import_answers` — как флаг CLI `--import-answers`; старый
+     # аргумент `import` удалён в 3.0 (stability.REMOVED_MCP_ARGS).
+     "params": [P("import_answers", "array", "--import-answers", N_("ответы: каталог или файл; можно несколько"), "required", "path"),
                 P("prompts", "string", "--prompts", N_("prompts.csv с вопросами"), "required", "path"),
                 P("brand", "string", "--brand", N_("brand.json или название бренда"), "required", "path?"),
                 _SITE,
@@ -150,11 +150,9 @@ TOOLS = [
      "title": N_("Карта рынков"),
      "about": N_("Какие поисковики, консоли и ИИ-поверхности нужны странам проекта, с "
                  "долями поиска и датой. Без сети."),
-     # `market` — общее имя 2.4; `countries` принимается, как раньше. Оба
-     # передаются флагом --market (старый --countries устарел).
+     # Старый аргумент `countries` удалён в 3.0 (stability.REMOVED_MCP_ARGS).
      "params": [P("market", "string", "--market",
                   N_("рынки: коды стран или группы (ARAB, GCC) через запятую, например RU,KZ")),
-                P("countries", "string", "--market", N_("коды стран через запятую, например RU,KZ")),
                 _CONFIG]},
     {"name": "integrations", "command": ["integrations", "--json"], "out": None,
      "title": N_("Внешние сервисы и ключи"),
@@ -367,6 +365,11 @@ def build_argv(spec: dict, arguments: dict, out_dir: str) -> list:
     """Аргументы инструмента → argv команды. Нарушение правил — ToolError."""
     known = {p["name"]: p for p in spec["params"] + _common()}
     unknown = sorted(set(arguments) - set(known))
+    for name in unknown:
+        new = stability.REMOVED_MCP_ARGS.get(name)
+        if new in known:
+            # Удалённое в 3.0 имя аргумента: ошибка называет новое.
+            raise ToolError(stability.removed(name, new))
     if unknown:
         raise ToolError(tr("неизвестные аргументы: {a0}", a0=", ".join(unknown)))
     send = arguments.get("send") is True

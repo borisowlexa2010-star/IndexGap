@@ -27,7 +27,7 @@ indexgap check    # the daily audit: text, structure, machine-readability, plus 
 ```
 
 `indexgap --help` lists every command in groups — every day, indexing, AI
-visibility, setup and one-off: `diff` before a deploy, `sitemap` and `notify`
+visibility, setup and one-off: `diff` before a deploy, `sitemap` and `indexnow`
 for IndexNow, `doctor` and `engines` for the crawl-to-index funnel across
 search engines, `cite` and `prompts` for whether AI search names, recommends
 and cites you, `skills` and `mcp` for coding agents. Output is English by

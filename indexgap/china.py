@@ -28,7 +28,7 @@
 а без него — языковой префикс адреса (`/zh-cn/…`).
 
 Отправка ссылок — Baidu link push (`--send`, ключ `BAIDU_PUSH_TOKEN`). Baidu
-в IndexNow не участвует, поэтому `indexgap notify` до него не доходит.
+в IndexNow не участвует, поэтому `indexgap indexnow push` до него не доходит.
 """
 
 from __future__ import annotations

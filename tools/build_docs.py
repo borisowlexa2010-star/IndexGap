@@ -111,28 +111,6 @@ COMMANDS = [
   "Generates the sitemap from the pages found, not from the dataset — so a page "
   "that failed to generate does not get announced to search engines as though "
   "it had."),
- ("notify", "Push new and changed URLs to IndexNow",
-  "Submits only what changed since the last run, using the manifest, so a "
-  "thousand-page site does not resubmit itself daily. One request goes to the global "
-  "endpoint api.indexnow.org, which shares it with every participant, in batches of up to "
-  "10,000 URLs (the protocol's limit). The participants (Bing, Yandex, Naver, Seznam, Yep, "
-  "Amazon and the Internet Archive) are read from the indexnow.org registry, with the list in "
-  "indexgap/data/indexnow.json as the fallback when the registry cannot be reached. "
-  "Google does not take part in IndexNow: for Google there is the sitemap and Search Console. "
-  "Google's Indexing API is allowed only for pages with JobPosting or BroadcastEvent (in a "
-  "VideoObject) markup, and spreading submissions over several accounts to get around its "
-  "quota is against its terms, so indexgap does not send ordinary pages there. Baidu is not "
-  "an IndexNow participant either. Paid \u201cindexers\u201d are not supported and not "
-  "recommended. --yandex-recrawl, with --send, also puts the changed URLs into the Yandex "
-  "Webmaster recrawl queue (OAuth token in YANDEX_WEBMASTER_TOKEN); the daily quota is read "
-  "from the API each time, URLs over the quota are left to IndexNow, and the call is free. "
-  "On Vercel, send the queue once the deploy is live, not during the build: run indexgap "
-  "indexnow push --source manifest --send from a job that a successful deployment triggers (GitHub Actions on "
-  "deployment_status, or a Vercel webhook for deployment.succeeded). A Deploy Hook only "
-  "starts a build, so a site rebuilt by a Deploy Hook sends from that follow-up job too. A "
-  "postbuild script should only write the key file (--write-key --key-dir public) and print "
-  "the dry run: the new pages are not online yet at that point. Keep "
-  ".indexgap-manifest.json committed so a clean build does not see every page as new."),
  ("portfolio", "One table across every project",
   "Runs the audit over several sites at once and reports them side by side, "
   "so that a portfolio of generated sites can be triaged in one pass instead of "
@@ -147,7 +125,7 @@ COMMANDS = [
   "Thresholds differ by content type: a reference page and a landing page are "
   "not thin at the same word count, and an events site has a notion of "
   "staleness that a product catalogue does not. Profiles are the named sets of "
-  "thresholds that encode those differences — catalog, events, ugc, product — "
+  "thresholds that encode those differences — catalog, events, ugc — "
   "and choosing one changes both the numbers and which checks run at all. "
   "The business profiles — saas, ecommerce, local, media, marketplace, app, devtools, "
   "ymyl — also name the page types such a site is expected to have (pricing, docs, "
@@ -206,15 +184,15 @@ COMMANDS = [
   "gets 403 in the logs is usually such a rule, not robots.txt. --market CN adds readiness checks for mainland "
   "China and Baidu, and --send with it pushes the Chinese pages to Baidu's link push API."),
  ("crawlers", "Bot visits from Cloudflare, Ahrefs or a log, by index",
-  "--import cloudflare reads Cloudflare Logpush http_requests (JSON lines; the fields "
+  "--import-format cloudflare reads Cloudflare Logpush http_requests (JSON lines; the fields "
   "EdgeStartTimestamp in unixnano, unix or rfc3339, ClientRequestHost, ClientRequestURI or "
   "ClientRequestPath, ClientRequestUserAgent, EdgeResponseStatus, ClientRequestMethod — a field "
-  "left out of the Logpush job arrives as null). --import ahrefs-bot reads the Ahrefs API v3 "
+  "left out of the Logpush job arrives as null). --import-format ahrefs-bot reads the Ahrefs API v3 "
   "bot-analytics/crawled-pages-by-crawler response, JSON or output=csv, with bot_name, count, "
   "last_event_time and page: each row is a sum of requests over the requested period with the "
   "date of the last one and no status code, and rows Ahrefs marks (spoofed) are dropped; there "
   "is no official sample of the CSV export from the Ahrefs interface, so it is not supported. "
-  "--import raw reads an access log (combined or JSON lines, as doctor --logs) or the common "
+  "--import-format raw reads an access log (combined or JSON lines, as doctor --logs) or the common "
   "CSV this command writes. Everything becomes common rows — date, bot, url, status, plus the "
   "bot's index and the number of visits — which --out writes as CSV. The report counts visits "
   "per index (google, bing, yandex, baidu, naver, seznam, staan, openai, anthropic, "
@@ -223,7 +201,7 @@ COMMANDS = [
   "with --site) lists the pages no AI-search bot or assistant ever received as "
   "ai-never-crawled. --json writes it all. No network, except a sitemap given as a URL."),
  ("markets", "Which search engines and consoles your markets need",
-  "Prints, for the countries given with --countries RU,KZ (or \"markets\" in indexgap.json), "
+  "Prints, for the countries given with --market RU,KZ (or \"markets\" in indexgap.json), "
   "the search engines with their shares and the month they are from, the consoles that "
   "are required (an index with 10% of searches or more in at least one market: Yahoo and "
   "DuckDuckGo count toward Bing's index), and which AI surfaces take pages from which index: "
@@ -238,11 +216,11 @@ COMMANDS = [
  ("engines", "Which indexes are green, amber or red, and what to do today",
   "Optimises for the index, not the interface. For every index of the project (the global "
   "ones — Google, Bing, Brave, Perplexity, xAI, Apple, Meta — and the regional ones the "
-  "markets in indexgap.json or --countries give a share: Yandex, Naver, Seznam, Staan, "
+  "markets in indexgap.json or --market give a share: Yandex, Naver, Seznam, Staan, "
   "Baidu) it checks four facts: a console export in the run (--indexed, or the markets block "
   "of a --doctor JSON), the index's main bot allowed by robots.txt, the bot in the logs "
   "(--logs, the ai_crawlers section of --doctor, or --visits: a JSON list of rows {date, bot, "
-  "index, url, status}, or an object with them in rows, as indexgap crawlers --import writes "
+  "index, url, status}, or an object with them in rows, as indexgap crawlers --import-format writes "
   "it), and measured answers (--cite). Green when every applicable fact is there, red when "
   "none is or the bot is blocked in robots.txt or by the CDN (bot_probe and bot-blocked-cdn "
   "from the doctor JSON), amber in between; each index that is not green gets one action for "
@@ -322,7 +300,7 @@ COMMANDS = [
   "policy (developers.google.com/search/docs/essentials/spam-policies#expired-domains). "
   "Without --fetch the network is not touched and the command prints the requests it would "
   "make; --fetch waits two seconds between requests and sends the package's User-Agent; "
-  "--save keeps the CDX response and the snapshots for --offline. Public archive data only: "
+  "--save keeps the CDX response and the snapshots for --cdx-file and --snapshots. Public archive data only: "
   "nothing is bought or submitted."),
  ("entity", "Profiles of the brand off the site, checked against brand.json",
   "Prints a dated checklist of the places an AI answer learns who you are from "
@@ -339,7 +317,7 @@ COMMANDS = [
   "about directories and link attributes; entity is about the facts being the same "
   "everywhere."),
  ("maps", "Which map listings the project's markets need, and the traffic they send",
-  "For each market (--countries RU,KR or \"markets\" in indexgap.json) prints the key maps "
+  "For each market (--market RU,KR or \"markets\" in indexgap.json) prints the key maps "
   "and the other ones worth a listing, with the owner product behind each (Google Business "
   "Profile, Apple Business Connect, Bing Places, Yandex Business, 2GIS, Naver Smart Place, "
   "Kakao, Baidu Maps, Amap, Huawei Business Connect for Petal Maps, Firmy.cz for Mapy.cz, "
@@ -349,7 +327,7 @@ COMMANDS = [
   "are given under \"profiles\" (the same field and ids as indexgap entity) and whether the "
   "website links under \"website_links\" carry UTM parameters. --fetch downloads only those "
   "listing pages and compares the name, the postal code and the phone with brand.json facts. "
-  "--perf reads the JSON response of the Business Profile Performance API "
+  "--gbp-performance reads the JSON response of the Business Profile Performance API "
   "(fetchMultiDailyMetricsTimeSeries; the value of a day is an int64 string, omitted when "
   "zero) and prints views on Maps and Search, calls, direction requests and website clicks. "
   "Exports of Yandex Business, Apple Business Connect and 2GIS are not read yet: their "
@@ -365,7 +343,7 @@ COMMANDS = [
   "positions in the Brave Search top 20 (yours, the competitors' from brand.json, third-party "
   "pages, which --targets writes with source=brave); it is a search results page, not an AI "
   "answer, and is reported apart from citations. --brave-site shows how many pages Brave returns "
-  "for site:. --import reads answers collected elsewhere — a folder of pasted app answers "
+  "for site:. --import-answers reads answers collected elsewhere — a folder of pasted app answers "
   "(engine folders include gigachat, quark, reddit and the AI browser assistants comet, neon, "
   "dia, leo, genspark, fellou, aria, duckai and kagi), an open-geo run artifact or a canonry "
   "results export — and scores them against "
@@ -423,7 +401,7 @@ COMMANDS = [
   "the keys step by step, grouped by goal (measure AI answers, index faster, logs and CDN, "
   "markets), with what each unlocks, free or paid, and where to get it; input is hidden, "
   "Enter skips, and with --send each entered key gets the same free check (without it "
-  "nothing touches the network; --no-check is still accepted and does nothing). "
+  "nothing touches the network). "
   "integrations set NAME reads a key from stdin for scripts (--send checks it), unset NAME "
   "removes it, where lists the source of every key. A cite provider whose URL is changed "
   "in indexgap.json (another region or a workspace, such as Qwen on dashscope.aliyuncs.com) "
@@ -437,7 +415,7 @@ COMMANDS = [
   "commit and the edits are the later ones, with lines added and removed (one git log -M "
   "--numstat over the folder, renames followed); without git the dates come from front "
   "matter, JSON-LD and sitemap lastmod. Results come from Performance → Pages exports of "
-  "Search Console, Bing or Yandex Webmaster passed with --perf: either with a date column "
+  "Search Console, Bing or Yandex Webmaster passed with --search-performance: either with a date column "
   "(the API-style export) or one file per period, with the period in the file name or in "
   "a label. For each page it prints the publication date, the number of edits, the last "
   "substantive edit (--min-lines), the clicks and impressions trend, and for each "
@@ -457,14 +435,34 @@ COMMANDS = [
   "changed: by default the sitemap URLs whose lastmod is on or after the last accepted "
   "submission (or --since YYYY-MM-DD), or with --source git the pages whose files changed in "
   "git since --since <revision>; --urls takes a ready list. URLs without lastmod and URLs of "
-  "another host are skipped and counted. The URLs go to api.indexnow.org with the same code as "
-  "notify (batches of up to 10,000, no redirects followed, accepted batches kept on a later "
-  "failure). Without --send nothing leaves the machine; with --send every answer is appended "
+  "another host are skipped and counted. The URLs go to api.indexnow.org (batches of up "
+  "to 10,000, no redirects followed, accepted batches kept on a later failure). Without --send "
+  "nothing leaves the machine; with --send every answer is appended "
   "to .indexgap-indexnow.jsonl next to indexgap.json, and the next run starts from it. The first "
   "--send without a log and without --since needs --first, so a missing log never resubmits a "
-  "whole site by accident. A sitemap given as a URL is downloaded only with --fetch. notify "
-  "still works as before and now also reads the key from indexgap.json. Neither command "
-  "reaches Google, which is not in IndexNow."),
+  "whole site by accident. A sitemap given as a URL is downloaded only with --fetch. "
+  "push --source manifest (the notify command before 3.0; the pages directory goes right "
+  "after push) submits only what changed since the last run, using the content manifest, "
+  "so a thousand-page site does not resubmit itself daily. One request goes to the global "
+  "endpoint api.indexnow.org, which shares it with every participant, in batches of up to "
+  "10,000 URLs (the protocol's limit). The participants (Bing, Yandex, Naver, Seznam, Yep, "
+  "Amazon and the Internet Archive) are read from the indexnow.org registry, with the list in "
+  "indexgap/data/indexnow.json as the fallback when the registry cannot be reached. "
+  "Google does not take part in IndexNow: for Google there is the sitemap and Search Console. "
+  "Google's Indexing API is allowed only for pages with JobPosting or BroadcastEvent (in a "
+  "VideoObject) markup, and spreading submissions over several accounts to get around its "
+  "quota is against its terms, so indexgap does not send ordinary pages there. Baidu is not "
+  "an IndexNow participant either. Paid \u201cindexers\u201d are not supported and not "
+  "recommended. --yandex-recrawl, with --send, also puts the changed URLs into the Yandex "
+  "Webmaster recrawl queue (OAuth token in YANDEX_WEBMASTER_TOKEN); the daily quota is read "
+  "from the API each time, URLs over the quota are left to IndexNow, and the call is free. "
+  "On Vercel, send the queue once the deploy is live, not during the build: run indexgap "
+  "indexnow push --source manifest --send from a job that a successful deployment triggers (GitHub Actions on "
+  "deployment_status, or a Vercel webhook for deployment.succeeded). A Deploy Hook only "
+  "starts a build, so a site rebuilt by a Deploy Hook sends from that follow-up job too. A "
+  "postbuild script should only write the key file (--write-key --key-dir public) and print "
+  "the dry run: the new pages are not online yet at that point. Keep "
+  ".indexgap-manifest.json committed so a clean build does not see every page as new."),
  ("bing", "Bing Webmaster API: export queries, pages and crawl errors; submit URLs",
   "pull downloads, for the site in --site or indexgap.json, the query statistics "
   "(GetQueryStats), the page statistics (GetPageStats) and the crawl issues (GetCrawlIssues) "
@@ -498,7 +496,7 @@ COMMANDS = [
   "A Model Context Protocol server in the standard library: JSON-RPC 2.0 over stdin and "
   "stdout, the initialize handshake (protocol revisions 2024-11-05 to 2025-11-25) and the "
   "stateless 2026-07-28 revision with server/discover. Tools wrap check, doctor, diff, cite "
-  "--import, markets, integrations, analytics, listings, sitemap, prompts lint, profiles and "
+  "--import-answers, markets, integrations, analytics, listings, sitemap, prompts lint, profiles and "
   "the skill list, run the command in-process and return its JSON report. Reports go to "
   "out_dir, or to a fresh temporary directory; nothing else is written. Paths in "
   "arguments and out_dir must lie inside the folder the server starts in or a folder "
@@ -519,7 +517,7 @@ COMMAND_NOTES = {
 <li>the real environment (<code>export OPENAI_API_KEY=…</code>, CI secrets); an empty
 variable counts as unset;</li>
 <li>a project key file, only when you opt in: <code>"env_file": ".env"</code> in
-indexgap.json or <code>--env-file .env</code> (before any command, or after cite, notify, doctor and integrations). A <code>.env</code> in the
+indexgap.json or <code>--env-file .env</code> (before any command, or after cite, indexnow, doctor and integrations). A <code>.env</code> in the
 directory is never read on its own. Add it to <code>.gitignore</code> before you use it;</li>
 <li>the key store <code>~/.config/indexgap/keys.env</code>
 (<code>$XDG_CONFIG_HOME/indexgap/keys.env</code>; <code>%APPDATA%\\indexgap\\keys.env</code>
@@ -567,12 +565,12 @@ not supported yet and what was verified and how. The registry, with its source a
 <code>site-explorer-top-pages</code> → <code>doctor --indexed ahrefs=…</code>;
 <code>site-explorer-referring-domains</code>, <code>site-explorer-anchors</code> →
 <code>domain-check --links</code>; <code>bot-analytics-crawled-pages-by-crawler</code> →
-<code>crawlers --import ahrefs-bot</code>.</li>
+<code>crawlers --import-format ahrefs-bot</code>.</li>
 <li>DataForSEO (<code>https://mcp.dataforseo.com/mcp</code>, custom connector with OAuth):
 the Google Organic SERP API response → <code>ctr-gap --serp</code>.</li>
 <li>Cloudflare (<code>https://mcp.cloudflare.com/mcp</code>): bot settings and AI Crawl
 Control stay in Cloudflare; Logpush <code>http_requests</code> files →
-<code>crawlers --import cloudflare</code>.</li>
+<code>crawlers --import-format cloudflare</code>.</li>
 <li>Crunchbase: profile facts next to <code>facts</code> in brand.json → <code>entity</code>.</li>
 <li>Bing Webmaster: only unofficial MCP servers exist; use <code>indexgap bing pull</code>.</li>
 <li>Topvisor: only an unofficial MCP; no positions import yet (the format was not checked
@@ -623,8 +621,8 @@ Index, Baidu's own suggestions and your own query data before translating anythi
  "timeline": """
 <h2>Inputs</h2>
 <pre>indexgap timeline ./content --site https://lumenly.example \\
-  --perf google=gsc-pages-daily.csv \\
-  --perf bing@2026-01-01..2026-03-31=bing-pages.csv \\
+  --search-performance google=gsc-pages-daily.csv \\
+  --search-performance bing@2026-01-01..2026-03-31=bing-pages.csv \\
   --cite cite-2026-05.json --history .indexgap-history \\
   --out timeline.json --out timeline.csv</pre>
 <ul>
@@ -638,7 +636,7 @@ publication. Without git, <code>date</code>/<code>published</code> and
 <code>dateModified</code> in JSON-LD and <code>&lt;lastmod&gt;</code> from a local
 <code>--sitemap</code> are used; a lastmod shared by most pages is a build date and is
 ignored.</li>
-<li><strong>--perf.</strong> A Performance → Pages export with clicks and impressions per
+<li><strong>--search-performance.</strong> A Performance → Pages export with clicks and impressions per
 page. With a date column every row is one day; without one, the period comes from the file
 name (<code>pages-2026-01-01_2026-01-28.csv</code>) or a label
 (<code>google@2026-01-01..2026-01-28=pages.csv</code>) and its numbers are spread evenly over
@@ -1078,7 +1076,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
     if measured:
         behaviour.append(
             "Reported by <code>indexgap prompts lint</code> or <code>indexgap cite "
-            "--import</code>, not by <code>indexgap check</code>: it is about the prompt set "
+            "--import-answers</code>, not by <code>indexgap check</code>: it is about the prompt set "
             "or the collected AI answers, not about a page of the site.")
     elif data["site_level"] and code == "stale-year":
         # Наряд у неё общий с сайтом, но находка — одна на раздел.
@@ -1131,7 +1129,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
         for c in siblings if c != code)
 
     if fam_slug == "markets":
-        finding = ("<pre><code>indexgap markets --countries RU,KZ\n"
+        finding = ("<pre><code>indexgap markets --market RU,KZ\n"
                    "# indexgap.json: \"markets\": [\"RU\", \"KZ\"]\n"
                    "indexgap doctor --sitemap ./public/sitemap.xml "
                    "--indexed google=gsc.csv --indexed yandex=webmaster.csv</code></pre>"
@@ -1155,7 +1153,7 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
                    '<p>See <a href="../commands/doctor.html"><code>indexgap doctor</code></a>.</p>')
     elif measured:
         finding = ("<pre><code>indexgap prompts lint prompts.csv --brand brand.json\n"
-                   "indexgap cite --import answers/ --prompts prompts.csv "
+                   "indexgap cite --import-answers answers/ --prompts prompts.csv "
                    "--brand brand.json --out cite.json</code></pre>"
                    '<p>See <a href="../commands/prompts.html"><code>indexgap prompts</code></a> '
                    'and <a href="../commands/cite.html"><code>indexgap cite</code></a>.</p>')

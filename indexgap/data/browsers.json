@@ -1,5 +1,5 @@
 {
-  "source": "Vendor pages where reachable (learn.microsoft.com lifecycle FAQ for Internet Explorer and Edge Legacy, read on the date); vendor pages read through search snippets where the host was not reachable from the checking environment (support.apple.com, support.torproject.org, google.com/chrome/choicescreen, brave.com, vivaldi.com, mullvad.net, blog.ecosia.org, consumer.huawei.com, press.opera.com, GNOME commit lists); tech press and Wikipedia only as secondary sources for legacy and regional facts. Regional relevance follows StatCounter (gs.statcounter.com, secondary).",
+  "source": "Vendor pages where reachable, read on the date (learn.microsoft.com lifecycle FAQ and UA guidance, support.apple.com, developer.apple.com, support.torproject.org, brave.com, vivaldi.com, duckduckgo.com, consumer.huawei.com, help.opera.com); vendor pages read through search snippets where the host was not reachable from the checking environment (google.com/chrome/choicescreen, mullvad.net, blog.ecosia.org, press.opera.com, GNOME commit lists); tech press and Wikipedia only as secondary sources for legacy and regional facts. Regional relevance follows StatCounter (gs.statcounter.com, secondary).",
   "date": "2026-12-05",
   "_comment": "One entry per browser, in MATCH ORDER: indexgap/browsers.py classify() tries ua.pattern top to bottom and returns the first hit, so named in-app browsers come first, then browsers that add their own token to a Chrome/Safari UA, then generic WebViews, and Chrome, Firefox and Safari last. group: major / legacy / open-source / regional / in-app. engine: Blink / Gecko / WebKit / Trident / other. status: active / maintenance / retired (retired carries the date or year in 'retired'). default_search rows: regions are ISO country codes, 'WW' for the rest of the world and 'EEA'; engine is the search brand; index is an index id of engines_map.json 'indexes' (DuckDuckGo maps to bing and Ecosia partly to bing, as engines_map 'interfaces' does) or null; pending_index names an index another change is adding to engines_map.json (petal, sogou, so360, shenma, daum, ecosia); partial: the engine also serves results from elsewhere. An empty default_search means the browser has no search box (in-app browsers). surfaces: native search surfaces and the index and crawlers (bots.json names) that feed them. ua.pattern is a case-sensitive Python regex or null; hides_as says which UA the browser imitates when it has no token. ai_browser links the entry in ai_browsers.json. checked: official-page (vendor page read on the date), official-page-search (vendor page read through a web-search index), secondary (third-party sources only); checked_note says which hosts. No default-search deal is stated without a source.",
   "browsers": [
@@ -705,7 +705,7 @@
         "https://yandex.ru/support/browser/"
       ],
       "checked": "secondary",
-      "checked_note": "yandex.ru not reachable from the checking environment; YaBrowser token is well known",
+      "checked_note": "yandex.ru/support/browser read on the date: it explains how to change the search engine but names neither the default nor the YaBrowser token, which comes from public UA collections",
       "status": "active",
       "date": "2026-12-05"
     },
@@ -1206,8 +1206,8 @@
         "https://consumer.huawei.com/ca/support/content/en-us00706890/",
         "https://en.wikipedia.org/wiki/Petal_Search"
       ],
-      "checked": "official-page-search",
-      "checked_note": "Huawei support page read through a search snippet; consumer.huawei.com not reachable",
+      "checked": "official-page",
+      "checked_note": "Huawei support page read on the date: the default engine is the top item in Browser > Settings > Search engine and 'may vary with country/region'; it does not name Petal Search, so the Petal default and the website closure come from Wikipedia",
       "ai_browser": null,
       "surfaces": [],
       "status": "active",
@@ -1691,12 +1691,14 @@
       },
       "ai_browser": "opera-one",
       "sources": [
+        "https://help.opera.com/en/latest/search/",
         "https://forums.opera.com/post/411465",
         "https://www.opera.com/"
       ],
-      "checked": "secondary",
+      "checked": "official-page",
       "status": "active",
-      "date": "2026-12-05"
+      "date": "2026-12-05",
+      "checked_note": "Opera help read on the date: 'Opera's default search engine is Google'; the Yandex default in Russia, Belarus and Kazakhstan is only from Opera forum moderators"
     },
     {
       "id": "edge",
@@ -1766,8 +1768,8 @@
         "https://learn.microsoft.com/en-us/microsoft-edge/web-platform/user-agent-guidance",
         "https://searchengineland.com/baidu-windows-default-231494"
       ],
-      "checked": "secondary",
-      "checked_note": "Edg/EdgA/EdgiOS tokens are in Microsoft's UA guidance (not opened this time); Bing default is common knowledge, not a fetched page",
+      "checked": "official-page",
+      "checked_note": "Microsoft's UA guidance read on the date: Edg/ (desktop), EdgA/ (Android) and EdgiOS/ (iOS); the Bing default is not from a fetched page, the Baidu deal in China is from the press",
       "status": "active",
       "date": "2026-12-05"
     },
@@ -1899,17 +1901,18 @@
         "pattern": "\\bVivaldi/",
         "hides_as": "chrome",
         "note": {
-          "ru": "с 2020 года настольный Vivaldi шлёт UA Chrome; токен остался у старых версий",
-          "en": "since 2020 desktop Vivaldi sends Chrome's UA; only old versions keep the token"
+          "ru": "с релиза после 2019-12-10 Vivaldi шлёт UA Chrome везде, кроме своих сайтов и нескольких поисковиков (DuckDuckGo, Ecosia, Qwant, Startpage); токен Vivaldi/ остался там и у старых версий",
+          "en": "since the release after 2019-12-10 Vivaldi sends Chrome's UA everywhere except its own sites and a few search engines (DuckDuckGo, Ecosia, Qwant, Startpage); the Vivaldi/ token is kept there and in old versions"
         }
       },
       "ai_browser": "vivaldi",
       "sources": [
         "https://vivaldi.com/blog/technology/explore-the-world-your-way-with-your-vivaldi-default-search/",
-        "https://vivaldi.com/blog/get-the-most-out-of-search-engines/"
+        "https://vivaldi.com/blog/get-the-most-out-of-search-engines/",
+        "https://vivaldi.com/blog/user-agent-changes/"
       ],
-      "checked": "official-page-search",
-      "checked_note": "vivaldi.com blog read through search snippets",
+      "checked": "official-page",
+      "checked_note": "vivaldi.com blog read on the date: no Google partnership, search partners include Bing, Ecosia and Startpage, and localized versions add other engines; the per-region default is not published. The UA change is from Vivaldi's 'User Agent Changes' post (2019-12-10)",
       "surfaces": [],
       "status": "active",
       "date": "2026-12-05"
@@ -1963,10 +1966,11 @@
       },
       "ai_browser": "duckduckgo-browser",
       "sources": [
-        "https://duckduckgo.com/duckduckgo-help-pages/results/sources"
+        "https://duckduckgo.com/duckduckgo-help-pages/results/sources",
+        "https://duckduckgo.com/duckduckgo-help-pages/results/duckassistbot"
       ],
-      "checked": "secondary",
-      "checked_note": "duckduckgo.com not reachable from the checking environment",
+      "checked": "official-page",
+      "checked_note": "DuckDuckGo help pages read on the date: traditional links come largely from Bing, DuckDuckBot is its own crawler, DuckAssistBot fetches pages for AI-assisted answers; the browser's UA tokens come from public UA collections",
       "status": "active",
       "date": "2026-12-05"
     },
@@ -2135,8 +2139,8 @@
       "sources": [
         "https://brave.com/blog/search-and-web-discovery/"
       ],
-      "checked": "official-page-search",
-      "checked_note": "brave.com blog read through search snippets",
+      "checked": "official-page",
+      "checked_note": "brave.com blog read on the date: Brave Search replaced Google as the default for new users in the US, Canada and the UK, Qwant in France and DuckDuckGo in Germany (2021-10-19, desktop and Android 1.31, iOS 1.32); existing users keep their choice. The Chrome UA is not from that page",
       "status": "active",
       "date": "2026-12-05"
     },
@@ -2522,10 +2526,10 @@
         }
       },
       "sources": [
-        "https://support.torproject.org/tbb/tbb-24/"
+        "https://support.torproject.org/tor-browser/features/default-search-engine/"
       ],
-      "checked": "official-page-search",
-      "checked_note": "support.torproject.org read through a search snippet",
+      "checked": "official-page",
+      "checked_note": "Tor support page read on the date (the old tbb-24 address now redirects to it); the UA and exit-node facts are Tor Browser's design, not stated on that page",
       "ai_browser": null,
       "surfaces": [],
       "status": "active",
@@ -2931,8 +2935,8 @@
           "index": "google",
           "partial": true,
           "note": {
-            "ru": "iOS 26.2 показывает экран выбора в Японии (закон о смартфонах)",
-            "en": "iOS 26.2 shows a choice screen in Japan (smartphone act)"
+            "ru": "с iOS 26.2 Safari в Японии показывает на стартовой странице экран выбора поисковика (закон о смартфонах)",
+            "en": "from iOS 26.2 Safari in Japan shows a search-engine choice screen on its Start Page (smartphone act)"
           }
         }
       ],
@@ -2970,10 +2974,10 @@
       "ai_browser": "safari",
       "sources": [
         "https://support.apple.com/en-us/119829",
-        "https://www.macrumors.com/2025/11/05/japan-safari-choice-ios-26-2/"
+        "https://developer.apple.com/support/app-distribution-in-japan/"
       ],
-      "checked": "official-page-search",
-      "checked_note": "support.apple.com (About Applebot: Spotlight, Siri, Safari) read through search snippets; host not reachable",
+      "checked": "official-page",
+      "checked_note": "support.apple.com (About Applebot: Spotlight, Siri and Safari) and Apple's developer page on app distribution in Japan (Safari's search-engine choice screen from iOS 26.2) read on the date; the Google and Baidu defaults are not on an Apple page",
       "status": "active",
       "date": "2026-12-05"
     }

@@ -39,7 +39,7 @@ Plain JSON; paths inside are relative to the file itself:
     {"name": "community", "root": "../community/content", "site": "https://community.example",
      "profile": "ugc"},
     {"name": "blog", "root": "../blog/out", "site": "https://blog.example",
-     "profile": "product"}
+     "profile": "saas"}
   ]
 }
 ```
@@ -69,14 +69,14 @@ path first.
 
 Thresholds differ across content types by substance, not taste. 250 words is
 normal for a guide and absurd for an event card; fact-checking is meaningless
-where there is no dataset at all. `indexgap profiles` prints all four:
+where there is no dataset at all. `indexgap profiles` prints them all:
 
 | Profile | For | What changes |
 |---|---|---|
 | `catalog` | pages from data rows: cities, services, products | fact-checking is primary, duplicate threshold 0.80, thin under 250 words |
 | `events` | listings, schedules, venues | duplicate threshold 0.88 (two dates of one tour are legitimately alike), thin under 120 words, `stale-event` switched on |
 | `ugc` | feeds, threads, reviews | fact-checking switched off entirely, duplicate threshold 0.92, boilerplate tells you almost nothing |
-| `product` | dozens of landing pages, not thousands | duplication is not the issue; the AEO checks are what pay off — a direct answer, question-shaped subheadings, markup |
+| `saas` and the other business profiles | dozens of product landing pages, not thousands | duplication is not the issue; the AEO checks pay off, plus the page-type check (`pagetype-missing`) |
 
 **The profile sits below whatever the person wrote by hand.** A value in
 `indexgap.json` always beats the preset.
