@@ -101,7 +101,7 @@ font-size:.85rem;color:var(--ink3)}
 <p>Reads brand.json and prints the directories and platforms worth a listing, grouped: SaaS directories (SaaSHub and PeerPush with dofollow links, AlternativeTo and Product Hunt nofollow or ugc and valuable as mentions), review sites (G2 and Capterra, link attribute not checked; G2 is among Perplexity's most cited sources), MCP catalogues (the official MCP Registry, Glama, MCP Market, and the Claude Connectors Directory, which takes only remote HTTPS servers with OAuth — local MCPB packages are deprecated) and article platforms (links inside Dev.to and Substack articles are dofollow; Hashnode, Medium and GitHub are nofollow). Smithery is not suggested: its proxy closed on 2026-10-31. The list, the attributes and the date they were checked live in indexgap/data/listings.json. More than 10–20 directories per domain is not needed: Google's spam policies count links from low-quality directories as link spam. With --fetch the pages you list under "listings" in brand.json (your card, a category page) are downloaded the way cite --targets --fetch downloads cited pages, and searched for the brand name and domain; a page that could not be read is reported as unread, never as not listed. --out writes the checklist as CSV. The same rule applies to the pages in cite --targets targets.csv: paying for a link there — Respona (about $100–500 a link), Miralinks, GoGetLinks, Sape — is buying links, acceptable only with rel="sponsored"; the package neither looks for nor recommends such offers. Whether the facts about the brand (founding year, phone, prices) agree across its profiles is a separate command: indexgap entity.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap listings [-h] [--brand BRAND] [--only ONLY] [--fetch]
-                         [--out listings.csv]
+                         [--online] [--out listings.csv]
 
 [experimental] a checklist of directories and platforms for the product; with
 --fetch, whether you are on their pages
@@ -115,6 +115,9 @@ options:
   --fetch             download the pages under listings in brand.json and look
                       for the brand and domain on them. Without the flag the
                       network is not touched
+  --online            turn on every network read of this command: --fetch.
+                      Writes nothing to outside services — only --send does
+                      that
   --out listings.csv  write the checklist to CSV</code></pre>
 <h2>The rest of the pipeline</h2>
 <ul class="plain"><li><a href="init.html">init</a><span>Read the project and record what makes it different</span></li><li><a href="status.html">status</a><span>Where the project stands and what to run next</span></li><li><a href="plan.html">plan</a><span>Audit the dataset before a single page is generated</span></li><li><a href="check.html">check</a><span>The full audit of generated pages</span></li><li><a href="brief.html">brief</a><span>Turn findings into work orders</span></li><li><a href="sitemap.html">sitemap</a><span>Build a sitemap from what actually exists</span></li><li><a href="notify.html">notify</a><span>Push new and changed URLs to IndexNow</span></li><li><a href="portfolio.html">portfolio</a><span>One table across every project</span></li><li><a href="profiles.html">profiles</a><span>Show the built-in content profiles</span></li><li><a href="doctor.html">doctor</a><span>The crawl-to-index funnel</span></li><li><a href="crawlers.html">crawlers</a><span>Bot visits from Cloudflare, Ahrefs or a log, by index</span></li><li><a href="markets.html">markets</a><span>Which search engines and consoles your markets need</span></li><li><a href="engines.html">engines</a><span>Which indexes are green, amber or red, and what to do today</span></li><li><a href="fetch.html">fetch</a><span>Download a live site for check when there is no build</span></li><li><a href="diff.html">diff</a><span>What a deploy breaks: two builds compared</span></li><li><a href="prompts.html">prompts</a><span>Check a prompt set and build a paste pack</span></li><li><a href="analytics.html">analytics</a><span>Set up analytics for visits from AI assistants</span></li><li><a href="domain-check.html">domain-check</a><span>Check a domain's past before you buy it</span></li><li><a href="entity.html">entity</a><span>Profiles of the brand off the site, checked against brand.json</span></li><li><a href="maps.html">maps</a><span>Which map listings the project's markets need, and the traffic they send</span></li><li><a href="cite.html">cite</a><span>Measure whether AI search cites and recommends you</span></li><li><a href="ctr-gap.html">ctr-gap</a><span>Snippets that get fewer clicks than the site's own curve</span></li><li><a href="integrations.html">integrations</a><span>Which external services are connected, and do the keys work</span></li><li><a href="timeline.html">timeline</a><span>Which content worked, against when it was published and edited</span></li><li><a href="indexnow.html">indexnow</a><span>IndexNow for one project or the whole portfolio</span></li><li><a href="bing.html">bing</a><span>Bing Webmaster API: export queries, pages and crawl errors; submit URLs</span></li><li><a href="skills.html">skills</a><span>Install the agent skills anywhere, without cloning the repository</span></li><li><a href="mcp.html">mcp</a><span>Serve the package as MCP tools over stdio</span></li></ul>
@@ -122,8 +125,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

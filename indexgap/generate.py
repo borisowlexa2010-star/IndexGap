@@ -34,7 +34,7 @@ import unicodedata
 from collections import Counter, defaultdict
 
 from . import tabular
-from .core import SourceError, lazy_re
+from .core import SourceError
 from .i18n import N_, tr
 
 CONFIG = {
@@ -114,7 +114,10 @@ def intent_key(value: str) -> frozenset:
     даёт другой: там есть слово, которого нет в первом.
     """
     # «c++» и «c#» — не «c»: плюс и решётка на конце слова входят в него.
-    tokens = re.findall(r"\w+[+#]*", (value or "").lower(), flags=re.UNICODE)
+    # Арабский ключ сравнивается без огласовок, с одним алифом, ة→ه и ى→ي:
+    # «رحلة دبي» и «رحله دبي» — один интент.
+    from .core import fold_arabic
+    tokens = re.findall(r"\w+[+#]*", fold_arabic(value or "").lower(), flags=re.UNICODE)
     # Цифра — значимое слово. Фильтр «длиннее одного символа» отбрасывал её,
     # и «1 комнатная квартира» становилась тем же интентом, что и
     # «5 комнатная квартира»: на каталоге недвижимости удалялось 80% строк.
@@ -152,9 +155,93 @@ def direction_key(value: str) -> tuple:
     return (frozenset(toward), frozenset(away))
 
 
-def slugify(value: str, max_len: int = None) -> str:
+# Транслитерация по выбору (`"slug": {"transliterate": true}` в indexgap.json
+# или `slugify(..., transliterate=True)`): греческий, грузинский и армянский.
+# Без неё такие ключи дают `p-<хеш>` — так было всегда и так остаётся по
+# умолчанию, чтобы адреса уже опубликованных страниц не поменялись.
+_TRANSLIT_MORE = {
+    # Греческий (ELOT 743, упрощённо: без ударений, их снимает NFKD).
+    "α": "a", "β": "v", "γ": "g", "δ": "d", "ε": "e", "ζ": "z", "η": "i", "θ": "th",
+    "ι": "i", "κ": "k", "λ": "l", "μ": "m", "ν": "n", "ξ": "x", "ο": "o", "π": "p",
+    "ρ": "r", "σ": "s", "ς": "s", "τ": "t", "υ": "y", "φ": "f", "χ": "ch", "ψ": "ps",
+    "ω": "o", "ά": "a", "έ": "e", "ή": "i", "ί": "i", "ό": "o", "ύ": "y", "ώ": "o",
+    "ϊ": "i", "ϋ": "y", "ΐ": "i", "ΰ": "y",
+    # Грузинский (национальная система 2002 года, без апострофов).
+    "ა": "a", "ბ": "b", "გ": "g", "დ": "d", "ე": "e", "ვ": "v", "ზ": "z", "თ": "t",
+    "ი": "i", "კ": "k", "ლ": "l", "მ": "m", "ნ": "n", "ო": "o", "პ": "p", "ჟ": "zh",
+    "რ": "r", "ს": "s", "ტ": "t", "უ": "u", "ფ": "p", "ქ": "k", "ღ": "gh", "ყ": "q",
+    "შ": "sh", "ჩ": "ch", "ც": "ts", "ძ": "dz", "წ": "ts", "ჭ": "ch", "ხ": "kh",
+    "ჯ": "j", "ჰ": "h",
+    # Армянский (упрощённая латинизация, без апострофов).
+    "ա": "a", "բ": "b", "գ": "g", "դ": "d", "ե": "e", "զ": "z", "է": "e", "ը": "y",
+    "թ": "t", "ժ": "zh", "ի": "i", "լ": "l", "խ": "kh", "ծ": "ts", "կ": "k", "հ": "h",
+    "ձ": "dz", "ղ": "gh", "ճ": "ch", "մ": "m", "յ": "y", "ն": "n", "շ": "sh", "ո": "o",
+    "չ": "ch", "պ": "p", "ջ": "j", "ռ": "r", "ս": "s", "վ": "v", "տ": "t", "ր": "r",
+    "ց": "ts", "ւ": "v", "փ": "p", "ք": "k", "օ": "o", "ֆ": "f", "և": "ev",
+}
+
+
+def _native_letter(ch: str) -> bool:
+    """Буква письменности, которая с `native` остаётся в slug как есть: арабская, CJK, тайская."""
+    code = ord(ch)
+    if not (0x0600 <= code <= 0x06FF or 0x0750 <= code <= 0x077F or 0x08A0 <= code <= 0x08FF
+            or 0x0E00 <= code <= 0x0E7F or 0x3040 <= code <= 0x30FF or 0x3400 <= code <= 0x4DBF
+            or 0x4E00 <= code <= 0x9FFF or 0xF900 <= code <= 0xFAFF or 0xAC00 <= code <= 0xD7AF):
+        return False
+    # Огласовки и татвиль арабского — не часть адреса; тайские гласные-знаки — часть.
+    if 0x064B <= code <= 0x065F or code in (0x0670, 0x0640) or 0x06D6 <= code <= 0x06ED:
+        return False
+    return unicodedata.category(ch)[0] in "LM"
+
+
+def _native_slug(text: str) -> str:
+    """Нижний регистр уже снят: родные буквы — как есть (NFC), остальное — как в латинском slug."""
+    out = []
+    for ch in unicodedata.normalize("NFC", text):
+        if _native_letter(ch):
+            out.append(ch)
+            continue
+        if unicodedata.combining(ch) or ch == "ـ":
+            # Огласовки и татвиль: «فُنْدُق» — тот же slug, что «فندق».
+            continue
+        if unicodedata.category(ch) == "Nd":
+            out.append(str(unicodedata.digit(ch)))
+            continue
+        latin = "".join(c for c in unicodedata.normalize("NFKD", ch) if not unicodedata.combining(c))
+        out.append(latin if re.fullmatch(r"[a-z0-9]+", latin) else "-")
+    return re.sub(r"-{2,}", "-", "".join(out)).strip("-")
+
+
+def slug_options(cfg: dict = None) -> dict:
+    """
+    Опции slug из `cfg["slug"]` или, если ключа нет, из indexgap.json текущего
+    каталога: `{"transliterate": bool, "native": bool}`. Только явное `true`
+    включает опцию: всё остальное — прежний slug.
+    """
+    if cfg is not None and "slug" in cfg:
+        value = cfg.get("slug")
+    else:
+        from .settings import load_config
+        try:
+            value = load_config(".").get("slug")
+        except (SourceError, OSError):
+            value = None
+    if not isinstance(value, dict):
+        return {}
+    return {k: True for k in ("transliterate", "native") if value.get(k) is True}
+
+
+def slugify(value: str, max_len: int = None, transliterate: bool = False,
+            native: bool = False) -> str:
     """
     Латинский slug. Кириллица транслитерируется, диакритика снимается.
+
+    `transliterate=True` добавляет греческий, грузинский и армянский
+    (кириллица транслитерируется всегда). `native=True` оставляет арабские,
+    китайские, японские, корейские и тайские буквы как есть: в адресе они
+    уходят процент-кодированными (`urllib.parse.quote`), а в пути файла — в
+    Unicode. Обе опции выключены по умолчанию, и тогда результат байт в байт
+    прежний.
 
     Длинный ключ обрезается по границе слова, и к обрезанному добавляется
     короткий хеш исходной строки: иначе весь длинный хвост — основной материал
@@ -167,11 +254,18 @@ def slugify(value: str, max_len: int = None) -> str:
     max_len = max_len or CONFIG["slug_max"]
     original = (value or "").strip()
     text = original.lower()
+    if transliterate:
+        # Ударения греческого снимаются до таблицы: «ά» и «ά» — одна буква.
+        text = unicodedata.normalize("NFC", text)
+        text = "".join(_TRANSLIT_MORE.get(ch, ch) for ch in text)
     text = "".join(_TRANSLIT.get(ch, ch) for ch in text)
-    text = unicodedata.normalize("NFKD", text)
-    text = "".join(c for c in text if not unicodedata.combining(c))
-    text = re.sub(r"[^a-z0-9]+", "-", text)
-    text = re.sub(r"-{2,}", "-", text).strip("-")
+    if native:
+        text = _native_slug(text)
+    else:
+        text = unicodedata.normalize("NFKD", text)
+        text = "".join(c for c in text if not unicodedata.combining(c))
+        text = re.sub(r"[^a-z0-9]+", "-", text)
+        text = re.sub(r"-{2,}", "-", text).strip("-")
     if not text:
         if not original:
             return ""
@@ -356,66 +450,17 @@ def read_dataset(path: str) -> dict:
 
 # ── аудит семантики ───────────────────────────────────────────────────────────
 
-# Признаки намерения. Только целые слова: «bestiary» — не «best», «toprak» — не «top».
-# Русские слова — основами с перечнем окончаний: «цен» без него ловит «центр»
-# и «ценные бумаги», а «ценой» почти всегда переносное — «любой ценой».
-# «аренд» с любым хвостом — все падежи «аренды».
-_BUY = (r"buy|buying|prices?(?!\s+of\b)|pricing|costs?(?!\s+of\b)|cheap|cheaper|cheapest|"
-        r"discounts?|coupons?|deals|deal\s+(?:on|for|of\s+the\s+day)|hire|rent|rental|"
-        r"(?:get|request|free|instant)\s+(?:a\s+)?quotes?|near\s+me|for\s+sale|"
-        r"куп(?:ить|лю|им|ите)|покупк\w*|заказ(?:ать|а|у|ом|ы|ов)?|закаж(?:у|ем|ете|ите)|"
-        r"цен(?:а|ы|е|у|ам|ами|ах)?|ценник\w*|расценк\w*|прайс\w*|стоимост\w*|"
-        r"сколько\s+(?:\w+\s+){0,2}?сто(?:ит|ят|ить|ил|ила|ило|или)|поч[её]м|"
-        r"недорог\w*|деш[её]в\w*|аренд\w*|посуточн\w*|доставк\w*|скидк\w*|промокод\w*")
-# Слабые глаголы покупки: вопрос «как» сильнее их — «как оформить визу» читают,
-# а не покупают. «Снять» — аренда только рядом с жильём, иначе это «снять порчу».
-_BUY_WEAK = (r"book\s+(?:a|an|the|now|online|tickets?|flights?|hotels?|rooms?|tables?|"
-             r"appointments?)|booking|order\s+(?:a|an)|order\s+(?:\w+\s+)?(?:online|now|today)|"
-             r"(?:online|to)\s+order(?:ing)?|"
-             r"сн(?:ять|иму|имем|имать|имаю)\s+(?:\w+\s+)?(?:квартир|комнат|дом(?:а|ик|ики)?(?!\w)|жиль|апартамент|"
-             r"номер|офис|дач|коттедж|студи|помещени|гараж|койк|хостел|отел|гостиниц)\w*|"
-             r"оформить|записаться")
-# «или» сравнением не считается: «чай или кофе» — не выбор товара. «top» — только
-# «top 10» и «top-rated», иначе это «tank top»; «vs code» — название редактора.
-_CHOICE = (r"best|top(?=[\s-]*\d)|top[\s-](?:rated|ranked|picks?)|vs(?!\s+code\b)|versus|"
-           r"alternatives?|compare|comparison|reviews?|ratings?|(?:price|cost)\s+of|"
-           r"лучш\w*|топ(?![\s-]*менеджер)|сравнени\w*|сравнить|отзыв(?:ы|ов|а|у|ам|ами|ах|ом)?|"
-           r"рейтинг\w*|аналог(?:и|ов|а|у|ом)?|альтернатив\w*")
-_LEARN = (r"how|what|why|when|where|guide|tutorial|ideas|meaning|definition|"
-          r"как|что|зачем|почему|когда|где|инструкция|своими\s+руками|что\s+такое|"
-          r"руководство|пошагово")
-# Вопрос о способе, перед которым слабый глагол покупки уступает.
-_HOW = r"how|why|what|как|зачем|почему|что|guide|tutorial|инструкция|своими\s+руками|пошагово"
-
-
-def _words(words: str):
-    return lazy_re(r"(?<![\w])(?:" + words + r")(?![\w])", re.I | re.UNICODE)
-
-
-_BUY_RE, _BUY_WEAK_RE, _CHOICE_RE, _LEARN_RE, _HOW_RE = (
-    _words(w) for w in (_BUY, _BUY_WEAK, _CHOICE, _LEARN, _HOW))
-
-
 def query_intent(keyword: str) -> str:
     """
     Намерение запроса: transactional (купить, заказать, цена), commercial
     (выбрать: лучшие, vs, отзывы), informational (узнать: как, что) или пусто.
 
-    Покупка сильнее выбора, выбор сильнее вопроса: «лучшая цена на визу» —
-    покупка. Слабый глагол покупки («оформить», «book a») уступает вопросу
-    «как»: «как оформить визу» — информация. Это подсказка для порядка
+    Тонкая обёртка над `intent.query_intent` в схеме воронки `funnel`: правила
+    живут в одном месте, метки plan — прежние. Подсказка для порядка
     генерации, а не приговор ключу.
     """
-    text = keyword or ""
-    if _BUY_RE.search(text):
-        return "transactional"
-    if _BUY_WEAK_RE.search(text) and not _HOW_RE.search(text):
-        return "transactional"
-    if _CHOICE_RE.search(text):
-        return "commercial"
-    if _LEARN_RE.search(text):
-        return "informational"
-    return ""
+    from .intent import query_intent as _query_intent
+    return _query_intent(keyword, "funnel")
 
 
 def audit_dataset(rows: list, fields: list, keyword_field: str,
@@ -430,6 +475,7 @@ def audit_dataset(rows: list, fields: list, keyword_field: str,
     без других колонок): тогда повтор собственного slug — тоже совпадение.
     """
     cfg = {**CONFIG, **(cfg or {})}
+    slug_opts = slug_options(cfg)
 
     def line_of(i):
         return lines[i] if lines and i < len(lines) else i + 2
@@ -486,7 +532,7 @@ def audit_dataset(rows: list, fields: list, keyword_field: str,
         # одинаковых собственных slug — спорят. Без регистра: на macOS и
         # Windows `Munich` и `munich` — один каталог.
         own = (row.get("slug") or "").strip()
-        slug = _path_segment(own) if own else slugify(key)
+        slug = _path_segment(own) if own else slugify(key, **slug_opts)
         if not own or cfg.get("own_slug_is_path", True):
             mark = slug.lower()
             if mark in seen_slugs:
@@ -609,6 +655,7 @@ def write_tasks(audit: dict, out_dir: str, keyword_field: str,
     brief = brief or tr(DEFAULT_BRIEF)
     written, skipped, failed = [], [], []
     planned = {}
+    slug_opts = slug_options()
     root = os.path.abspath(out_dir)
     for i, key, slug, row in audit["keep"]:
         fields = {k: _path_segment(v) for k, v in row.items()}
@@ -618,7 +665,7 @@ def write_tasks(audit: dict, out_dir: str, keyword_field: str,
         # Разбор уже кладёт её значение в `slug`.
         fields["slug"] = slug
         if not (row.get("keyword") or "").strip() or keyword_field != "keyword":
-            fields["keyword"] = slugify(key)
+            fields["keyword"] = slugify(key, **slug_opts)
         try:
             rel = path_pattern.format(**fields)
         except (KeyError, IndexError, ValueError) as exc:

@@ -565,7 +565,7 @@ def measure(prompts: list, domain: str, brand: str = "", providers: list = None,
                     errors.append(keys.mask(f"{name}: {exc}", [_key(name, env)]
                                             + keys.secret_values(PROVIDERS[name]["env"])))
                     continue
-                # Сам ответ тоже сохраняется: по нему `cite --import` считает
+                # Сам ответ тоже сохраняется: по нему `cite --import-answers` считает
                 # упоминания и рекомендации так же, как по ответам из приложения.
                 answers.append({"engine": name, "prompt": prompt, "sample": sample,
                                 "collected_via": "api", "text": answer.get("text") or "",

@@ -1,0 +1,57 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:indexgap:schema:brief",
+  "title": "indexgap brief — repair briefs",
+  "description": "`indexgap brief` writes Markdown files, not JSON: one file per record below (`name` is the path inside --out-dir, `title` and `body` its content). This schema describes those records as a JSON array — the list that `brief --write` lays out on disk — for a tool that hands the briefs to an agent without reading the files back.",
+  "type": "array",
+  "items": {
+    "type": "object",
+    "required": [
+      "name",
+      "kind",
+      "title",
+      "body",
+      "count"
+    ],
+    "properties": {
+      "name": {
+        "type": "string",
+        "description": "File path relative to --out-dir: _template.md, _site.md, _duplicates/….md or one file per page."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "template",
+          "site",
+          "group",
+          "page"
+        ]
+      },
+      "title": {
+        "type": "string"
+      },
+      "body": {
+        "type": "string",
+        "description": "Markdown text of the brief."
+      },
+      "count": {
+        "type": "integer",
+        "description": "Findings (template, site, page) or pages (group) the brief covers."
+      },
+      "url": {
+        "type": "string",
+        "description": "Only for kind page: the page address."
+      },
+      "worst": {
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2,
+          3
+        ],
+        "description": "Only for kind page: the heaviest level of its findings — 0 critical, 1 warning, 2 info."
+      }
+    }
+  }
+}

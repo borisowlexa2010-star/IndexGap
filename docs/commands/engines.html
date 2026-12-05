@@ -101,7 +101,7 @@ font-size:.85rem;color:var(--ink3)}
 <p>Optimises for the index, not the interface. For every index of the project (the global ones — Google, Bing, Brave, Perplexity, xAI, Apple, Meta — and the regional ones the markets in indexgap.json or --countries give a share: Yandex, Naver, Seznam, Staan, Baidu) it checks four facts: a console export in the run (--indexed, or the markets block of a --doctor JSON), the index's main bot allowed by robots.txt, the bot in the logs (--logs, the ai_crawlers section of --doctor, or --visits: a JSON list of rows {date, bot, index, url, status}, or an object with them in rows, as indexgap crawlers --import writes it), and measured answers (--cite). Green when every applicable fact is there, red when none is or the bot is blocked in robots.txt or by the CDN (bot_probe and bot-blocked-cdn from the doctor JSON), amber in between; each index that is not green gets one action for today. Findings index-uncovered and no-measure. --portfolio prints the table for every project of a portfolio JSON, whose projects take the fields markets, indexed, doctor, cite, visits and logs; indexgap portfolio shows the same as an "indexes green/total" column. The interface → index registry is indexgap/data/engines_map.json. --json prints data, --strict fails on a red index. No network.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap engines [-h] [--config CONFIG] [--portfolio portfolio.json]
-                        [--countries RU,KZ] [--site SITE] [--robots ROBOTS]
+                        [--market RU,KZ] [--site SITE] [--robots ROBOTS]
                         [--indexed engine=file.csv]
                         [--doctor indexgap-doctor.json] [--logs access.log]
                         [--visits crawler-visits.json]
@@ -114,8 +114,9 @@ options:
                         current directory
   --portfolio portfolio.json
                         portfolio JSON: a table for each project
-  --countries RU,KZ     comma-separated country codes; by default "markets"
-                        from indexgap.json
+  --market RU,KZ        markets: country codes or groups (ARAB, GCC), comma-
+                        separated, may be repeated; by default "markets" from
+                        indexgap.json
   --site SITE           the full site address; taken from indexgap.json by
                         default
   --robots ROBOTS       the site's robots.txt; by default looked up next to
@@ -129,7 +130,8 @@ options:
   --logs access.log     server access log, as for doctor --logs
   --visits crawler-visits.json
                         crawler visits JSON: rows {date, bot, index, url,
-                        status}, for example from indexgap crawlers --import
+                        status}, for example from indexgap crawlers --import-
+                        format
   --cite indexgap-cite.json
                         an indexgap cite measurement: which interfaces are
                         measured
@@ -142,8 +144,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

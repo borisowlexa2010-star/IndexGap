@@ -110,178 +110,14 @@ MESSAGES = {
     '<tr><td colspan="3" style="color:var(--fg3)">Похожих страниц не найдено.</td></tr>':
         '<tr><td colspan="3" style="color:var(--fg3)">No similar pages found.</td></tr>',
 
-    # ── словарь кодов находок ─────────────────────────────────────────────────
-    "Canonical ведёт на другую страницу — эта отдаёт ей вес и сама из индекса выпадает.":
-        "The canonical points at another page — this one hands over its weight and "
-        "drops out of the index.",
-    "H1 больше одного.": "More than one H1.",
-    "Title короче рекомендованного.": "Title shorter than recommended.",
-    "Title обрежется в выдаче.": "Title will be cut off in the results.",
-    "robots.txt закрывает сайт целиком.": "robots.txt blocks the whole site.",
-    "robots.txt не проверялся.": "robots.txt was not checked.",
-    "robots.txt не прочитался — проверь путь в --robots.":
-        "robots.txt could not be read — check the path in --robots.",
-    "Анкоры вида «здесь» и «подробнее» не передают смысл.":
-        "Anchors like “here” and “read more” carry no meaning.",
-    "Блок JSON-LD не парсится — для поисковика его нет.":
-        "The JSON-LD block does not parse — for a search engine it does not exist.",
-    "В robots.txt закрыт краулер ИИ-поисковика.":
-        "robots.txt blocks an AI-search crawler.",
-    "В robots.txt нет строки Sitemap.": "robots.txt has no Sitemap line.",
-    "В блоке JSON-LD нет @type.": "The JSON-LD block has no @type.",
-    "В исходном HTML почти нет текста. Краулеры ИИ-поиска не исполняют JavaScript и увидят пустую страницу.":
-        "There is almost no text in the source HTML. AI-search crawlers do not "
-        "execute JavaScript and will see an empty page.",
-    "В разметке FAQ есть вопросы, которых нет на странице. Это риск ручных санкций.":
-        "The FAQ markup contains questions that are not on the page. That risks a "
-        "manual action.",
-    "В файле остался блок брифа или TODO — он уедет в текст страницы.":
-        "A brief or TODO block is still in the file — it will ship inside the page "
-        "text.",
-    "В фронтматтере `status: draft`. Страница попадёт в сборку недописанной — допиши или исключи из публикации.":
-        "The frontmatter says `status: draft`. The page will ship unfinished — "
-        "finish it or exclude it from publication.",
-    "Дата на странице прошла, а страница открыта для индексации. Поисковик показывает людям то, чего уже нет: закрой noindex, поставь редирект на актуальное или перепиши в отчёт о прошедшем.":
-        "The date on the page has passed while the page stays open to indexing. The "
-        "engine is showing people something that no longer exists: close it with "
-        "noindex, redirect to the current one, or rewrite it as a report on what "
-        "happened.",
-    "На странице идёт бессрочная серия событий, а рядом размечено прошедшее разовое событие: страница актуальна, но устаревшая дата вводит в заблуждение.":
-        "The page runs an open-ended series of events, and next to it sits a past one-off event: the page is current, but the stale date misleads.",
-    "Дата прошла, и страница уже закрыта от индексации — так и надо. Строка справочная.":
-        "The date has passed and the page is already closed to indexing — as it "
-        "should be. This line is informational.",
-    "Длина description вне рекомендованного диапазона.":
-        "Description length is outside the recommended range.",
-    "Замечание к самому файлу: кодировка, фронтматтер, разметка.":
-        "A note about the file itself: encoding, frontmatter, markup.",
-    "Запрещён сниппет. Страница может быть в индексе, но не появится ни в расширенной выдаче, ни в ответах ИИ-поиска.":
-        "Snippets are forbidden. The page may be indexed, but it will appear "
-        "neither in rich results nor in AI-search answers.",
-    "Изображения без alt.": "Images without alt text.",
-    "На странице нет заголовков — структуры нет.":
-        "The page has no headings — there is no structure.",
-    "Ссылка ведёт на страницу сборки, но в форме, которую хостинг не отдаёт: другой регистр букв, /about.html при about/index.html, /faq/ при faq.html. url_key сводит формы в одну страницу, живой сервер — нет, и отвечает 404.":
-        "The link leads to a page of the build, but in a form the host does not serve: other letter case, /about.html for about/index.html, /faq/ for faq.html. The checks treat these forms as one page; the live server does not, and answers 404.",
-    "Canonical указывает на саму страницу, но в форме, которой раскладка файлов не отдаёт: /about/ при about.html, /a.html или /a при a/index.html. Живой сервер отвечает на этот адрес 404 или редиректом, а он же уходит в sitemap и hreflang.":
-        "The canonical points at the page itself, but in a form the file layout does not serve: /about/ for about.html, /a.html or /a for a/index.html. The live server answers that address with a 404 or a redirect, and the same address goes into the sitemap and hreflang.",
-    "Заглушка-редирект ведёт на главную. Поисковик считает редирект удалённой страницы на главную мягким 404; заглушка с текстом статьи — обычно ошибка шаблона.":
-        "A redirect stub leads to the home page. A search engine treats a removed "
-        "page redirected to the home page as a soft 404; a stub that still carries "
-        "an article's text is usually a template bug.",
-    "Картинка, на которую ссылается страница, не лежит в сборке: на живом сайте это 404 и пустое место на странице.":
-        "An image the page refers to is not in the build: on the live site it is a 404 and an empty space on the page.",
-    "Ссылка ведёт на страницу, которой в сборке нет: на живом сайте это 404. Чаще всего шаблон ссылается на строку данных, которую фильтр не пропустил в генерацию. Убери ссылку из шаблона или верни страницу.":
-        "The link points at a page the build does not have: a 404 on the live "
-        "site. Most often the template links to a data row that a filter kept out "
-        "of generation. Remove the link from the template or bring the page back.",
-    "На странице осталось незаполненное место шаблона — `{{city}}`, `%CITY%`, `undefined`, `NaN`, пустое место в заголовке или lorem ipsum. Читатель и поисковик видят шов генератора. Чинится в данных или в шаблоне, а не на странице.":
-        "A template slot was left unfilled — `{{city}}`, `%CITY%`, `undefined`, `NaN`, an empty place in the title, or lorem ipsum. Readers and search engines see the generator's seam. It is fixed in the data or the template, not on the page.",
-    "В тексте остался ответ модели вместо текста страницы: «As an AI language model…», «Certainly! Here is…». Такую страницу видно сразу, и её нельзя публиковать.":
-        "The model's reply was left in place of the page text: “As an AI language model…”, “Certainly! Here is…”. Such a page is obvious at a glance and must not be published.",
-    "В слове стоят буквы другого алфавита, похожие на свои: латинская «c» в «cтоимость», кириллическая «а» в «lаmp». Глазом не видно, а поиск такое слово не находит, и экранный диктор читает его по буквам.":
-        "A word contains look-alike letters from another alphabet: a Latin “c” in a Russian word, a Cyrillic “a” in an English word. The eye does not see it, but search does not find such a word and a screen reader spells it out letter by letter.",
-    "В HTML осталась разметка Markdown — «**жирный**», «## Заголовок», «[текст](адрес)»: текст вставили из ответа модели или редактора как есть, и читатель видит звёздочки и решётки.":
-        "Markdown left in the HTML — “**bold**”, “## Heading”, “[text](address)”: the text was pasted from a model's reply or an editor as is, and readers see asterisks and hashes.",
-    "Часть текста прочитана не в той кодировке: «CafÃ©», «â€™». Обычно это данные, сохранённые в UTF-8 и прочитанные как Latin-1 где-то в конвейере.":
-        "Part of the text was read in the wrong encoding: “CafÃ©”, “â€™”. Usually it is data saved as UTF-8 and read as Latin-1 somewhere in the pipeline.",
-    "robots.txt не пускает поисковик на эту страницу: она есть в сборке и, скорее всего, в sitemap, но текст её прочитан не будет.":
-        "robots.txt does not let the search engine into this page: it is in the build and most likely in the sitemap, but its text will not be read.",
-    "Разметка называет цену, рейтинг или число отзывов, которых нет в видимом тексте. Google требует, чтобы структурированные данные повторяли страницу.":
-        "The markup names a price, a rating or a review count the visible text does not show. Google requires structured data to repeat the page.",
-    "Микроданные или RDFa называют цену, которой нет в видимом тексте: значение стоит в атрибуте content, и видит его только поисковик. Google требует, чтобы структурированные данные повторяли страницу.":
-        "Microdata or RDFa names a price the visible text does not show: the value sits in a content attribute that only search engines read. Google requires structured data to repeat the page.",
-    "Страница раздела не ссылается на часть своих страниц: до них доходят только через sitemap, и вес раздела до них не доходит.":
-        "The section page does not link to some of its pages: they are reached only through the sitemap, and the section's weight does not reach them.",
-    "В заголовке прошлый год: страница обещает свежесть, а выглядит заброшенной.":
-        "A past year in the heading: the page promises freshness and looks abandoned.",
-    "title и H1 говорят о разном — поисковик может переписать заголовок в выдаче.":
-        "The title and the H1 talk about different things — the search engine may rewrite the title in results.",
-    "Нет og:title или og:image — ссылка на страницу в соцсетях и мессенджерах выходит без превью.":
-        "No og:title or og:image — a link to the page in social networks and messengers shows without a preview.",
-    "Нет meta viewport — на телефоне страница не адаптирована, а Google индексирует мобильную версию.":
-        "No meta viewport — the page is not adapted to phones, and Google indexes the mobile version.",
-    "HTML тяжелее 2 МБ: Googlebot читает первые 2 МБ, хвост страницы в индекс не попадает.":
-        "HTML heavier than 2 MB: Googlebot reads the first 2 MB, the tail of the page does not reach the index.",
-    "Картинки тяжелее 1 МБ замедляют загрузку на телефоне.":
-        "Images heavier than 1 MB slow loading down on a phone.",
-    "Сверка с датасетом покрыла меньше половины страниц: числа остальных не проверены, и «критичных 0» ничего о них не говорит.":
-        "The dataset check covered less than half of the pages: the numbers of the rest were not checked, and \"0 critical\" says nothing about them.",
-    "На страницу не ведёт ни одна внутренняя ссылка. В sitemap она есть, но краулер до неё не дойдёт. Поставь ссылки с хабовых страниц раздела.":
-        "No internal link points at this page. It is in the sitemap, but the "
-        "crawler will not get there. Link to it from the section's hub pages.",
-    "Не нашлось ни одного абзаца.": "No paragraph was found.",
-    "Не указан автор или организация.": "No author or organisation is given.",
-    "Нет H1 — поисковику нечем определить тему страницы.":
-        "No H1 — the engine has nothing to determine the page's topic from.",
-    "Нет meta description — поисковик соберёт сниппет сам.":
-        "No meta description — the engine will assemble a snippet itself.",
-    "Нет title.": "No title.",
-    "Нет машиночитаемой даты.": "No machine-readable date.",
-    "Нет ни списков, ни таблиц.": "Neither lists nor tables.",
-    "Ни один подзаголовок не сформулирован как вопрос. Это эвристика из корреляционных исследований, а не требование поисковика: вопросы в подзаголовках упрощают цитирование, но переписывать под них живой текст не обязательно.":
-        "Not a single subheading is phrased as a question. This is a heuristic from "
-        "correlation studies, not a search engine requirement: question subheadings "
-        "make a page easier to quote, but there is no need to rewrite good text "
-        "around them.",
-    "Одинаковое начало текста на многих страницах.":
-        "Many pages open with the same sentence.",
-    "Одинаковый description у нескольких страниц.":
-        "Several pages share the same description.",
-    "Одинаковый title у нескольких страниц — склейка в выдаче.":
-        "Several pages share the same title — they will be collapsed in the results.",
-    "Одинаковый скелет заголовков на многих страницах — для поисковика это признак штамповки.":
-        "The same heading skeleton across many pages — to a search engine that reads "
-        "as stamping.",
-    "От главной до страницы нельзя дойти по ссылкам.":
-        "The page cannot be reached from the home page by following links.",
+    # ── подписи отчёта (описания кодов — в locale/en/findings.py) ──────────────
     "Отчёт конвейера": "Pipeline report",
-    "Очень длинные абзацы плохо извлекаются.":
-        "Very long paragraphs extract badly.",
-    "Первый абзац длинноват для цитирования. Это эвристика, а не правило поисковика: ИИ-ответы чаще берут короткий самостоятельный ответ, но длинный абзац их не запрещает.":
-        "The first paragraph is a bit long to quote. This is a heuristic, not a "
-        "search engine rule: AI answers more often lift a short self-contained "
-        "answer, but a long paragraph does not rule a page out.",
-    "Первый абзац слишком короткий для самостоятельного ответа.":
-        "The first paragraph is too short to stand as an answer.",
-    "Первый абзац — разгон, а не ответ. Именно первый абзац цитируют ИИ-поиск и блок быстрых ответов.":
-        "The first paragraph is a run-up, not an answer. The first paragraph is "
-        "exactly what AI search and the featured-answer block quote.",
-    "Похожа на другую страницу, но ниже порога дубля. Повод посмотреть.":
-        "Similar to another page but below the duplicate threshold. Worth a look.",
-    "Почти совпадает с другой страницей. Поисковик оставит одну. Если у страниц разные запросы (город, модель, услуга), дай каждой свои данные — canonical здесь спрячет страницы, ради которых их делали. Если запрос один — оставь одну страницу и уведи остальные на неё.":
-        "Nearly identical to another page. The engine will keep one. If the pages "
-        "target different queries (city, model, service), give each its own data — "
-        "a canonical here would hide the very pages they were built for. If the "
-        "query is the same, keep one page and send the rest to it.",
-    "Слишком много кликов от главной.": "Too many clicks from the home page.",
-    "Страница закрыта от индексации. Если это ошибка шаблона — убери мета-тег robots или заголовок X-Robots-Tag.":
-        "The page is closed to indexing. If that is a template mistake, remove the "
-        "robots meta tag or the X-Robots-Tag header.",
-    "Текста меньше порога. Порог правится в indexgap.json — для карточки товара 250 слов абсурдны, для гайда нормальны.":
-        "Less text than the threshold. The threshold lives in indexgap.json — 250 "
-        "words is absurd for a product card and normal for a guide.",
-    "Числа со словами, которых нет в данных. Часть таких — обычная речь («3 шага», «5 звёзд»), часть — выдумка агента. Список для просмотра глазами, а не приговор.":
-        "Numbers with words that do not appear in your data. Some of these are "
-        "ordinary phrasing (“3 steps”, “5 stars”), some are invented by the model. "
-        "A list to read with your own eyes, not a verdict.",
-    "Число в тексте, которого нет в данных. Проверь по строке датасета и либо исправь, либо убери утверждение.":
-        "A number in the text that is not in your data. Check it against the "
-        "dataset row and either correct it or drop the claim.",
-    "Шаблон вытеснил содержание: уникального текста меньше четверти.":
-        "The template has crowded out the content: less than a quarter of the text "
-        "is unique.",
     "внимание": "warning",
     "критично": "critical",
     "мелочь": "minor",
     "похожих пар": "similar pairs",
     "сирот": "orphans",
     "страниц": "pages",
-
-    # ── главная-заглушка и запаркованные переводы ─────────────────────
-    "Переводы закрыты от индекса и отдают canonical оригиналу — правилом шаблона, а не постранично.":
-        "Translations are closed from the index and hand their canonical to the "
-        "original — by a template rule, not page by page.",
 
     # ── заголовок причин зависит от того, что доказывает выгрузка ──────
     "<h2>Почему страницы не в индексе</h2>":
@@ -305,33 +141,6 @@ MESSAGES = {
         'under ten pages are folded into “other”.</p>',
 
     # ── diff ──────────────────────────────────────────────────────────────────
-    "Страница была в старой сборке и пропала из новой. Если она была открыта для индекса и редиректа на неё нет — на живом сайте по адресу с показами будет 404. Верни страницу или поставь 301 на ближайшую замену.":
-        "The page was in the old build and is missing from the new one. If it was open "
-        "to indexing and nothing redirects it, the live site will answer 404 at an "
-        "address that had impressions. Bring the page back or add a 301 to the closest "
-        "replacement.",
-    "Страница пропала или стала заглушкой, но адрес переведён редиректом — посетители и вес уйдут по нему. Проверь, что цель редиректа существует.":
-        "The page is gone or became a stub, but the address is redirected — visitors "
-        "and link equity follow it. Make sure the redirect target exists.",
-    "Страница была открыта для индекса и закрылась: появился noindex, canonical стал вести на другую страницу или она стала черновиком. Если это сделал шаблон — закроется весь раздел.":
-        "The page was open to indexing and is now closed: noindex appeared, the "
-        "canonical points to another page, or it became a draft. If the template did "
-        "this, the whole section closes.",
-    "Появился запрет сниппета: страница останется в индексе, но пропадёт из ответов ИИ-поиска и расширенной выдачи.":
-        "A snippet ban appeared: the page stays indexed but disappears from AI-search "
-        "answers and rich results.",
-    "Текст сократился больше чем вдвое. Обычно это поломка генератора или данных, а не правка редактора.":
-        "The text shrank by more than half. Usually that is a broken generator or "
-        "dataset, not an editor's change.",
-    "title, H1 или description поменялись у многих страниц одного шаблона сразу — это правка шаблона. Убедись, что она намеренная: поисковик переоценит все эти страницы.":
-        "title, H1 or description changed on many pages of one template at once — a "
-        "template change. Make sure it is intended: the engine will re-evaluate all "
-        "these pages.",
-    "Находка `check`, которой в старой сборке не было.":
-        "A `check` finding that the old build did not have.",
-    "Страница была закрыта от индекса и открылась.":
-        "The page was closed to indexing and is now open.",
-    "Новые страницы по шаблонам адресов.": "New pages by URL template.",
     '<!doctype html><!-- indexgap-report --><html lang="ru"><head><meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Что сломает деплой{a0}</title>\n<style>{a1}</style></head><body><div class="wrap">\n<h1>Что сломает деплой</h1>\n<p class="sub">{a2} · было {a3} → стало {a4} · {a5}</p>\n<div class="cards">\n  <div class="card"><div class="n">{a6}</div><div class="l">страниц было</div></div>\n  <div class="card"><div class="n">{a7}</div><div class="l">страниц стало</div></div>\n  <div class="card"><div class="n bad">{a8}</div><div class="l">критично</div></div>\n  <div class="card"><div class="n warn">{a9}</div><div class="l">внимание</div></div>\n  <div class="card"><div class="n">{a10}</div><div class="l">исчезло страниц</div></div>\n  <div class="card"><div class="n">{a11}</div><div class="l">новых страниц</div></div>\n</div>\n<p class="note">{a12}</p>\n{a13}\n<h2>Изменения по видам</h2>\n{a14}\n{a15}\n</div></body></html>':
         '<!doctype html><!-- indexgap-report --><html lang="en"><head><meta charset="utf-8">\n'
         '<meta name="viewport" content="width=device-width,initial-scale=1">\n'
@@ -357,9 +166,6 @@ MESSAGES = {
         '<th>field</th><th class="n">pages</th><th>for example</th></tr></thead><tbody>',
     '<div class="empty">Сборки не различаются ничем, что видит поисковик.</div>':
         '<div class="empty">The builds differ in nothing a search engine sees.</div>',
-    "lang страницы говорит одно, а текст написан другим письмом: поисковик и экранный диктор поймут язык неверно.":
-        "The page's lang says one thing and the text is written in another script: search "
-        "engines and screen readers will get the language wrong.",
     '<h2>Разрывы по разделам</h2>':
         '<h2>Gaps by section</h2>',
     '<p class="note">По сайту до конца воронки дошло {a0:.0%}. Выделены разделы, которые теряют заметно больше остального сайта: причина там обычно одна на весь раздел — шаблон, перелинковка или sitemap раздела.</p>':
@@ -378,22 +184,8 @@ MESSAGES = {
         '<p class="note">Training bots (GPTBot, ClaudeBot, CCBot) do not affect today\'s citations, so they are not counted in "opened by AI search". "On a person\'s request" means an assistant opened the page while answering someone\'s question.</p>',
     '<th class="n">процитировано</th>':
         '<th class="n">cited</th>',
-    'alt есть, но это заглушка или имя файла: ни поиску, ни диктору он ничего не говорит.':
-        'The alt is there, but it is a placeholder or a file name: it tells neither search nor a screen reader anything.',
-    'alt написан не тем письмом, что страница: шаблон alt не переведён.':
-        'The alt is written in a different script than the page: the alt template was not translated.',
-    'Текст страницы на другом языке, чем её lang: тело страницы не переведено.':
-        "The page's text is in a different language than its lang: the page body was not translated.",
-    'Цена или процент в переводе не совпадает с оригиналом: читатель этой версии видит другую цифру.':
-        'A price or percentage in the translation differs from the original: readers of this version see another number.',
     '<li><strong>{a0}</strong> — весь сайт: {a1}</li>':
         '<li><strong>{a0}</strong> — whole site: {a1}</li>',
-    'Страницы одного шаблона почти дотянули до порога дубля: одна правка общего текста — и они станут критичными разом.':
-        'Pages of one template are close to the duplicate threshold: one edit to the shared text and they all become critical at once.',
-    'Несколько веток раздела закрыты от индекса целиком — одним правилом шаблона. Решение это или ошибка, скажет sitemap.':
-        'Several branches of a section are closed to indexing as a whole, by one template rule. The sitemap tells whether it is a decision or a mistake.',
-    'Ссылки hreflang стоят в <body>: поисковики читают их только из <head>, и версии не связаны.':
-        'hreflang links sit in <body>: search engines read them only from <head>, so the versions are not linked.',
     '<h3>Боты ИИ-поиска получили ошибку на страницах из сборки ({a0})</h3>':
         '<h3>AI search bots got an error on pages in the build ({a0})</h3>',
     '<div class="scroll"><table><thead><tr><th>бот</th><th>страница</th><th>ответ</th></tr></thead><tbody>':
@@ -434,10 +226,6 @@ MESSAGES = {
     '<h2>С прошлого прогона</h2>': '<h2>Since the previous run</h2>',
     'Сравнение с {a0}': 'Compared with {a0}',
     # 1.31: страница цен, lastmod, главная по User-Agent
-    "Страница цен, а цен в исходном HTML нет: таблицу тарифов рисует скрипт или она картинкой. ИИ-поиск возьмёт цены с чужих сайтов.":
-        "A pricing page with no prices in its raw HTML: a script draws the plan table, or it is an image. AI search will take prices from other sites.",
-    "Почти у всех адресов sitemap один и тот же lastmod — дата сборки, а не правки. Поисковик перестаёт верить этим датам.":
-        "Almost every address in the sitemap has the same lastmod: the build date, not an edit. Search engines stop trusting these dates.",
     " · проверка браузера": " · browser check",
     "браузер": "browser",
     "<h2>Главная по User-Agent</h2>": "<h2>The home page by User-Agent</h2>",
@@ -446,16 +234,6 @@ MESSAGES = {
     '<h2>Стек и как его видят боты</h2>': '<h2>The stack and how bots see it</h2>',
     '<div class="scroll"><table><thead><tr><th>боты</th><th>JavaScript</th><th>что увидят здесь</th></tr></thead><tbody>':
         '<div class="scroll"><table><thead><tr><th>bots</th><th>JavaScript</th><th>what they will see here</th></tr></thead><tbody>',
-    'Строка Content-Signal в robots.txt просит не строить по сайту поисковый индекс (search=no).':
-        'A Content-Signal line in robots.txt asks not to build a search index from the site (search=no).',
-    'Строка Content-Signal в robots.txt просит не брать материалы сайта в ответы ИИ (ai-input=no).':
-        "A Content-Signal line in robots.txt asks not to use the site's content in AI answers (ai-input=no).",
     '<h2>robots.txt на сайте</h2>':
         '<h2>robots.txt on the site</h2>',
-    "На языке части страниц сайта пакет не может подтвердить ИИ-ответы Google (AI Overviews, AI Mode).":
-        "For the language of some of the site's pages the package cannot confirm Google's AI "
-        "answers (AI Overviews, AI Mode).",
-    "Страница на арабском, фарси, урду или иврите без dir=\"rtl\": текст выведен слева направо.":
-        "An Arabic, Persian, Urdu or Hebrew page without dir=\"rtl\": the text is laid out "
-        "left to right.",
 }

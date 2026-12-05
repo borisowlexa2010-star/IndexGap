@@ -61,7 +61,7 @@ def groups_map() -> dict:
 
 def parse(value) -> tuple:
     """
-    Коды стран из `--countries RU,KZ` или из `"markets"` в indexgap.json.
+    Коды стран из `--market RU,KZ` или из `"markets"` в indexgap.json.
 
     Возвращает (известные по порядку, без повторов; незнакомые как есть).
     Строка разбирается по запятым, список — поэлементно.

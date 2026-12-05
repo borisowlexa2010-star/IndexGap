@@ -143,22 +143,4 @@ MESSAGES = {
         "  This is a lower bound: map apps usually send no referrer, and an untagged visit from "
         "google.com/maps looks like search. Tag the links in your listings with UTM — indexgap "
         "maps --brand brand.json.",
-
-    # repair / report
-    "Заведи карточку в кабинете этой карты (Google Business Profile, Яндекс Бизнес, 2ГИС, "
-    "Naver Smart Place…), пройди проверку владельца и впиши адрес карточки в profiles в "
-    "brand.json.":
-        "Create the listing in this map's owner console (Google Business Profile, Yandex "
-        "Business, 2GIS, Naver Smart Place…), complete the owner verification and add the "
-        "listing address to profiles in brand.json.",
-    "Поставь в ссылку на сайт в карточке метки UTM — например "
-    "utm_source=google-maps&utm_medium=maps&utm_campaign=listing — и добавь канал «Maps» из "
-    "`indexgap analytics` в GA4.":
-        "Add UTM tags to the website link in the listing — for example "
-        "utm_source=google-maps&utm_medium=maps&utm_campaign=listing — and add the \"Maps\" "
-        "channel from `indexgap analytics` to GA4.",
-    "На ключевой карте рынка проекта у бренда нет карточки.":
-        "The brand has no listing on a key map of the project's market.",
-    "Ссылка на сайт из карточки на карте без меток UTM.":
-        "The website link in a map listing has no UTM tags.",
 }

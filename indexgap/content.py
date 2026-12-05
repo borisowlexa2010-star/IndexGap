@@ -1278,9 +1278,12 @@ def match_rows(pages: list, rows: list, keyword_field: str, root: str,
     страница считается несопоставленной. Раньше результат зависел от порядка
     строк в CSV, и верные цифры объявлялись выдумкой.
     """
-    from .generate import slugify
+    from .generate import slug_options, slugify
 
     cfg = {**CONFIG, **(cfg or {})}
+    # Генератор с `"slug": {"native"/"transliterate": true}` строил адреса
+    # иначе: такой slug строки тоже ведёт к ней. Без опций — только прежний.
+    opts = slug_options(cfg) if "slug" in cfg else {}
     by_keyword, by_slug = {}, {}
     slug_clash = set()
     for row in rows:
@@ -1288,10 +1291,10 @@ def match_rows(pages: list, rows: list, keyword_field: str, root: str,
         if not key:
             continue
         by_keyword.setdefault(key.lower(), row)
-        slug = slugify(key)
-        if slug in by_slug and by_slug[slug] is not row:
-            slug_clash.add(slug)
-        by_slug.setdefault(slug, row)
+        for slug in dict.fromkeys([slugify(key)] + ([slugify(key, **opts)] if opts else [])):
+            if slug in by_slug and by_slug[slug] is not row:
+                slug_clash.add(slug)
+            by_slug.setdefault(slug, row)
 
     # Колонка адреса — самая надёжная связь после ключа во фронтматтере:
     # демо с колонками `query` и `slug` давало «сверено 0 из 10», и выдуманная
@@ -1608,12 +1611,13 @@ def column_unit(column) -> str:
 # Валюты, которые пишут одним знаком или словом: «$» — и доллар США, и
 # канадский, и песо; «£» — и фунт, и египетский фунт. Внутри одной семьи
 # валюта не сверяется: различаются только явно разные — доллар и евро.
+# Риал, динар, дирхам и «جنيه» здесь не семьи: слово без страны уточняет
+# контекст страницы (`facts.currency_context`), а `SAR` и `QAR`, названные
+# явно, — разные валюты (`facts.same_currency`).
 _CURRENCY_FAMILIES = (
     {"USD", "CAD", "AUD", "NZD", "SGD", "HKD", "TWD", "MXN", "COP", "CLP", "ARS", "BRL", "PHP"},
     {"JPY", "CNY"}, {"GBP", "EGP"}, {"INR", "PKR", "LKR", "NPR"},
-    {"KR", "SEK", "NOK", "DKK", "ISK"}, {"RON", "MDL"},
-    {"DINAR", "KWD", "BHD", "JOD", "IQD", "LYD", "TND", "DZD", "RSD"},
-    {"SAR", "QAR", "OMR", "IRR", "YER"}, {"TRY", "LBP", "SYP"}, {"AED", "MAD"},
+    {"KR", "SEK", "NOK", "DKK", "ISK"}, {"RON", "MDL"}, {"TRY", "LBP", "SYP"},
 )
 
 
@@ -1625,6 +1629,9 @@ def _currency(unit: str) -> str:
 
 
 def _same_currency(one: str, other: str) -> bool:
+    from .facts import AMBIGUOUS, same_currency
+    if one in AMBIGUOUS or other in AMBIGUOUS:
+        return same_currency(one, other)
     if one == other:
         return True
     return any(one in family and other in family for family in _CURRENCY_FAMILIES)
@@ -1643,7 +1650,7 @@ def _bare_numbers(row: dict) -> set:
 
 
 def _supported(number: str, unit: str, allowed: set, measures: dict = None,
-               bare: set = None) -> bool:
+               bare: set = None, context: dict = None) -> bool:
     """
     Есть ли число в данных — как есть или до множителя, если до множителя оно
     стоит в строке голым: «12,5 млн» при `price: 12.5`. Число с собственной
@@ -1655,6 +1662,9 @@ def _supported(number: str, unit: str, allowed: set, measures: dict = None,
     «залог 34 месяца» при «34 минутах» и «$34» при «34 минутах» — перестановка
     полей шаблона, а не данные. Число, которое в строке записано голым или с
     непонятной подписью, годится для любой меры.
+
+    `context` — уточнение неоднозначных валют страницы (`facts.currency_context`):
+    «ريال» на катарской странице — `QAR`, и `SAR` в строке его не поддерживает.
     """
     if number not in allowed:
         word, factor = _scale_in(unit)
@@ -1675,6 +1685,7 @@ def _supported(number: str, unit: str, allowed: set, measures: dict = None,
         return True
     if wanted == "money" and wanted in have:
         page = _currency(unit)
+        page = (context or {}).get(page, page)
         codes = {h[4:] for h in have if h.startswith("cur:")}
         if page and codes and "" not in codes \
                 and not any(_same_currency(page, code) for code in codes):
@@ -1880,6 +1891,15 @@ _DATE_SYNONYMS = {
     "opened": ("open", "открыт", "開業", "开业", "开设"),
     "expires": ("expir", "valid", "until"),
 }
+# Арабские слова тех же колонок — по ключу fold_arabic: даты хиджры на арабских
+# страницах иначе не привязывались ни к одной колонке.
+for _date_column, _arabic_stems in (("deadline", ("موعد", "اخر", "نهايه", "حتي")),
+                        ("founded", ("تاسس", "تاسيس", "انشئ", "انشا")),
+                        ("established", ("تاسس", "تاسيس", "انشئ", "انشا")),
+                        ("opened", ("افتتح", "افتتاح")),
+                        ("expires", ("ينتهي", "انتهاء", "صالح", "صلاحيه"))):
+    _DATE_SYNONYMS[_date_column] = _DATE_SYNONYMS[_date_column] + _arabic_stems
+del _date_column, _arabic_stems
 _PAGE_YEAR = lazy_re(r"(?<![\w.,\-/:'’])(\d{4})(?![\w\-/'’]|[.,:]\d)")
 _ISO_DAY = lazy_re(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})-(\d{1,2})" + _TIME_TAIL + r"(?![\w\-/]|[.,:]\d)")
 _ISO_MONTH = lazy_re(r"(?<![\w.,\-/])(\d{4})-(\d{1,2})(?![\w\-/]|[.,:]\d)")
@@ -2048,6 +2068,31 @@ def _date_contexts(text: str) -> list:
     return out
 
 
+def _hijri_contexts(text: str) -> list:
+    """
+    [(варианты частей, слова перед датой, показ)] — даты хиджры текста,
+    пересчитанные в григорианские. Вариантов три — день до, сам день и день
+    после (`hijri.TOLERANCE_DAYS`): начало месяца зависит от наблюдения луны.
+    """
+    from datetime import timedelta
+    from .core import fold_arabic
+    from .hijri import TOLERANCE_DAYS, dates_in
+    text = _same_signs(text)
+    out, previous = [], 0
+    for start, end, raw, when in dates_in(text):
+        window = text[previous:start]
+        previous = end
+        stops = list(_CLAUSE_END.finditer(window))
+        if stops:
+            window = window[stops[-1].end():]
+        words = tuple(w.lower() for w in _CONTEXT_WORD.findall(fold_arabic(window)))
+        options = tuple(
+            tuple(str(p) for p in (day.year, day.month, day.day))
+            for day in (when + timedelta(days=k) for k in range(-TOLERANCE_DAYS, TOLERANCE_DAYS + 1)))
+        out.append((options, words, "{} (≈ {})".format(raw, when.isoformat())))
+    return out
+
+
 def _agrees(parts: tuple, other: tuple) -> bool:
     """Даты не противоречат друг другу в общих частях: `2027` и `2027-02-28` согласны."""
     size = min(len(parts), len(other))
@@ -2068,6 +2113,14 @@ def _date_shapes(pages: list, matched: dict) -> dict:
                 continue
             for column, value in columns.items():
                 if parts == value:
+                    seen[(context, column)].add(page.url)
+        # Верная дата колонки, записанная по хиджре, тоже учит шаблонное место.
+        for options, words, _ in _hijri_contexts(_with_head(page)):
+            context = words[-3:]
+            if not context:
+                continue
+            for column, value in columns.items():
+                if value in options:
                     seen[(context, column)].add(page.url)
     shapes = defaultdict(set)
     for (context, column), urls in seen.items():
@@ -2096,6 +2149,18 @@ def _wrong_dates(text: str, row: dict, shapes: dict, this_year: int) -> dict:
                  if (len(parts) == 1 or len(parts) == len(columns[column]))
                  and any(w.startswith(stem) for w in words[-4:] for stem in concepts[column])]
         if not bound and words[-3:] in shapes:
+            bound = [shapes[words[-3:]]]
+        if bound:
+            out.setdefault(raw, str((row or {}).get(bound[0])).strip())
+    # Дата хиджры против полной григорианской даты колонки: совпадение с
+    # допуском ±1 день, привязка к колонке — те же слова или то же место
+    # шаблона. Неуверенный пересчёт (`hijri.dates_in`) сюда не попадает.
+    for options, words, raw in _hijri_contexts(text):
+        if any(_agrees(parts, value) for parts in options for value in columns.values()):
+            continue
+        bound = [column for column in columns if len(columns[column]) == 3
+                 and any(w.startswith(stem) for w in words[-4:] for stem in concepts[column])]
+        if not bound and words[-3:] in shapes and len(columns.get(shapes[words[-3:]], ())) == 3:
             bound = [shapes[words[-3:]]]
         if bound:
             out.setdefault(raw, str((row or {}).get(bound[0])).strip())
@@ -2144,7 +2209,9 @@ def check_facts(pages: list, matched: dict, rows: list, cfg: dict = None,
 
     shapes = _date_shapes(pages, matched)
     from datetime import date
+    from .facts import currency_context
     this_year = date.today().year
+    markets = _markets(cfg)
     issues = []
     for page in sorted(pages, key=lambda p: p.url):
         row = matched.get(page.url)
@@ -2180,6 +2247,9 @@ def check_facts(pages: list, matched: dict, rows: list, cfg: dict = None,
                 compound |= {(_norm_number(match.group(1)), "hour"),
                              (_norm_number(match.group(2)), "minute")}
 
+        # «ريال» без страны уточняет страница: код рядом, lang, hreflang, рынок.
+        context = currency_context(page, markets)
+
         def supported(number, unit):
             if (number, _measure(unit)) in compound:
                 return True
@@ -2187,7 +2257,7 @@ def check_facts(pages: list, matched: dict, rows: list, cfg: dict = None,
                 # «15日です»: после 日 идёт слово, а не другая единица.
                 return bool(_DATE_UNIT.fullmatch((unit or "").strip()[:1])) \
                     and not re.search(r"[^\u3040-\u309f]", (unit or "").strip()[1:])
-            return _supported(number, unit, allowed, measures, bare)
+            return _supported(number, unit, allowed, measures, bare, context)
 
         # Заголовок и описание — тот текст, который человек видит в выдаче:
         # «$1,900» в <title> при $1,450 в строке — та же выдумка, что в абзаце.
@@ -2870,10 +2940,32 @@ def check_brief(pages: list, cfg: dict = None) -> list:
     return issues
 
 
+def _markets(cfg: dict) -> list:
+    """Страны проекта (`markets`) списком кодов: группы и псевдонимы раскрыты."""
+    from .core import SourceError
+    from .markets import parse
+    try:
+        return parse((cfg or {}).get("markets"))[0]
+    except SourceError:
+        return []
+
+
 def run(pages: list, rows: list = None, keyword_field: str = "keyword",
         root: str = ".", cfg: dict = None, fact_units: list = None) -> dict:
     """Все контентные проверки разом."""
     cfg = {**CONFIG, **(cfg or {})}
+    if rows and not ("markets" in cfg and "slug" in cfg):
+        # Рынок уточняет «ريال» и «دينار» без страны, а `slug` — как генератор
+        # строил адреса. Команда передаёт сюда только раздел `content`, поэтому
+        # оба читаются из indexgap.json рядом со страницами здесь же.
+        from .core import SourceError
+        from .settings import load_config
+        try:
+            project = load_config(root)
+        except (SourceError, OSError):
+            project = {}
+        cfg.setdefault("markets", project.get("markets"))
+        cfg.setdefault("slug", project.get("slug"))
     issues = []
     matched, ambiguous = {}, []
     facts_checked = False

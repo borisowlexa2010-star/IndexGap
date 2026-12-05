@@ -101,7 +101,7 @@ font-size:.85rem;color:var(--ink3)}
   <span class="tag">maps-listing-missing</span>
   <span class="tag acc">Maps (indexgap maps)</span>
 </div>
-<p class="lede">Someone looking for a business nearby asks a map, not a search box: Google Maps, Yandex Maps, 2GIS, Naver Map, Baidu Maps. The listing there has its own views, calls and route requests, and the website gets only part of the clicks. indexgap maps reads the project's markets (--countries or "markets" in indexgap.json) and indexgap/data/maps.json, which names the key map of each market and the owner product behind it (Google Business Profile, Yandex Business, 2GIS for business, Naver Smart Place, Kakao Business, the Baidu and Amap merchant centres, Seznam Firmy.cz for Mapy.cz). When brand.json has no address under "profiles" for that map, this finding names the map and the markets. The market lists are editorial, not share data; a missing brand.json gives no finding.</p>
+<p class="lede">Someone looking for a business nearby asks a map, not a search box: Google Maps, Yandex Maps, 2GIS, Naver Map, Baidu Maps. The listing there has its own views, calls and route requests, and the website gets only part of the clicks. indexgap maps reads the project's markets (--market or "markets" in indexgap.json) and indexgap/data/maps.json, which names the key map of each market and the owner product behind it (Google Business Profile, Yandex Business, 2GIS for business, Naver Smart Place, Kakao Business, the Baidu and Amap merchant centres, Seznam Firmy.cz for Mapy.cz). When brand.json has no address under "profiles" for that map, this finding names the map and the markets. The market lists are editorial, not share data; a missing brand.json gives no finding.</p>
 
 <h2>What indexgap reports</h2>
 <p>The finding reads:</p>
@@ -127,8 +127,8 @@ with the thresholds the result has to satisfy and the command to check it.</p>
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -342,7 +342,7 @@ class TestDocs(unittest.TestCase):
             self.assertTrue(os.path.exists(os.path.join(ROOT, rel)), rel)
         with open(os.path.join(ROOT, "docs/commands/markets.html"), encoding="utf-8") as fh:
             text = fh.read()
-        self.assertIn("--countries", text)
+        self.assertIn("--market", text)
         self.assertTrue(re.search(r"509", text))
 
 
@@ -1085,7 +1085,9 @@ class Currencies(unittest.TestCase):
 
     def test_codes_and_words(self):
         for unit, code in (("KWD", "KWD"), ("BHD", "BHD"), ("OMR", "OMR"), ("JOD", "JOD"),
-                           ("درهم", "AED"), ("جنيه", "EGP"), ("جنيهات", "EGP")):
+                           # Слово без страны — семья, а не валюта (2.4): её уточняет
+                           # контекст страницы, см. test_pages_scripts.py.
+                           ("درهم", "DIRHAM"), ("جنيه", "JUNAYH"), ("جنيهات", "JUNAYH")):
             with self.subTest(unit=unit):
                 self.assertEqual(facts._kind(unit), code)
 
@@ -1127,7 +1129,8 @@ class Hreflang(unittest.TestCase):
 
 class ArabicFolding(unittest.TestCase):
     def test_fold(self):
-        self.assertEqual(core.fold_arabic("إِسْتِشَارَة مـــجانية"), "استشارة مجانية")
+        # Ключ сравнения, не текст для показа: с 2.4 ещё и ة→ه, ى→ي.
+        self.assertEqual(core.fold_arabic("إِسْتِشَارَة مـــجانية"), "استشاره مجانيه")
         self.assertEqual(core.fold_arabic("Café"), "Café")
 
     def test_title_and_h1_with_harakat_are_close(self):

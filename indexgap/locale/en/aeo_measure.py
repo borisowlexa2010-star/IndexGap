@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""prompts, cite --import, --facts, --targets — замер ИИ-ответов, English."""
+"""prompts, cite --import-answers, --facts, --targets — замер ИИ-ответов, English."""
 
 MESSAGES = {
     # ── prompts.py ────────────────────────────────────────────────────────────
@@ -58,8 +58,8 @@ MESSAGES = {
         "two more samples in new temporary chats: `answers-s2/<engine>/<id>.md` and "
         "`answers-s3/<engine>/<id>.md`. Answers are not deterministic, and one answer per "
         "prompt is one sample, not a fact.",
-    "5. Затем: `indexgap cite --import answers/ --import answers-s2/ --import answers-s3/ --prompts prompts.csv --brand brand.json --out cite.json`.":
-        "5. Then: `indexgap cite --import answers/ --import answers-s2/ --import answers-s3/ "
+    "5. Затем: `indexgap cite --import-answers answers/ --import-answers answers-s2/ --import-answers answers-s3/ --prompts prompts.csv --brand brand.json --out cite.json`.":
+        "5. Then: `indexgap cite --import-answers answers/ --import-answers answers-s2/ --import-answers answers-s3/ "
         "--prompts prompts.csv --brand brand.json --out cite.json`.",
     "Папки движков: {a0}.": "Engine folders: {a0}.",
     "## Три замера": "## Three samples",
@@ -158,11 +158,11 @@ MESSAGES = {
         "  nothing to compare: one of the scorings has no filled numbers",
     "  [{a0}] {a1:<20} {a2}/{a3} → {a4}/{a5}  ({a6:+.0%})  {a7}":
         "  [{a0}] {a1:<20} {a2}/{a3} → {a4}/{a5}  ({a6:+.0%})  {a7}",
-    "{a0}: это не разбор `indexgap cite --import`. Разбор ответов сравнивается только с разбором, а замер через API — с замером.":
-        "{a0}: this is not an `indexgap cite --import` scoring. A scoring is compared only "
+    "{a0}: это не разбор `indexgap cite --import-answers`. Разбор ответов сравнивается только с разбором, а замер через API — с замером.":
+        "{a0}: this is not an `indexgap cite --import-answers` scoring. A scoring is compared only "
         "with a scoring, and an API measurement only with an API measurement.",
-    "--facts и --targets работают с ответами: добавь --import answers/ (или --import cite.json)":
-        "--facts and --targets work on answers: add --import answers/ (or --import cite.json)",
+    "--facts и --targets работают с ответами: добавь --import-answers answers/ (или --import-answers cite.json)":
+        "--facts and --targets work on answers: add --import-answers answers/ (or --import-answers cite.json)",
     "Для разбора ответов нужен набор вопросов: --prompts prompts.csv (id, prompt, words, type, persona, country, branded). Без него не понять, какой ответ на какой вопрос.":
         "Scoring answers needs the prompt set: --prompts prompts.csv (id, prompt, words, type, "
         "persona, country, branded). Without it there is no telling which answer answers "
@@ -228,56 +228,6 @@ MESSAGES = {
     "куда записать памятку (pack)": "where to write the paste pack (pack)",
     "папки движков через запятую; по умолчанию {a0}":
         "engine folders, comma-separated; default {a0}",
-
-    # ── report.py, repair.py ─────────────────────────────────────────────────
-    "Вопрос без бренда называет бренд: он меряет только то, знает ли ИИ имя.":
-        "A discovery prompt names the brand: it only measures whether AI knows the name.",
-    "В вопросе словами покупателя стоит слово категории.":
-        "A buyer-words prompt contains a category word.",
-    "Вопросов словами покупателя меньше трети набора.":
-        "Fewer than a third of the prompts are in buyer words.",
-    "Вопросов без бренда меньше двадцати: доли слишком шумные.":
-        "Fewer than twenty discovery prompts: the rates are too noisy.",
-    "Два почти одинаковых вопроса в наборе.": "Two near-identical prompts in the set.",
-    "Ответы рекомендуют бренд, которого нет в brand.json.":
-        "The answers recommend a brand that is not in brand.json.",
-    "На вопрос ни один ответ не рекомендует никого.":
-        "No answer to the prompt recommends anyone.",
-    "Ответ ссылается на ваш сайт, но бренд не называет.":
-        "The answer cites your site but does not name the brand.",
-    "Доля рекомендаций, в которых процитирована ваша же страница.":
-        "The share of recommendations in which your own page is cited.",
-    "ИИ называет о бренде цену или процент, которых нет на сайте.":
-        "AI states a price or percentage about the brand that is not on the site.",
-    "Перепиши вопрос без названия бренда или поставь ему branded=1: тогда он пойдёт только в сверку фактов.":
-        "Rewrite the prompt without the brand name, or set branded=1 so that it goes to the "
-        "facts check only.",
-    "Перепиши вопрос словами покупателя: задача или боль вместо названия категории («клиенты платят с опозданием», а не «программа для счетов»).":
-        "Rewrite the prompt in buyer words: the job or the pain instead of the category name "
-        "(“clients pay late”, not “invoicing software”).",
-    "Допиши вопросы словами покупателя, пока их не станет хотя бы треть: каждый вопрос категории — ещё раз словами покупателя.":
-        "Add buyer-words prompts until they are at least a third: each category prompt once "
-        "more in buyer words.",
-    "Доведи набор до 20–30 вопросов без бренда, сохранив пропорции типов.":
-        "Bring the set to 20–30 discovery prompts, keeping the proportions of the types.",
-    "Оставь один из двух вопросов или поменяй во втором тип, персону или страну.":
-        "Keep one of the two prompts, or change the type, persona or country of the second.",
-    "Добавь бренд в competitors в brand.json (с доменом и псевдонимами) и повтори разбор.":
-        "Add the brand to competitors in brand.json (with its domain and aliases) and score "
-        "again.",
-    "Опубликуй самый ясный ответ на этот вопрос: страница, озаглавленная точным вопросом покупателя, с прямым ответом в первом абзаце.":
-        "Publish the clearest answer to this question: a page titled with the buyer's exact "
-        "question, with a direct answer in the first paragraph.",
-    "Открой процитированную страницу и начни её с того, кто вы, для кого и сколько стоите: страницу уже берут источником, но не находят в ней повода назвать вас.":
-        "Open the cited page and start it with who you are, who it is for and what it costs: "
-        "the page is already used as a source but gives no reason to name you.",
-    "Если доля высокая, добивайся упоминаний на сторонних страницах, которые цитируют ответы (`--targets`): рекомендации, которые держатся только на своём сайте, легко теряются.":
-        "If the share is high, work on mentions on the third-party pages the answers cite "
-        "(`--targets`): recommendations that rest only on your own site are easily lost.",
-    "Исправь источник, на который сослался ответ: свою устаревшую страницу поправь, у чужой страницы сравнения попроси исправить цифру. На своём сайте держи цену текстом на странице цен, а не картинкой.":
-        "Fix the source the answer cited: correct your own outdated page, and ask the owner of "
-        "a third-party comparison page to correct the figure. On your site, keep the price as "
-        "text on the pricing page, not in an image.",
 
     # ── движки и провайдеры ───────────────────────────────────────────────────
     "Поиск — серверный инструмент deepseek_web_search, режим без размышлений: так ищет и отвечает чат DeepSeek. Источники приходят в annotations и server_tool_calls.":

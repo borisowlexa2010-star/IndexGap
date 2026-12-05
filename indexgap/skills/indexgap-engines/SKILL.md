@@ -41,7 +41,7 @@ indexgap engines --portfolio portfolio.json         # таблица по каж
 
 Глобальные — всегда: Google, Bing, Brave, Perplexity, xAI, Apple, Meta.
 Региональные — если у них есть доля на рынках проекта (`"markets"` в
-indexgap.json или `--countries`): Яндекс (RU, KZ, BY, UZ, TR), Naver (KR),
+indexgap.json или `--market`): Яндекс (RU, KZ, BY, UZ, TR), Naver (KR),
 Seznam (CZ), Staan (FR, DE), Baidu, 360 Search и Sogou (CN), Daum (KR), Petal
 Search (EG, IQ, JO). Индекс с долей меньше 10% — info. У китайских, корейского
 и Petal есть консоль вебмастера, но её выгрузку indexgap пока не читает: она
@@ -49,7 +49,7 @@ Search (EG, IQ, JO). Индекс с долей меньше 10% — info. У к
 Yep ходит ботом AhrefsBot, и запрет AhrefsBot убирает сайт и из Yep.
 
 Арабские рынки (SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ, LB) задаются
-по одному или группами: `--countries ARAB` — все тринадцать, `--countries GCC`
+по одному или группами: `--market ARAB` — все тринадцать, `--market GCC`
 — страны Залива. На всех них Google — больше 90%, второй — Bing.
 
 ## Факты и цвет
@@ -63,7 +63,7 @@ Yep ходит ботом AhrefsBot, и запрет AhrefsBot убирает с
 
 `--visits` — JSON визитов краулеров: список строк
 `{"date", "bot", "index", "url", "status"}` или объект с полем `rows`
-(так пишет `indexgap crawlers --import`). `index` можно не указывать —
+(так пишет `indexgap crawlers --import-format`). `index` можно не указывать —
 он берётся по имени бота из реестра.
 
 * **зелёный** — все применимые факты есть;
@@ -110,9 +110,9 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
 
 * **Cloudflare** (официальный MCP `https://mcp.cloudflare.com/mcp`) — настройки
   ботов и AI Crawl Control смотри и меняй в Cloudflare; визиты ботов — файлы
-  Logpush `http_requests` → `indexgap crawlers --import cloudflare`. Отдаёт ли
+  Logpush `http_requests` → `indexgap crawlers --import-format cloudflare`. Отдаёт ли
   коннектор отчёты AI Crawl Control, не проверено — не обещай.
 * **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` (JSON) →
-  `indexgap crawlers --import ahrefs-bot`; `site-explorer-referring-domains` и
+  `indexgap crawlers --import-format ahrefs-bot`; `site-explorer-referring-domains` и
   `site-explorer-anchors` → `indexgap domain-check --links`.
 * **Bing** — `indexgap bing pull`, а не неофициальный MCP.

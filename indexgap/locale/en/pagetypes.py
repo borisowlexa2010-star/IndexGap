@@ -67,67 +67,6 @@ MESSAGES = {
         "content=\"app-id=…\"> (Smart App Banner) — Safari on iPhone will not offer to open or "
         "install the app",
 
-    # report.CODE_HELP
-    "Нет страницы типа, который сайты этого бизнеса обычно держат (цены, документация, "
-    "доставка…).":
-        "A page type that sites of this kind of business usually have is missing (pricing, "
-        "docs, shipping…).",
-    "Цены на странице тарифов только текстом: нет Offer с price в разметке.":
-        "Prices on the pricing page are text only: no Offer with a price in the markup.",
-    "Страница сравнения не называет конкурента из своего адреса ни в title, ни в H1.":
-        "A comparison page does not name the rival from its address in the title or the H1.",
-    "Карточка товара без Product/Offer или без цены, валюты, наличия в разметке.":
-        "A product page without Product/Offer markup, or without price, currency or "
-        "availability in it.",
-    "Статья без max-image-preview:large: крупную картинку в Discover это правило и разрешает.":
-        "An article without max-image-preview:large: this rule is what allows a large image "
-        "in Discover.",
-    "У местного бизнеса нет разметки LocalBusiness с названием и адресом.":
-        "A local business has no LocalBusiness markup with a name and an address.",
-    "Сайт приложения не ссылается ни на App Store, ни на Google Play.":
-        "An app's website links neither to the App Store nor to Google Play.",
-    "Есть ссылка на App Store, но нет Smart App Banner (apple-itunes-app).":
-        "There is an App Store link but no Smart App Banner (apple-itunes-app).",
-
-    # repair.FIX
-    "Сделай страницу этого типа с отдельным адресом и ссылкой из меню или подвала: цены — с "
-    "ценами текстом, сравнение — с именем конкурента в заголовке, документацию — открытой "
-    "для индексации. Если тип бизнесу не нужен, прими находку через ignore.":
-        "Make a page of this type with its own address and a link from the menu or the footer: "
-        "pricing with the prices as text, a comparison with the rival's name in the heading, "
-        "docs open for indexing. If the business does not need the type, accept the finding "
-        "through ignore.",
-    "Добавь на страницу цен JSON-LD: Product или SoftwareApplication с offers (Offer или "
-    "AggregateOffer) — price, priceCurrency и название тарифа, — те же цифры, что в тексте.":
-        "Add JSON-LD to the pricing page: Product or SoftwareApplication with offers (Offer or "
-        "AggregateOffer) — price, priceCurrency and the plan name — the same numbers as the "
-        "text.",
-    "Назови конкурента в title и H1 так, как его ищут: «Lumenly vs Keystone», «Альтернативы "
-    "Keystone».":
-        "Name the rival in the title and the H1 the way people search for it: “Lumenly vs "
-        "Keystone”, “Keystone alternatives”.",
-    "Добавь в шаблон карточки JSON-LD Product: name, image и offers с price, priceCurrency и "
-    "availability — из тех же данных, что видимый текст, — или передай товары фидом "
-    "Merchant Center.":
-        "Add JSON-LD Product to the product template: name, image and offers with price, "
-        "priceCurrency and availability, from the same data as the visible text — or submit "
-        "the products in a Merchant Center feed.",
-    "Добавь в шаблон статьи <meta name=\"robots\" content=\"max-image-preview:large\"> и "
-    "крупную картинку (от 1200 px по ширине).":
-        "Add <meta name=\"robots\" content=\"max-image-preview:large\"> to the article template "
-        "and a large image (at least 1200 px wide).",
-    "Добавь JSON-LD LocalBusiness (или подтип: Dentist, Plumber, Restaurant…) с name, "
-    "address, telephone и openingHoursSpecification — теми же, что на картах.":
-        "Add JSON-LD LocalBusiness (or a subtype: Dentist, Plumber, Restaurant…) with name, "
-        "address, telephone and openingHoursSpecification — the same as on the maps.",
-    "Поставь на главную и в подвал ссылки на страницу приложения в App Store "
-    "(apps.apple.com) и Google Play (play.google.com/store/apps).":
-        "Link the app's App Store page (apps.apple.com) and Google Play page "
-        "(play.google.com/store/apps) from the home page and the footer.",
-    "Добавь в <head> страниц <meta name=\"apple-itunes-app\" content=\"app-id=ID_ПРИЛОЖЕНИЯ\">.":
-        "Add <meta name=\"apple-itunes-app\" content=\"app-id=YOUR_APP_ID\"> to the <head> of "
-        "the pages.",
-
     # cli
     "      типы страниц: {a0}": "      page types: {a0}",
     "; бизнес: saas, ecommerce, local, media, marketplace, app, devtools, ymyl — с проверкой "
@@ -315,51 +254,4 @@ MESSAGES = {
         "the sitemap has no <news:news> entry, while the site has {a0} news articles (for "
         "example, {a1}) — Google recommends a news sitemap with the articles of the last two "
         "days to publishers. If it is a separate file, pass it with --sitemap",
-
-    # report.CODE_HELP и repair.FIX (2.1)
-    "Страница вакансии без JobPosting, без его обязательных свойств или закрытая вакансия "
-    "без validThrough в прошлом.":
-        "A job page without JobPosting, without its required properties, or a closed job "
-        "without a past validThrough.",
-    "Видеоплеер на странице без VideoObject или VideoObject без name, thumbnailUrl, "
-    "uploadDate.":
-        "A video player on the page without VideoObject, or VideoObject without name, "
-        "thumbnailUrl, uploadDate.",
-    "Новостной sitemap нарушает правила Google или у издания его нет.":
-        "The news sitemap breaks Google's rules, or a publisher has none.",
-    "Карточки товаров без условий возврата и доставки ни в Offer, ни на уровне организации.":
-        "Product pages without return and shipping conditions, neither in the Offer nor at "
-        "the organization level.",
-    "Размечай JSON-LD JobPosting каждую вакансию на её собственной странице: title, "
-    "description, datePosted, hiringOrganization и jobLocation (для удалённой работы — "
-    "applicantLocationRequirements и jobLocationType TELECOMMUTE). Закрытую вакансию сними "
-    "(404/410), убери с неё разметку или поставь validThrough прошедшей датой.":
-        "Mark up each job with JSON-LD JobPosting on its own page: title, description, "
-        "datePosted, hiringOrganization and jobLocation (for remote work, "
-        "applicantLocationRequirements and jobLocationType TELECOMMUTE). Take a closed job "
-        "down (404/410), remove its markup or set validThrough to a past date.",
-    "Добавь на страницу с плеером JSON-LD VideoObject: name, thumbnailUrl, uploadDate (ISO "
-    "8601 с часовым поясом) и contentUrl (файл видео) или embedUrl (адрес плеера), а не "
-    "адрес страницы.":
-        "Add JSON-LD VideoObject to the page with the player: name, thumbnailUrl, uploadDate "
-        "(ISO 8601 with a time zone) and contentUrl (the video file) or embedUrl (the player "
-        "address), not the address of the page.",
-    "Держи отдельный новостной sitemap: в каждом <url> один <news:news> с <news:publication> "
-    "(name как в Google News, language — код ISO 639), <news:publication_date> в формате W3C "
-    "и <news:title>; только статьи последних двух дней, не больше 1000 записей на файл. "
-    "Объяви его в robots.txt и Search Console.":
-        "Keep a separate news sitemap: one <news:news> in each <url> with <news:publication> "
-        "(name as in Google News, language as an ISO 639 code), <news:publication_date> in W3C "
-        "format and <news:title>; articles of the last two days only, at most 1,000 entries "
-        "per file. Declare it in robots.txt and Search Console.",
-    "Опиши общие условия на уровне организации: Organization (или OnlineStore) с "
-    "hasMerchantReturnPolicy (MerchantReturnPolicy: applicableCountry и returnPolicyCategory "
-    "или merchantReturnLink) и hasShippingService (ShippingService с shippingConditions) — "
-    "или в Offer каждой карточки: hasMerchantReturnPolicy и shippingDetails. Либо задай их в "
-    "Merchant Center.":
-        "Describe the conditions once for the organization: Organization (or OnlineStore) with "
-        "hasMerchantReturnPolicy (MerchantReturnPolicy: applicableCountry and "
-        "returnPolicyCategory, or merchantReturnLink) and hasShippingService (ShippingService "
-        "with shippingConditions) — or in the Offer of each product: hasMerchantReturnPolicy "
-        "and shippingDetails. Or set them in Merchant Center.",
 }

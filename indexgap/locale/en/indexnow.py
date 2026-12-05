@@ -67,19 +67,6 @@ MESSAGES = {
         "the site {a0} is not among the sites of this Bing Webmaster Tools account — add and "
         "verify it",
 
-    # ── repair.py, report.py ────────────────────────────────────────────────
-    "Запусти `indexgap indexnow setup` в проекте (или `--portfolio portfolio.json` для всех "
-    "сразу): он создаст ключ, положит файл ключа в каталог публикации и запишет ключ в "
-    "indexgap.json. После деплоя проверь, что /<ключ>.txt открывается на сайте, и отправляй "
-    "изменения `indexgap indexnow push --changed --send`.":
-        "Run `indexgap indexnow setup` in the project (or `--portfolio portfolio.json` for all "
-        "of them): it makes a key, writes the key file to the publish directory and records "
-        "the key in indexgap.json. After the deploy, check that /<key>.txt opens on the site, "
-        "and send changes with `indexgap indexnow push --changed --send`.",
-    "У проекта не настроен IndexNow: нет ключа в indexgap.json или файла ключа в сборке.":
-        "The project has no IndexNow set up: no key in indexgap.json or no key file in the "
-        "build.",
-
     # ── cli.py: indexnow ────────────────────────────────────────────────────
     "indexgap.json не найден. Запусти `indexgap init` в проекте или укажи --config "
     "путь/к/indexgap.json.":

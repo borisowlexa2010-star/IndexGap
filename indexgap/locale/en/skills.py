@@ -88,11 +88,19 @@ MESSAGES = {
         "IndexGap tools read a site build and exports and return JSON. They use the network "
         "only with send: true and write only to out_dir.",
     "Воронка: сгенерировано → sitemap → индекс": "Funnel: generated → sitemap → index",
-    "Воронка от сгенерированных страниц через sitemap к индексам поисковиков по выгрузкам консолей, логам ботов и замерам цитирования; возвращает JSON отчёта doctor. Локально; live, probe_bots, probe_robots, verify_bots и sitemap по адресу ходят в сеть и требуют send: true; send с market CN отправляет китайские страницы в Baidu.":
+    "Воронка от сгенерированных страниц через sitemap к индексам поисковиков по выгрузкам консолей, логам ботов и замерам цитирования; возвращает JSON отчёта doctor. Локально; live, probe_bots, probe_robots, verify_bots, online (все четыре сразу) и sitemap по адресу ходят в сеть и требуют send: true; send с market CN отправляет китайские страницы в Baidu.":
         "The funnel from generated pages through the sitemap to search engine indexes, from "
         "console exports, bot logs and citation measurements; returns the doctor report JSON. "
-        "Local; live, probe_bots, probe_robots, verify_bots and a sitemap URL use the network "
-        "and need send: true; send with market CN pushes the Chinese pages to Baidu.",
+        "Local; live, probe_bots, probe_robots, verify_bots, online (all four at once) and a "
+        "sitemap URL use the network and need send: true; send with market CN pushes the "
+        "Chinese pages to Baidu.",
+    "все чтения из сети команды сразу: live, probe_bots, probe_robots, verify_bots":
+        "every network read of the command at once: live, probe_bots, probe_robots, "
+        "verify_bots",
+    "все чтения из сети команды; здесь — то же, что fetch":
+        "every network read of the command; here the same as fetch",
+    "рынки: коды стран или группы (ARAB, GCC) через запятую, например RU,KZ":
+        "markets: country codes or groups (ARAB, GCC), comma-separated, for example RU,KZ",
     "Проверка сгенерированных страниц": "Check generated pages",
     "Все локальные проверки сборки: выдуманные числа, индексация, дубли, hreflang, заголовки, разметка, машинная читаемость; возвращает JSON отчёта check. Без сети, если sitemap — файл.":
         "Every local check of a build: invented numbers, indexing, duplicates, hreflang, "

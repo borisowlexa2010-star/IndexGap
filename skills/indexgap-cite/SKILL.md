@@ -116,7 +116,7 @@ Show the number of calls and **ask whether to spend the money**.
 ## 5. Scoring: mention, recommendation, citation
 
 ```bash
-indexgap cite --import answers/ --import answers-s2/ --prompts prompts.csv \
+indexgap cite --import-answers answers/ --import-answers answers-s2/ --prompts prompts.csv \
   --brand brand.json --out cite-2026-12
 ```
 
@@ -142,7 +142,7 @@ words. Every number carries its sample size; with one sample per prompt, say so.
 ## 6. Facts about the brand
 
 ```bash
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json \
   --facts --root ./public --site https://example.com --out cite-2026-12
 ```
 
@@ -158,7 +158,7 @@ Competitors' comparison and "alternatives" pages are flagged separately.
 ## 7. Third-party pages AI cites
 
 ```bash
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json \
   --targets targets.csv --fetch --out cite-2026-12
 ```
 

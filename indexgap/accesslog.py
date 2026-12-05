@@ -3,7 +3,7 @@
 Access-лог сервера: одно место, где читаются файлы логов и разбираются строки.
 
 Логи читают `doctor --logs`, `crawlers`, `engines map` (через
-`crawlers.read_logs`) и `crawlers --import` (`crawl_import`). Раньше файл
+`crawlers.read_logs`) и `crawlers --import-format` (`crawl_import`). Раньше файл
 открывался в каждом модуле по-своему: один понимал BOM в начале, другой
 переживал обрезанный .gz, третий — нет. Теперь открытие, сжатие, кодировка и
 разбор строки (combined nginx/Apache и JSON-строки CDN и хостингов) — здесь.

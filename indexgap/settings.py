@@ -324,7 +324,7 @@ def resolve(root: str, pages: list = None, rows: list = None,
 # оставались по умолчанию, и в отчёте об этом не было ни слова.
 KNOWN_KEYS = ("profile", "site", "pages", "dataset", "home", "checks", "content", "aeo",
               "freshness", "ignore", "cite", "fact_units", "extra_fact_units",
-              "vague_anchors", "language", "markets", "env_file", "indexnow", "brand")
+              "vague_anchors", "language", "markets", "env_file", "indexnow", "brand", "slug")
 
 # Пороги-доли в разделах; остальные пороги — счёт (не меньше 1). У каждой
 # пары: можно ли ноль.

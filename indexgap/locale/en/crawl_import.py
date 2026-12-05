@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""crawl_import — English. `indexgap crawlers --import`, bot-blocked-cdn, ai-never-crawled."""
+"""crawl_import — English. `indexgap crawlers --import-format`, bot-blocked-cdn, ai-never-crawled."""
 
 MESSAGES = {
     # ── crawl_import.py ─────────────────────────────────────────────────────
@@ -30,23 +30,6 @@ MESSAGES = {
     "ни бот ИИ-поиска, ни ассистент по запросу человека эту страницу в выгрузке ни разу не получили":
         "no AI-search bot and no assistant acting on a person's request ever received this "
         "page in the export",
-
-    # ── report.py, repair.py ────────────────────────────────────────────────
-    "Браузер получает главную, а бот поисковика или ИИ — отказ или страницу проверки: его не пускает CDN или защита от ботов.":
-        "The browser gets the home page and a search or AI bot gets a refusal or a challenge "
-        "page: the CDN or bot protection is turning it away.",
-    "Страницу сайта ни бот ИИ-поиска, ни ассистент по запросу человека в выгрузке ни разу не получили.":
-        "No AI-search bot and no assistant acting on a person's request ever received this "
-        "page in the export.",
-    "Открой правила CDN и защиты от ботов (Cloudflare: Security → Bots и AI Crawl Control; Vercel: Firewall) и разреши этого бота — лучше по проверенному списку ботов, а не по User-Agent. Проверь потом по логам CDN, что настоящий бот получает 200.":
-        "Open the CDN and bot-protection rules (Cloudflare: Security → Bots and AI Crawl "
-        "Control; Vercel: Firewall) and allow this bot — preferably through the verified-bots "
-        "list rather than by User-Agent. Then check in the CDN logs that the real bot gets 200.",
-    "Проверь, что страница есть в sitemap и на неё ведут внутренние ссылки, что robots.txt и CDN пускают OAI-SearchBot, Claude-SearchBot и PerplexityBot (doctor --probe-bots), и что текст отдаётся в исходном HTML. Сообщи о странице через `indexgap indexnow push --source manifest`.":
-        "Check that the page is in the sitemap and has internal links to it, that robots.txt "
-        "and the CDN let OAI-SearchBot, Claude-SearchBot and PerplexityBot in (doctor "
-        "--probe-bots), and that the text is in the source HTML. Announce the page with "
-        "`indexgap indexnow push --source manifest`.",
 
     # ── cli.py: indexgap crawlers ───────────────────────────────────────────
     "визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или access-лога: по индексам за 30 дней и страницы, которых ИИ-боты не получали":
@@ -102,7 +85,7 @@ MESSAGES = {
     "\nБоты ИИ-поиска и ассистенты по запросу человека не получили ни разу {a0} из {a1} страниц ({a2}):":
         "\nAI-search bots and assistants acting on a person's request never received {a0} of "
         "{a1} page(s) ({a2}):",
-    "  … и ещё {a0} — полный список в --json": "  … and {a0} more — the full list is in --json",
+    "  … и ещё {a0} — полный список в --json-out": "  … and {a0} more — the full list is in --json-out",
     "  ! в выгрузке нет ни одного визита бота ИИ-поиска или ассистента — проверь robots.txt, защиту CDN (doctor --probe-bots) и то, что выгрузка их включает":
         "  ! the export has no visit from an AI-search bot or assistant — check robots.txt, the "
         "CDN protection (doctor --probe-bots) and that the export includes them",

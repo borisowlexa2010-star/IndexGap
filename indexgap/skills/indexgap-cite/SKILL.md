@@ -108,7 +108,7 @@ indexgap cite --prompts prompts.csv --brand brand.json --domain example.com \
 ## 5. Подсчёт: упоминание, рекомендация, цитирование
 
 ```bash
-indexgap cite --import answers/ --import answers-s2/ --prompts prompts.csv \
+indexgap cite --import-answers answers/ --import-answers answers-s2/ --prompts prompts.csv \
   --brand brand.json --out cite-2026-12
 ```
 
@@ -134,7 +134,7 @@ indexgap cite --import answers/ --import answers-s2/ --prompts prompts.csv \
 ## 6. Факты о бренде
 
 ```bash
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json \
   --facts --root ./public --site https://example.com --out cite-2026-12
 ```
 
@@ -146,7 +146,7 @@ indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
 ## 7. Сторонние страницы, которые цитирует ИИ
 
 ```bash
-indexgap cite --import answers/ --prompts prompts.csv --brand brand.json \
+indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json \
   --targets targets.csv --fetch --out cite-2026-12
 ```
 

@@ -132,10 +132,10 @@ secrets.</p>
                          [--site SITE] [--key-dir KEY_DIR] [--rotate]
                          [--key KEY] [--changed] [--urls urls.txt]
                          [--source {sitemap,git,manifest}] [--sitemap SITEMAP]
-                         [--since SINCE] [--first] [--fetch] [--send]
-                         [--manifest MANIFEST] [--key-location KEY_LOCATION]
-                         [--out-dir OUT_DIR] [--write-key] [--offline]
-                         [--yandex-recrawl]
+                         [--since SINCE] [--first] [--fetch] [--online]
+                         [--send] [--manifest MANIFEST]
+                         [--key-location KEY_LOCATION] [--out-dir OUT_DIR]
+                         [--write-key] [--offline] [--yandex-recrawl]
                          {setup,push} [root]
 
 positional arguments:
@@ -171,6 +171,9 @@ options:
   --first               first submission: there is no log yet, and the whole
                         sitemap should go
   --fetch               allow downloading the sitemap from a URL
+  --online              turn on every network read of this command: --fetch.
+                        Writes nothing to outside services — only --send does
+                        that
   --send                actually submit; without it this is a dry run
   --manifest MANIFEST   path to the manifest; next to indexgap.json by default
   --key-location KEY_LOCATION
@@ -188,8 +191,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.3.0.</p>
-  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.4.0.</p>
+  <p>indexgap 2.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

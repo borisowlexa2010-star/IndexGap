@@ -19,10 +19,10 @@ python3 -m unittest discover -s tests
 | `test_submit_*` | handing pages to search engines: sitemap, IndexNow, Bing Webmaster, Yandex, Baidu, `notify` | `sitemap`, `engines` |
 | `test_ai_*` | AI search: `cite` and providers, prompts, site checks for AI search, AI browsers and referrers, entity, listings, maps, language identification | `cite`, `prompts`, `sitechecks`, `browsers`, `attribution`, `entity`, `listings`, `maps`, `languages` |
 | `test_demand_*` | demand without a page: `ctr-gap`, `plan` and generators, query intent, `domain-check`, business types | `ctr_gap`, `plan`, `domaincheck`, `business_types` |
-| `test_cli_*` | the command line and the package surface: arguments, stability labels, startup, config, `init`, public API, MCP, skills, plugin, GitHub Action, integrations, `fetch`, user agent, security, hostile inputs | `main`, `stability`, `startup`, `config`, `install`, `api`, `mcp`, `skills`, `plugin`, `action`, `integrations`, `fetch`, `user_agent`, `security`, `inputs` |
+| `test_cli_*` | the command line and the package surface: arguments, stability labels, startup, config, `init`, public API, report JSON schemas, MCP, skills, plugin, GitHub Action, integrations, `fetch`, user agent, security, hostile inputs | `main`, `stability`, `startup`, `config`, `install`, `api`, `schema`, `mcp`, `skills`, `plugin`, `action`, `integrations`, `fetch`, `user_agent`, `security`, `inputs` |
 | `test_storage_*` | how the package writes and reads its own files, and the key store | `files`, `keys` |
 | `test_report_*` | comparing and presenting runs: `--baseline` and history, `diff`, portfolio, repair briefs, CI summary, `timeline` | `baseline`, `diff`, `portfolio`, `repair`, `summary`, `timeline` |
-| `test_data_*` | reference data and the tools that keep it current | `vendor_watch` |
+| `test_data_*` | reference data and the tools that keep it current; the product registry that keeps ids across files in step | `vendor_watch`, `products` |
 
 Kept under their own names:
 

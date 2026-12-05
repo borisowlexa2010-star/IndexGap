@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import os
 
+from . import products
 from .core import SourceError
 from .i18n import N_, get_lang, tr
 
@@ -50,7 +51,7 @@ STEP_TITLES = {
     "ctr": N_("CTR: ctr-gap"),
     "serp": N_("AI Overview в выдаче: ctr-gap --serp"),
     "links": N_("ссылки: domain-check --links"),
-    "crawlers": N_("визиты ботов: crawlers --import"),
+    "crawlers": N_("визиты ботов: crawlers --import-format"),
     "entity": N_("профили бренда: entity"),
     "cite": N_("ответы ИИ: cite"),
     "keywords": N_("семантика: plan"),
@@ -108,6 +109,8 @@ def entries(registry: dict = None) -> list:
             "safety": _local(raw.get("safety")),
             "verified": _local(raw.get("verified")),
             "pending": _local(raw.get("pending")),
+            # Новое в 2.4: id продукта в реестре (products.json); у SEO-сервисов — None.
+            "canonical_id": products.canonical(raw["id"], "connectors"),
         })
     return out
 

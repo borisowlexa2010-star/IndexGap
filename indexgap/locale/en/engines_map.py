@@ -34,7 +34,7 @@ MESSAGES = {
     "индекс {a0}{a1} не покрыт: нет — {a2}. Сегодня: {a3}. Это доступ к индексу, а не позиции в нём":
         "index {a0}{a1} is not covered: missing — {a2}. Today: {a3}. This is about access "
         "to the index, not rankings in it",
-    "ответы ИИ не замерены для индексов: {a0}. Без замера не видно, цитируют ли сайт их интерфейсы — indexgap cite --send или cite --import, затем engines --cite файл.json":
+    "ответы ИИ не замерены для индексов: {a0}. Без замера не видно, цитируют ли сайт их интерфейсы — indexgap cite --send или cite --import-answers, затем engines --cite файл.json":
         "AI answers are not measured for these indexes: {a0}. Without a measurement you "
         "cannot see whether their interfaces cite the site — indexgap cite --send or cite "
         "--import, then engines --cite file.json",
@@ -57,22 +57,6 @@ MESSAGES = {
     "  индексы {a0}": "  indexes {a0}",
     "индексы зелёные/всего": "indexes green/total",
 
-    # ── repair.py, report.py ────────────────────────────────────────────────
-    "Закрой первый недостающий факт из строки индекса в `indexgap engines`: открой бота в robots.txt и в защите CDN, подключи консоль и передай выгрузку через --indexed, принеси логи (--logs или --visits). Один индекс покрывает все свои интерфейсы: какие — печатает `indexgap markets`.":
-        "Close the first missing fact in the index's row of `indexgap engines`: open the "
-        "bot in robots.txt and in the CDN protection, connect the console and pass its "
-        "export with --indexed, bring logs (--logs or --visits). One index covers all of "
-        "its interfaces: `indexgap markets` prints which.",
-    "Замерь ответы интерфейсов этих индексов: `indexgap cite --send` с ключом провайдера или `indexgap cite --import` с ответами, собранными в приложениях, и передай результат в `indexgap engines --cite`.":
-        "Measure the answers of these indexes' interfaces: `indexgap cite --send` with a "
-        "provider key or `indexgap cite --import` with answers collected in the apps, and "
-        "pass the result to `indexgap engines --cite`.",
-    "Индекс проекта красный: нет ни одного подтверждённого факта доступа к нему, или его бот закрыт.":
-        "A project index is red: not one confirmed fact of access to it, or its bot is blocked.",
-    "Ответы ИИ-интерфейсов этих индексов не замерены: цитируют ли сайт, не видно.":
-        "The AI interfaces of these indexes are not measured: whether they cite the site "
-        "is not visible.",
-
     # ── cli.py: indexgap engines ────────────────────────────────────────────
     "покрытие индексов: какие индексы проекта зелёные, жёлтые и красные и что сделать сегодня":
         "index coverage: which of the project's indexes are green, amber and red, and "
@@ -86,9 +70,9 @@ MESSAGES = {
     "JSON doctor: подключённые консоли, ИИ-боты по логам, --probe-bots и bot-blocked-cdn":
         "doctor JSON: connected consoles, AI bots from logs, --probe-bots and bot-blocked-cdn",
     "access-лог сервера, как у doctor --logs": "server access log, as for doctor --logs",
-    "JSON визитов краулеров: строки {date, bot, index, url, status}, например из indexgap crawlers --import":
+    "JSON визитов краулеров: строки {date, bot, index, url, status}, например из indexgap crawlers --import-format":
         "crawler visits JSON: rows {date, bot, index, url, status}, for example from "
-        "indexgap crawlers --import",
+        "indexgap crawlers --import-format",
     "замер indexgap cite: какие интерфейсы замерены":
         "an indexgap cite measurement: which interfaces are measured",
     "вывести покрытие в JSON": "print the coverage as JSON",

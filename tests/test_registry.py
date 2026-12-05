@@ -2,14 +2,15 @@
 """
 Реестр находок не расходится с кодом.
 
-Код находки вписывается руками в несколько таблиц: вес (`checks.CODE_WEIGHT`),
-описание (`report.CODE_HELP`), починка (`repair.FIX`), текст «зачем» и
-семейство на сайте документации (`tools/build_docs.py` WHY,
+До 2.4 код находки вписывался руками в несколько таблиц: вес
+(`checks.CODE_WEIGHT`), описание (`report.CODE_HELP`), починка (`repair.FIX`),
+текст «зачем» и семейство на сайте документации (`tools/build_docs.py` WHY,
 `indexgap.findings.FAMILIES`). Обзор перед 2.0 нашёл 44 кода без веса —
 `robots-blocks-all` сортировался после мелочей — и девять кодов `diff` без
-описания и починки. Этот тест собирает все коды, которые пакет может выдать,
-прямо из исходников и требует от каждого полный набор записей, а от таблиц —
-отсутствия мёртвых кодов.
+описания и починки. С 2.4 всё это — поля одной записи `indexgap.findings.TABLE`,
+а старые имена — виды поверх неё. Этот тест собирает все коды, которые пакет
+может выдать, прямо из исходников и требует от каждого полную запись, а от
+таблиц — отсутствия мёртвых кодов.
 """
 
 import ast
@@ -163,6 +164,53 @@ class TestRegistry(unittest.TestCase):
         # Сайт документации строит страницу на каждый код: и тот, что он нашёл
         # регуляркой, и тот, что нашёл только этот тест.
         self.assertTrue(self.emitted <= set(self.docs.collect()))
+
+
+class TestTable(unittest.TestCase):
+    """Одна таблица: полные записи, допустимые значения, виды только для чтения."""
+
+    def test_every_record_has_every_field(self):
+        slugs = {f[0] for f in findings.FAMILIES}
+        for code, record in findings.TABLE.items():
+            self.assertRegex(code, CODE)
+            self.assertEqual(sorted(record), sorted(findings.FIELDS), code)
+            self.assertIn(record["family"], slugs, code)
+            self.assertIn(record["scope"], ("page", "site"), code)
+            self.assertIn(record["stability"], findings.STABILITIES, code)
+            self.assertIsInstance(record["weight"], int, code)
+            for field in ("help", "fix", "why"):
+                self.assertIsInstance(record[field], str, code)
+                self.assertTrue(record[field].strip(), f"{code}: пустое поле {field}")
+
+    def test_old_names_are_views_of_the_table(self):
+        table = findings.TABLE
+        self.assertEqual(dict(checks.CODE_WEIGHT), {c: r["weight"] for c, r in table.items()})
+        self.assertEqual(dict(report.CODE_HELP), {c: r["help"] for c, r in table.items()})
+        self.assertEqual(dict(repair.FIX), {c: r["fix"] for c, r in table.items()})
+        self.assertEqual(dict(_docs().WHY), {c: r["why"] for c, r in table.items()})
+        self.assertEqual(set(repair.SITE_LEVEL),
+                         {c for c, r in table.items() if r["scope"] == "site"})
+        self.assertEqual({c for f in findings.FAMILIES for c in f[3]}, set(table))
+        for code, text in report.DIFF_HELP.items():
+            self.assertEqual(text, table[code]["help"])
+            self.assertEqual(table[code]["family"], "deploy")
+
+    def test_views_are_read_only(self):
+        for view in (findings.TABLE, findings.TABLE["noindex"], checks.CODE_WEIGHT,
+                     report.CODE_HELP, report.DIFF_HELP, repair.FIX, findings.WHY):
+            with self.assertRaises(TypeError):
+                view["noindex"] = 0
+        with self.assertRaises(AttributeError):
+            repair.SITE_LEVEL.add("noindex")
+
+    def test_experimental_codes_follow_experimental_commands(self):
+        from indexgap import stability
+        self.assertIn("domain-check", stability.EXPERIMENTAL_COMMANDS)
+        self.assertEqual(findings.STABILITY["domain-doorway"], "experimental")
+        self.assertEqual(findings.STABILITY["robots-blocks-all"], "stable")
+        found = findings.get("maps-listing-missing")
+        self.assertEqual(found.stability, "experimental")
+        self.assertTrue(found.why)
 
 
 if __name__ == "__main__":

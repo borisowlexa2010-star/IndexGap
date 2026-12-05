@@ -1,5 +1,151 @@
 # Changelog
 
+## 2.4.0 — 2026-12-05
+
+One flag vocabulary across the commands. Nothing is removed: every 2.3 flag still works.
+The rules and the full table are in STABILITY.md, "Flag vocabulary".
+
+### Added
+
+* **One registry of search indexes and AI products.** New `indexgap/data/products.json`
+  (source and date at the top, 70 entries): one canonical id per product — `google`, `bing`,
+  `yandex`, `baidu`, `so360`, `brave`, `openai`, `anthropic`, `perplexity`, `gemini`,
+  `copilot`, `xai`, `deepseek`, `alice`… — with vendor, kind (`search-index`,
+  `ai-assistant`, `ai-browser`, `interface`), the engines-map index its pages come from, and
+  `aliases`: the id every existing file and code table uses for it (engines_map, markets,
+  bots, IndexNow, ai_referrers, ai_browsers, integrations, connectors, `cite` providers,
+  answer folders, `--indexed` labels, the analytics form). Claude is `claude` to `cite` and
+  `anthropic` to integrations and bots; 360 Search is `so360` in engines_map and `haosou` in
+  markets; Alice AI is `alice` in answer folders and `yandex` to `cite` — all now resolve to
+  one id. Ids a file holds on purpose but that name no product (SEO suites, the CDN, the
+  Internet Archive) are listed under `not_products` with a reason.
+* **`indexgap/products.py`**: `canonical(any_id, namespace=None)`, `get()`, `aliases()`,
+  `entries()`, `same()`. A namespace settles words two files use for different products
+  (`yandex` is the index; `canonical("yandex", "cite")` is Alice AI); a `cite-<provider>`
+  label resolves to its provider.
+* **`canonical_id` in JSON output** (new field; every existing key is unchanged): rows of
+  `engines --json`, the `integrations` and connectors lists and the AI-browser table.
+* **`tests/test_data_products.py`** guards against drift: every index or AI-product id in
+  every registry file and code table must resolve through `products.canonical`, no alias may
+  lead to two products, and the registry may hold no alias that the files no longer use.
+
+* **JSON Schema for the report data.** `indexgap/schema/check.schema.json`,
+  `doctor.schema.json` and `brief.schema.json` (draft 2020-12, shipped in the wheel and the
+  sdist) describe the JSON that `check` and `doctor` write next to their HTML reports and the
+  repair briefs that `brief --write` lays out as Markdown files. Keys that are always written
+  are `required`; keys that appear only with a flag (`baseline`, `page_types`, `markets`,
+  `china`) or are null without their input (`ai_crawlers` without `--logs`, `bot_probe`
+  without `--probe-bots`, …) are marked so. Objects stay open: a minor release may add keys.
+* **`indexgap.api.schema(name)`** returns the schema for `"check"`, `"doctor"` or `"brief"` as
+  a fresh dict.
+* **Every finding code has a stability.** `stable`, or `experimental` for the codes of the
+  experimental commands (`domain-check`, `entity`, `maps`; `not-in-common-crawl` stays stable,
+  since the stable `cite --common-crawl` reports it too); `Finding.stability`. `Finding.why`
+  carries the documentation's "why fix it" text.
+* Tests: `tests/test_cli_schema.py` runs `check`, `doctor` and `brief` on the fixture sites
+  (with a dataset, sitemap, index export, baseline, `--market CN`, access logs and markets)
+  and validates the output with a small stdlib-only validator.
+
+* **`bidi-control`** (info, family "Titles, descriptions and headings"): invisible
+  bidirectional control characters — LRM/RLM (U+200E, U+200F), embeddings and overrides
+  (U+202A–U+202E), isolates (U+2066–U+2069) — in `<title>`, the meta description or the URL
+  path. They break the snippet and copy-paste of the address; the finding names the
+  characters and where they are.
+* **Hijri dates against the dataset.** A Hijri date on a page (`15 رمضان 1447 هـ`, or
+  `15/9/1447 هـ`) is converted with the tabular Islamic calendar (Kuwaiti algorithm, new
+  stdlib-only `indexgap/hijri.py`) and compared with the full Gregorian date of the row's
+  column, with a tolerance of ±1 day (`hijri.TOLERANCE_DAYS`): the start of a month
+  depends on moon sighting and the country's calendar. A mismatch beyond the tolerance goes
+  to `check-by-eye` with the Gregorian equivalent. An uncertain conversion — an ambiguous
+  month (`ربيع` without الأول/الآخر), a day the tabular month does not have, a year outside
+  1300–1600 AH, numeric dates without `هـ` — is never reported. Arabic words for deadline,
+  founded, opened and expires now bind a date to its column.
+* **Opt-in slugs for non-Latin keys.** `"slug": {"transliterate": true}` in indexgap.json
+  (or `slugify(..., transliterate=True)`) transliterates Greek, Georgian and Armenian
+  (Cyrillic always was); `"slug": {"native": true}` (or `native=True`) keeps Arabic,
+  Chinese, Japanese, Korean and Thai letters as they are — percent-encoded in the URL —
+  instead of `p-<hash>`. `plan` reads the setting itself; the fact check matches pages built
+  with such slugs. **The default slug is byte-identical to 2.3.0.** `slug` is a known
+  indexgap.json key.
+* **`indexgap/intent.py`**: one query-intent engine (ordered rules: label, pattern,
+  exception) with two label schemes — `funnel` for `plan` (transactional, commercial,
+  informational) and `page` for `ctr-gap` and page types (the `page_types.json` intents).
+* **`--online`** on every command that has a network read: it turns on all of that
+  command's reads at once and never sends anything. `doctor`: `--live`, `--probe-bots`,
+  `--probe-robots`, `--verify-bots`; `indexnow`, `bing`, `cite`, `listings`, `entity`,
+  `maps`, `domain-check`: `--fetch`; `integrations`: the key check (`--send`, which there
+  only reads). The fine-grained flags keep working as before. `--send` stays the only flag
+  that writes to an outside service.
+* **`--market`** in `markets`, `engines` and `maps` (it already existed in `doctor`): country
+  codes, comma lists, aliases (`KSA`, `UAE`) and the `ARAB` and `GCC` groups, repeatable;
+  `"markets"` in indexgap.json stays the default. `doctor --market` now expands the groups
+  and aliases the same way.
+* New names where one flag name meant two things: `maps --gbp-performance` (Business
+  Profile Performance API) and `timeline --search-performance` (Performance → Pages
+  exports) for `--perf`; `cite --import-answers` (answers to score) and
+  `crawlers --import-format` (export format) for `--import`; `plan --json-out` and
+  `crawlers --json-out` (a JSON file) for `--json`, which elsewhere prints JSON to stdout;
+  `domain-check --cdx-file` (a saved CDX response) for `--offline`, which elsewhere means
+  "use the built-in participant list"; `init --new-key` for `init --key`, which elsewhere
+  takes a key value.
+* MCP: `online` on `doctor`, `cite_import` and `listings` (needs `send: true`, like the
+  other network arguments); `market` on `markets` (`countries` is still accepted). The
+  tools pass the new flag names.
+* `tests/test_cli_flags.py`: every 2.3 flag still parses to the same destination, `--online`
+  enables exactly the documented reads, deprecated names warn on stderr only, and a guard
+  that no flag name has two shapes outside a short list of explained exceptions.
+
+### Changed
+
+* **One findings table.** Everything about a finding code — family, weight, scope
+  (page or site), stability, help, fix and the documentation's "why" — is one record in
+  `indexgap.findings.TABLE`. It used to be spread over `checks.CODE_WEIGHT`,
+  `report.CODE_HELP`, `repair.FIX`, `repair.SITE_LEVEL`, `findings.FAMILIES` and the `WHY`
+  table of `tools/build_docs.py`. The old names stay as read-only views of the table, so
+  every importer works unchanged; `report.DIFF_HELP` is the view of the `deploy` family. The
+  English text of `help` and `fix` moved to `indexgap/locale/en/findings.py`. The
+  documentation site is byte-identical.
+
+### Fixed
+
+* `engines`: a measurement now counts for an index when its name and the interface's name
+  differ only by file — `--indexed cite-openai=…` or a `cite` run with `brave-answers`
+  marked nothing measured, because the interfaces list `openai`, `chatgpt` and `brave`.
+* `engines`: the "measure answers" hint named providers `cite` does not know
+  (`indexgap cite --provider chatgpt` for Bing, `--provider brave` for Brave); it now names
+  a real `cite` provider (`openai`, `claude`).
+* **Riyal, dinar, dirham and جنيه are no longer silently one country's currency.** `ريال`
+  (and its case forms, `riyal`, `﷼`) was always SAR, `درهم` always AED, `جنيه` always EGP.
+  Now the page context decides, in this order: one explicit currency of the family on the
+  page (`QAR`, `ر.ق`, `ريال قطري`, "Omani rial"), the region of `lang` (`ar-QA`), the region
+  of the page's own hreflang, the project's `markets` in indexgap.json (read by the fact
+  check itself). Still ambiguous, the price is "riyal, country unknown" and is compared only
+  with data rows that name a currency of that family; explicit `SAR` and `QAR` are different
+  currencies. The same rule applies to دينار (KWD/BHD/JOD/IQD/DZD/TND/LYD), درهم (AED/MAD)
+  and جنيه (EGP/SDG/SSP/GBP), and in `fact-drift` an unresolved riyal of a translation meets
+  the single riyal currency of the original.
+* **Arabic comparison keys fold ة→ه and ى→ي, and Persian/Urdu ی and ک to ي and ك**, on top
+  of the alef forms, harakat and tatweel: duplicate titles and descriptions, title vs H1,
+  near-duplicates and the intent key of `plan`. Displayed text is never changed.
+* **One query-intent implementation.** `generate.query_intent` and
+  `pagetypes.query_intent` were two implementations with their own rules; both are now thin
+  wrappers over `intent.query_intent`, and every command prints the same labels as before
+  (pinned by a fixed list of queries in `tests/test_pages_scripts.py`).
+
+### Deprecated (removed in 3.0)
+
+* `--countries` in `markets`, `engines`, `maps` → `--market`.
+* `maps --perf` → `--gbp-performance`; `timeline --perf` → `--search-performance`.
+* `cite --import` → `--import-answers`; `crawlers --import` → `--import-format`.
+* `plan --json FILE`, `crawlers --json FILE` → `--json-out FILE`.
+* `domain-check --offline FILE` → `--cdx-file FILE`.
+* `init --key` → `init --new-key`.
+
+Each old name works exactly as before and prints one warning per run to stderr (stdout and
+`--json` output stay clean); `INDEXGAP_NO_DEPRECATION=1` hides it. Help shows only the new
+names.
+
+
 ## 2.3.0 — 2026-12-05
 
 ### Added

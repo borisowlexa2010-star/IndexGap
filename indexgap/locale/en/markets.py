@@ -25,13 +25,11 @@ MESSAGES = {
     # ── cli.py: indexgap markets ────────────────────────────────────────────
     "карта рынков: какие поисковики и консоли нужны странам проекта":
         "market map: which search engines and consoles the project's countries need",
-    "коды стран через запятую; по умолчанию — \"markets\" из indexgap.json":
-        "comma-separated country codes; by default \"markets\" from indexgap.json",
     "путь к indexgap.json; по умолчанию ищется в текущем каталоге":
         "path to indexgap.json; by default looked up in the current directory",
     "вывести карту в JSON": "print the map as JSON",
-    "Рынки не заданы: --countries RU,KZ или \"markets\": [\"RU\", \"KZ\"] в indexgap.json. Известны: {a0}":
-        "No markets given: --countries RU,KZ or \"markets\": [\"RU\", \"KZ\"] in "
+    "Рынки не заданы: --market RU,KZ или \"markets\": [\"RU\", \"KZ\"] в indexgap.json. Известны: {a0}":
+        "No markets given: --market RU,KZ or \"markets\": [\"RU\", \"KZ\"] in "
         "indexgap.json. Known: {a0}",
     "Рынки из {a0}: {a1}": "Markets from {a0}: {a1}",
     "Доли поиска — {a0}; месяц указан у каждой страны. Это справка о том, где ищут люди, а не прогноз трафика сайта.":
@@ -96,17 +94,4 @@ MESSAGES = {
     "robots.txt закрывает YandexAdditional: Алиса AI не возьмёт материалы сайта в свои ответы; на поиск Яндекса не влияет":
         "robots.txt blocks YandexAdditional: Alice AI will not use the site's material in "
         "its answers; Yandex Search is not affected",
-    "Если ответы Алисы AI нужны, убери `Disallow` из группы `User-agent: YandexAdditional` в robots.txt. Если запрет сознательный, оставь его и добавь находку в `ignore`.":
-        "If Alice AI's answers matter, remove the `Disallow` from the "
-        "`User-agent: YandexAdditional` group in robots.txt. If the block is deliberate, keep "
-        "it and add the finding to `ignore`.",
-    "Подключи сайт к консоли этого поисковика, выгрузи страницы и передай выгрузку в doctor через --indexed (например --indexed yandex=webmaster.csv). Какие консоли нужны рынкам проекта, печатает `indexgap markets`.":
-        "Add the site to that search engine's console, export the pages and pass the export "
-        "to doctor with --indexed (for example --indexed yandex=webmaster.csv). "
-        "`indexgap markets` prints which consoles the project's markets need.",
-    "В robots.txt закрыт YandexAdditional: материалы сайта не попадут в ответы Алисы AI.":
-        "robots.txt blocks YandexAdditional: the site's material will not reach Alice AI's answers.",
-    "У рынка проекта есть поисковик с долей от 10%, а данных по нему в прогоне нет.":
-        "A project market has a search engine with a share of 10% or more, and the run has no "
-        "data for it.",
 }

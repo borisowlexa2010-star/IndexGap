@@ -100,29 +100,6 @@ MESSAGES = {
         "language version's template.",
 
     # ── описания кодов в отчёте ───────────────────────────────────────────────
-    "В кластере hreflang нет ссылки на саму страницу. Без self-ссылки кластер невалиден целиком.":
-        "The hreflang cluster has no link to the page itself. Without a "
-        "self-reference the whole cluster is invalid.",
-    "Односторонняя связь hreflang: обратной ссылки нет. Google отбрасывает такую связь, а не учитывает частично.":
-        "A one-way hreflang link: there is no link back. Google discards such a "
-        "link rather than counting it partly.",
-    "Альтернатива указывает на страницу, которой нет среди разобранных — взаимность не проверить.":
-        "The alternate points at a page that is not among the parsed ones — "
-        "reciprocity cannot be checked.",
-    "Альтернатива закрыта от индексации или отдаёт canonical другой странице.":
-        "The alternate is closed to indexing, or its canonical points elsewhere.",
-    "Canonical ведёт на другую языковую версию — это отменяет hreflang.":
-        "The canonical points at another language version — that cancels hreflang.",
-    "Код языка в hreflang неверен — частая подмена языка страной, — или адрес альтернативы в форме, которой сборка не отдаёт.":
-        "The hreflang language code is wrong — usually a country code where a "
-        "language belongs — or an alternate address is in a form the build does not serve.",
-    "Код в self-ссылке не совпадает с lang страницы.":
-        "The code in the self-reference does not match the page's lang.",
-    "Версии кластера противоречат друг другу: один код у двух адресов или разные коды у одного.":
-        "The versions of a cluster contradict each other: one code for two "
-        "addresses, or different codes for one.",
-    "Адреса в hreflang записаны без схемы и хоста.":
-        "hreflang addresses are written without a scheme and host.",
     "адреса в hreflang записаны не полностью ({a0}) — поисковики требуют полный адрес со схемой и хостом, например {a1}":
         "hreflang addresses are not fully qualified ({a0}) — search engines "
         "require the full address with scheme and host, for example {a1}",
@@ -140,17 +117,12 @@ MESSAGES = {
         "a page at the same path exists in another language ({a0}), and this "
         "page's hreflang names only the page itself. If it is a translation, "
         "list every language version in it",
-    "Сайт мультиязычный, а у страницы нет ни одной альтернативы.":
-        "The site is multilingual and this page declares no alternate at all.",
 
     "{a0} страниц из {a1} объявляют один и тот же набор альтернатив ({a2}) и ни одна не ссылается на себя. Шаблон печатает кластер главной на каждой странице — для поисковика связей между версиями нет вообще. Чинится один раз, в шаблоне.":
         "{a0} pages out of {a1} declare the same set of alternates ({a2}) and not "
         "one of them references itself. The template prints the home page's "
         "cluster on every page — as far as a search engine is concerned there are "
         "no links between the versions at all. Fixed once, in the template.",
-    "Шаблон печатает один и тот же кластер hreflang на всех страницах — связей между версиями нет.":
-        "The template prints the same hreflang cluster on every page — there are "
-        "no links between the versions.",
 
     # ── обновлённая справка ───────────────────────────────────────────────────
     "язык вывода: en или ru. По умолчанию — из INDEXGAP_LANG или системной локали, иначе английский":

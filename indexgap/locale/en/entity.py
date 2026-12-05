@@ -106,18 +106,4 @@ MESSAGES = {
     "Домен {a0} есть в индексе Common Crawl ({a1}), но ни одного ответа 200: CCBot получил {a2}":
         "The domain {a0} is in the Common Crawl index ({a1}) but has no 200 response: CCBot got "
         "{a2}",
-
-    "Профиль бренда на сторонней площадке говорит о нём не то, что brand.json.":
-        "A profile of the brand on a third-party site says something other than brand.json.",
-    "Домена нет в последнем индексе Common Crawl.":
-        "The domain is not in the latest Common Crawl index.",
-    "Исправь факт в профиле на площадке (или в brand.json, если устарел он): ИИ-ответ собирает "
-    "«кто вы» из таких профилей и повторит то, что там написано.":
-        "Correct the fact in the profile on that site (or in brand.json, if that is the stale "
-        "one): an AI answer builds who you are from such profiles and repeats what they say.",
-    "Проверь, что robots.txt и CDN пускают CCBot и отдают ему 200, а страницы есть в sitemap; "
-    "новый домен попадает в обход не сразу — повтори проверку после следующего обхода.":
-        "Check that robots.txt and the CDN let CCBot in and answer it with 200, and that the "
-        "pages are in the sitemap; a new domain is not crawled at once, so check again after "
-        "the next crawl.",
 }

@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-`indexgap crawlers --import`: визиты ботов из чужих выгрузок в один формат.
+`indexgap crawlers --import-format`: визиты ботов из чужих выгрузок в один формат.
 
 Логи сервера есть не у всех: сайт за Cloudflare видит запросы в Logpush, а
 Ahrefs Bot Analytics сам сводит, какие боты какие страницы открывали. Каждый
