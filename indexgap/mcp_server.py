@@ -41,6 +41,7 @@ import sys
 import tempfile
 import traceback
 
+from . import stability
 from .i18n import N_, tr
 
 SERVER_NAME = "indexgap"
@@ -218,8 +219,15 @@ def tool_definitions() -> list:
                 required.append(param["name"])
         network = any(p["props"] & {"net", "url"} or p["name"] == "send"
                       for p in spec["params"])
+        level = stability.of(spec["command"][0]) if spec["command"] else stability.STABLE
+        about = tr(spec["about"])
+        if level == stability.EXPERIMENTAL:
+            about = tr("Экспериментальная команда: вывод и флаги могут измениться в "
+                       "минорном выпуске. ") + about
         tool = {"name": spec["name"], "title": tr(spec["title"]),
-                "description": tr(spec["about"]),
+                "description": about,
+                # Стабильность команды (STABILITY.md) — в расширяемом поле MCP.
+                "_meta": {"indexgap/stability": level},
                 "inputSchema": {"type": "object", "properties": properties,
                                 "additionalProperties": False},
                 "annotations": {"title": tr(spec["title"]),

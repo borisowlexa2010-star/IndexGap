@@ -13,7 +13,7 @@
         print(issue["level"], issue["code"], issue["url"])
 
     api.finding("robots-blocks-all").weight     # 1
-    api.version()                                # "2.2.0"
+    api.version()                                # "2.3.0"
 
 `check` и `doctor` запускают ту же команду, что и командная строка, и
 возвращают те же данные, что она пишет в JSON рядом с отчётом (поле
@@ -28,13 +28,13 @@ import io
 import json
 import os
 import tempfile
-from typing import Dict, Iterable, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from . import __version__
 from . import findings as _findings
 from .findings import Finding
 
-__all__ = ["version", "check", "doctor", "findings", "finding", "families",
+__all__ = ["version", "check", "doctor", "findings", "finding", "families", "commands",
            "Finding", "IndexgapError"]
 
 
@@ -48,7 +48,7 @@ class IndexgapError(RuntimeError):
 
 
 def version() -> str:
-    """Версия установленного пакета, например "2.2.0"."""
+    """Версия установленного пакета, например "2.3.0"."""
     return __version__
 
 
@@ -65,6 +65,20 @@ def finding(code: str) -> Optional[Finding]:
 def families() -> Dict[str, Tuple[str, ...]]:
     """Семейства проверок по порядку документации: slug → коды."""
     return _findings.families()
+
+
+def commands() -> List[Dict[str, Optional[str]]]:
+    """
+    Команды командной строки и их стабильность.
+
+    Каждая запись: `name`, `stability` ("stable", "experimental" или
+    "deprecated") и `replacement` — чем заменить устаревшую команду (иначе None).
+    Правила — STABILITY.md.
+    """
+    from . import cli, stability
+    names = list(cli.build_parser()._subparsers_map)
+    return [{"name": name, "stability": stability.of(name),
+             "replacement": stability.DEPRECATED_COMMANDS.get(name)} for name in names]
 
 
 def _run(command: str, root: str, site: Optional[str], args: Iterable[str],

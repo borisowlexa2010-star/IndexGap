@@ -1,0 +1,2981 @@
+{
+  "source": "Vendor pages where reachable (learn.microsoft.com lifecycle FAQ for Internet Explorer and Edge Legacy, read on the date); vendor pages read through search snippets where the host was not reachable from the checking environment (support.apple.com, support.torproject.org, google.com/chrome/choicescreen, brave.com, vivaldi.com, mullvad.net, blog.ecosia.org, consumer.huawei.com, press.opera.com, GNOME commit lists); tech press and Wikipedia only as secondary sources for legacy and regional facts. Regional relevance follows StatCounter (gs.statcounter.com, secondary).",
+  "date": "2026-12-05",
+  "_comment": "One entry per browser, in MATCH ORDER: indexgap/browsers.py classify() tries ua.pattern top to bottom and returns the first hit, so named in-app browsers come first, then browsers that add their own token to a Chrome/Safari UA, then generic WebViews, and Chrome, Firefox and Safari last. group: major / legacy / open-source / regional / in-app. engine: Blink / Gecko / WebKit / Trident / other. status: active / maintenance / retired (retired carries the date or year in 'retired'). default_search rows: regions are ISO country codes, 'WW' for the rest of the world and 'EEA'; engine is the search brand; index is an index id of engines_map.json 'indexes' (DuckDuckGo maps to bing and Ecosia partly to bing, as engines_map 'interfaces' does) or null; pending_index names an index another change is adding to engines_map.json (petal, sogou, so360, shenma, daum, ecosia); partial: the engine also serves results from elsewhere. An empty default_search means the browser has no search box (in-app browsers). surfaces: native search surfaces and the index and crawlers (bots.json names) that feed them. ua.pattern is a case-sensitive Python regex or null; hides_as says which UA the browser imitates when it has no token. ai_browser links the entry in ai_browsers.json. checked: official-page (vendor page read on the date), official-page-search (vendor page read through a web-search index), secondary (third-party sources only); checked_note says which hosts. No default-search deal is stated without a source.",
+  "browsers": [
+    {
+      "id": "messenger",
+      "group": "in-app",
+      "name": "Facebook Messenger (in-app browser)",
+      "vendor": "Meta",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "FBAN/Messenger|FB_IAB/(?:Orca|MESSENGER)|MessengerForiOS|MessengerLite",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/"
+      ],
+      "checked": "secondary",
+      "checked_note": "UA tokens from public UA collections and in-app detection libraries; Meta does not document its in-app browser UA",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "instagram",
+      "group": "in-app",
+      "name": "Instagram (in-app browser)",
+      "vendor": "Meta",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "\\bInstagram \\d",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/"
+      ],
+      "checked": "secondary",
+      "checked_note": "'Instagram <version>' token from public UA collections; Meta does not document it",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "facebook",
+      "group": "in-app",
+      "name": "Facebook (in-app browser)",
+      "vendor": "Meta",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "FBAN/|FBAV/|FB_IAB/|\\[FBAN",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "surfaces": [
+        {
+          "name": "Meta AI (in the app)",
+          "index": "meta",
+          "bots": [
+            "meta-externalfetcher"
+          ]
+        }
+      ],
+      "sources": [
+        "https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/"
+      ],
+      "checked": "secondary",
+      "checked_note": "FBAN/FBAV/FB_IAB tokens from public UA collections; the Meta page names only its crawlers",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "wechat",
+      "group": "in-app",
+      "name": "WeChat / Weixin (in-app browser)",
+      "vendor": "Tencent",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios",
+        "windows",
+        "macos"
+      ],
+      "regions": [
+        "CN",
+        "WW"
+      ],
+      "default_search": [],
+      "surfaces": [
+        {
+          "name": "WeChat Search (Sou Yi Sou)",
+          "index": "sogou",
+          "bots": [],
+          "note": {
+            "ru": "поиск внутри WeChat; Sogou принадлежит Tencent с 2021 года",
+            "en": "search inside WeChat; Sogou has belonged to Tencent since 2021"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "MicroMessenger/|wxwork/",
+        "hides_as": null,
+        "note": {
+          "ru": "на Android ещё и MQQBrowser/TBS (ядро X5) — поэтому WeChat проверяется раньше QQ Browser",
+          "en": "on Android also MQQBrowser/TBS (X5 core), which is why WeChat is checked before QQ Browser"
+        }
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.weixin.qq.com/doc/"
+      ],
+      "checked": "secondary",
+      "checked_note": "MicroMessenger token is widely documented in WeChat developer forums; developers.weixin.qq.com not opened",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "line",
+      "group": "in-app",
+      "name": "LINE (in-app browser)",
+      "vendor": "LY Corporation",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "JP",
+        "TW",
+        "TH"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "\\bLine/\\d",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.line.biz/en/docs/liff/overview/"
+      ],
+      "checked": "secondary",
+      "checked_note": "'Line/<version>' token from public UA collections",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "kakaotalk",
+      "group": "in-app",
+      "name": "KakaoTalk (in-app browser)",
+      "vendor": "Kakao",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "KR"
+      ],
+      "default_search": [],
+      "surfaces": [
+        {
+          "name": "Daum search (Kakao)",
+          "index": "daum",
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": "KAKAOTALK",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.kakao.com/docs/latest/en/getting-started/sdk-js"
+      ],
+      "checked": "secondary",
+      "checked_note": "KAKAOTALK token from public UA collections",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "naver-app",
+      "group": "in-app",
+      "name": "NAVER app (in-app browser)",
+      "vendor": "Naver",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "KR"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "KR"
+          ],
+          "engine": "Naver",
+          "index": "naver"
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "NAVER app search",
+          "index": "naver",
+          "bots": [
+            "Yeti"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "NAVER\\(inapp",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "приложение-портал: человек ищет в Naver и открывает сайт во встроенном браузере",
+        "en": "a portal app: the person searches Naver and opens the site in the built-in browser"
+      },
+      "sources": [
+        "https://searchadvisor.naver.com/guide/seo-basic-robots"
+      ],
+      "checked": "secondary",
+      "checked_note": "NAVER(inapp; …) token from public UA collections",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "tiktok",
+      "group": "in-app",
+      "name": "TikTok / Douyin (in-app browser)",
+      "vendor": "ByteDance",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW",
+        "CN"
+      ],
+      "default_search": [],
+      "surfaces": [
+        {
+          "name": "TikTok search",
+          "index": null,
+          "bots": [],
+          "note": {
+            "ru": "поиск по роликам, не по сайтам",
+            "en": "searches videos, not sites"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "BytedanceWebview|musical_ly|TikTok[ /]\\d|trill_\\d|\\baweme",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.tiktok.com/doc/overview"
+      ],
+      "checked": "secondary",
+      "checked_note": "BytedanceWebview / musical_ly / trill tokens from public UA collections and in-app detection libraries",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "snapchat",
+      "group": "in-app",
+      "name": "Snapchat (in-app browser)",
+      "vendor": "Snap",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "Snapchat/\\d",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developers.snap.com/"
+      ],
+      "checked": "secondary",
+      "checked_note": "'Snapchat/<version>' token from public UA collections",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "x-twitter",
+      "group": "in-app",
+      "name": "X / Twitter (in-app browser)",
+      "vendor": "X Corp.",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "surfaces": [
+        {
+          "name": "Grok (in X)",
+          "index": "xai",
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": "Twitter for iP(?:hone|ad)|TwitterAndroid",
+        "hides_as": null,
+        "note": {
+          "ru": "на iOS ссылки часто открываются в SFSafariViewController — тогда UA как у Safari",
+          "en": "on iOS links often open in SFSafariViewController, then the UA is Safari's"
+        }
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developer.x.com/en/docs/x-for-websites/cards/guides/troubleshooting-cards"
+      ],
+      "checked": "secondary",
+      "checked_note": "tokens from public UA collections",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "linkedin",
+      "group": "in-app",
+      "name": "LinkedIn (in-app browser)",
+      "vendor": "Microsoft",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "LinkedInApp",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://www.linkedin.com/help/linkedin/answer/a521928"
+      ],
+      "checked": "secondary",
+      "checked_note": "LinkedInApp token from public UA collections",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "pinterest",
+      "group": "in-app",
+      "name": "Pinterest (in-app browser)",
+      "vendor": "Pinterest",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "surfaces": [
+        {
+          "name": "Pinterest search",
+          "index": null,
+          "bots": [],
+          "note": {
+            "ru": "ищет по пинам",
+            "en": "searches pins"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Pinterest/(?:Android|iOS)|\\[Pinterest/",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://help.pinterest.com/en/business/article/pinterest-crawler"
+      ],
+      "checked": "secondary",
+      "checked_note": "[Pinterest/Android|iOS] token from public UA collections",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "vk-app",
+      "group": "in-app",
+      "name": "VK (in-app browser)",
+      "vendor": "VK",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "RU",
+        "BY",
+        "KZ"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "VKAndroidApp/|com\\.vk\\.vkclient|VKClient/",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://dev.vk.com/"
+      ],
+      "checked": "secondary",
+      "checked_note": "VKAndroidApp token from public UA collections; VK documents it only for its API clients",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "google-app",
+      "group": "in-app",
+      "name": "Google app (GSA) / Gmail",
+      "vendor": "Google",
+      "engine": "WebKit",
+      "platforms": [
+        "ios",
+        "android"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Google app search and Discover",
+          "index": "google",
+          "bots": [
+            "Googlebot"
+          ]
+        },
+        {
+          "name": "Google AI Mode / AI Overviews",
+          "index": "google",
+          "bots": [
+            "Googlebot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "\\bGSA/\\d",
+        "hides_as": null,
+        "note": {
+          "ru": "Gmail своего токена не добавляет: ссылки открываются в Chrome Custom Tabs или SFSafariViewController и выглядят как Chrome/Safari",
+          "en": "Gmail adds no token of its own: links open in Chrome Custom Tabs or SFSafariViewController and look like Chrome/Safari"
+        }
+      },
+      "note": {
+        "ru": "переход из поиска или Discover в приложении Google; реферер бывает пустым",
+        "en": "a visit from search or Discover in the Google app; the referrer may be empty"
+      },
+      "sources": [
+        "https://developers.google.com/search/docs/crawling-indexing/google-common-crawlers"
+      ],
+      "checked": "secondary",
+      "checked_note": "GSA token from public UA collections",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "telegram",
+      "group": "in-app",
+      "name": "Telegram (in-app browser)",
+      "vendor": "Telegram",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios",
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "regions": [
+        "WW",
+        "RU",
+        "UZ",
+        "IR"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": null,
+        "hides_as": "webview",
+        "note": {
+          "ru": "своего токена нет: Android — обычный WebView (`; wv)`), iOS — Safari/WKWebView. `TelegramBot (like TwitterBot)` — это загрузчик превью ссылок, не человек",
+          "en": "no token of its own: Android sends a plain WebView UA (`; wv)`), iOS looks like Safari/WKWebView. `TelegramBot (like TwitterBot)` is the link-preview fetcher, not a person"
+        }
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://bugs.telegram.org/c/61921",
+        "https://core.telegram.org/bots/webapps"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "Telegram bug tracker threads read through search snippets (in-app WebView vs Custom Tabs); core.telegram.org not opened",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "whatsapp",
+      "group": "in-app",
+      "name": "WhatsApp (links)",
+      "vendor": "Meta",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "surfaces": [
+        {
+          "name": "Meta AI (in WhatsApp)",
+          "index": "meta",
+          "bots": [
+            "meta-externalfetcher"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "system-browser",
+        "note": {
+          "ru": "ссылки открываются в браузере по умолчанию или во встроенном окне системы; `WhatsApp/<версия>` в логе — загрузчик превью, не человек",
+          "en": "links open in the default browser or the system's in-app view; `WhatsApp/<version>` in a log is the preview fetcher, not a person"
+        }
+      },
+      "note": {
+        "ru": "реферера нет — визит считается «прямым»",
+        "en": "no referrer, so the visit counts as 'direct'"
+      },
+      "sources": [
+        "https://faq.whatsapp.com/"
+      ],
+      "checked": "secondary",
+      "checked_note": "no WhatsApp document on link handling was found; behaviour from public UA collections",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "yandex-browser",
+      "group": "regional",
+      "name": "Yandex Browser",
+      "vendor": "Yandex",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "RU",
+        "BY",
+        "KZ",
+        "UZ",
+        "TR"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Yandex",
+          "index": "yandex"
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Omnibox suggestions and Alice AI",
+          "index": "yandex",
+          "bots": [
+            "YandexBot"
+          ]
+        },
+        {
+          "name": "Zen / new-tab feed",
+          "index": "yandex",
+          "bots": [
+            "YandexBot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "YaBrowser/|YaSearchBrowser/|\\bYaApp_",
+        "hides_as": null,
+        "note": {
+          "ru": "YaApp_ / YaSearchBrowser — приложение Яндекс с Алисой",
+          "en": "YaApp_ / YaSearchBrowser is the Yandex app with Alice"
+        }
+      },
+      "ai_browser": "yandex-browser",
+      "sources": [
+        "https://yandex.ru/support/browser/"
+      ],
+      "checked": "secondary",
+      "checked_note": "yandex.ru not reachable from the checking environment; YaBrowser token is well known",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "samsung-internet",
+      "group": "major",
+      "name": "Samsung Internet",
+      "vendor": "Samsung",
+      "engine": "Blink",
+      "platforms": [
+        "android",
+        "windows"
+      ],
+      "regions": [
+        "WW",
+        "KR"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "Android в EEA показывает экран выбора поисковика (DMA)",
+            "en": "Android in the EEA shows a search-engine choice screen (DMA)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "SamsungBrowser/",
+        "hides_as": null
+      },
+      "ai_browser": "samsung-internet",
+      "sources": [
+        "https://developer.samsung.com/browser/policy/default-search-provider-enabled.html",
+        "https://www.android.com/choicescreen/dma/searchengine/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "Samsung and android.com choice-screen pages read through search snippets; per-region defaults not published",
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "whale",
+      "group": "regional",
+      "name": "Naver Whale",
+      "vendor": "Naver",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "KR"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "KR",
+            "WW"
+          ],
+          "engine": "Naver",
+          "index": "naver"
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Omnibox / Quick Search",
+          "index": "naver",
+          "bots": [
+            "Yeti"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "Whale/\\d",
+        "hides_as": null
+      },
+      "sources": [
+        "https://whale.naver.com/"
+      ],
+      "checked": "secondary",
+      "checked_note": "whale.naver.com not opened; Naver default from Korean press (Whale is 'linked to the Naver portal')",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "coccoc",
+      "group": "regional",
+      "name": "Cốc Cốc",
+      "vendor": "Cốc Cốc",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "VN"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "VN",
+            "WW"
+          ],
+          "engine": "Cốc Cốc",
+          "index": "coccoc"
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Omnibox suggestions",
+          "index": "coccoc",
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": "coc_coc_browser/|CocCoc",
+        "hides_as": null
+      },
+      "sources": [
+        "https://coccoc.com/"
+      ],
+      "checked": "secondary",
+      "checked_note": "coccoc.com not opened; browser and search engine are the same vendor's",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "seznam-browser",
+      "group": "regional",
+      "name": "Seznam Browser (Prohlížeč Seznam.cz)",
+      "vendor": "Seznam.cz",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "CZ"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CZ"
+          ],
+          "engine": "Seznam",
+          "index": "seznam"
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Omnibox suggestions",
+          "index": "seznam",
+          "bots": [
+            "SeznamBot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "SznProhlizec/",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "сведений о закрытии на 2026-12 не найдено",
+        "en": "no closure reported as of 2026-12"
+      },
+      "sources": [
+        "https://www.seznam.cz/prohlizec",
+        "https://www.lupa.cz/n/prohlizece/"
+      ],
+      "checked": "secondary",
+      "checked_note": "seznam.cz not opened; status from Czech press and a 2026 browser directory",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "atom",
+      "group": "regional",
+      "name": "Atom (VK / Mail.ru)",
+      "vendor": "VK",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "regions": [
+        "RU"
+      ],
+      "status": "retired",
+      "retired": "2024",
+      "default_search": [
+        {
+          "regions": [
+            "RU"
+          ],
+          "engine": "Mail.ru / VK Search",
+          "index": "mailru"
+        }
+      ],
+      "ua": {
+        "pattern": "Safari/537\\.36 Atom/\\d",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "развитие прекращено (каталоги ПО пишут «проект закрыт», 2024); точной даты от VK нет",
+        "en": "development stopped (software catalogues say 'project closed', 2024); VK gave no exact date"
+      },
+      "sources": [
+        "https://www.comss.ru/page.php?id=5769",
+        "https://www.whatismybrowser.com/guides/big-list-of-all-web-browsers/view/atom-browser"
+      ],
+      "checked": "secondary",
+      "checked_note": "no VK statement found",
+      "ai_browser": null,
+      "surfaces": [],
+      "date": "2026-12-05"
+    },
+    {
+      "id": "uc-browser",
+      "group": "regional",
+      "name": "UC Browser",
+      "vendor": "UCWeb (Alibaba)",
+      "engine": "Blink",
+      "platforms": [
+        "android",
+        "ios",
+        "windows"
+      ],
+      "regions": [
+        "CN",
+        "IN",
+        "ID",
+        "PK",
+        "BD"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Shenma",
+          "index": "shenma",
+          "note": {
+            "ru": "Shenma — совместное предприятие Alibaba и UCWeb (2014)",
+            "en": "Shenma is the Alibaba–UCWeb joint venture (2014)"
+          }
+        },
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "только вторичный источник",
+            "en": "secondary source only"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "UCBrowser/|UCWEB|\\bUBrowser/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://en.wikipedia.org/wiki/Shenma",
+        "https://technode.com/2014/05/05/ucweb-claims-20-percent-mobile-search-penetration-rate-china-one-week-dumped-baidu-alibaba/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "quark",
+      "group": "regional",
+      "name": "Quark",
+      "vendor": "Alibaba",
+      "engine": "Blink",
+      "platforms": [
+        "android",
+        "ios",
+        "windows",
+        "macos"
+      ],
+      "regions": [
+        "CN"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Quark search (Shenma)",
+          "index": "shenma",
+          "note": {
+            "ru": "свой поиск с ИИ-ответами; индекс Shenma/Quark",
+            "en": "own search with AI answers; Shenma/Quark index"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Quark AI search",
+          "index": "shenma",
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": "Quark/\\d",
+        "hides_as": null
+      },
+      "sources": [
+        "https://www.woshipm.com/evaluating/5314790.html"
+      ],
+      "checked": "secondary",
+      "checked_note": "quark.cn not opened",
+      "ai_browser": null,
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "qq-browser",
+      "group": "regional",
+      "name": "QQ Browser",
+      "vendor": "Tencent",
+      "engine": "Blink",
+      "platforms": [
+        "android",
+        "ios",
+        "windows",
+        "macos"
+      ],
+      "regions": [
+        "CN"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Sogou",
+          "index": "sogou",
+          "note": {
+            "ru": "Sogou у Tencent с 2021; в 2026 в настройках есть и Yuanbao (ИИ-поиск Tencent)",
+            "en": "Sogou belongs to Tencent since 2021; in 2026 Yuanbao (Tencent's AI search) is offered too"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "MQQBrowser/|QQBrowser/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://eu.36kr.com/zh/p/4066338158695304"
+      ],
+      "checked": "secondary",
+      "checked_note": "browser.qq.com not opened; the Sogou default is a secondary reading",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "360-browser",
+      "group": "regional",
+      "name": "360 Secure / 360 Extreme Browser",
+      "vendor": "Qihoo 360",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "regions": [
+        "CN"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "360 Search (so.com)",
+          "index": "so360"
+        }
+      ],
+      "ua": {
+        "pattern": "QihooBrowser|QHBrowser|360SE|360EE",
+        "hides_as": null,
+        "note": {
+          "ru": "ПК-версии часто без токена — выглядят как Chrome",
+          "en": "desktop builds often carry no token and look like Chrome"
+        }
+      },
+      "sources": [
+        "https://browser.360.cn/"
+      ],
+      "checked": "secondary",
+      "checked_note": "360.cn not opened",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "sogou-browser",
+      "group": "regional",
+      "name": "Sogou Browser",
+      "vendor": "Sogou (Tencent)",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "android"
+      ],
+      "regions": [
+        "CN"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Sogou",
+          "index": "sogou"
+        }
+      ],
+      "ua": {
+        "pattern": "MetaSr|SogouMobileBrowser",
+        "hides_as": null
+      },
+      "sources": [
+        "https://ie.sogou.com/"
+      ],
+      "checked": "secondary",
+      "checked_note": "sogou.com not opened",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "huawei-browser",
+      "group": "regional",
+      "name": "Huawei Browser",
+      "vendor": "Huawei",
+      "engine": "Blink",
+      "platforms": [
+        "android",
+        "harmonyos"
+      ],
+      "regions": [
+        "CN",
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Petal Search",
+          "index": "petal",
+          "note": {
+            "ru": "Huawei: «поисковик по умолчанию зависит от страны»; веб-версия Petal Search закрыта 2023-06-25, в браузере часто Bing",
+            "en": "Huawei: 'the default search engine may vary with country/region'; the Petal Search website closed on 2023-06-25, the browser often lands on Bing"
+          }
+        },
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu / Petal",
+          "index": "baidu",
+          "partial": true,
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "HuaweiBrowser/|HBPC/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://consumer.huawei.com/ca/support/content/en-us00706890/",
+        "https://en.wikipedia.org/wiki/Petal_Search"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "Huawei support page read through a search snippet; consumer.huawei.com not reachable",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "mi-browser",
+      "group": "regional",
+      "name": "Xiaomi Mi Browser",
+      "vendor": "Xiaomi",
+      "engine": "Blink",
+      "platforms": [
+        "android"
+      ],
+      "regions": [
+        "CN",
+        "IN",
+        "ID"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        },
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "MiuiBrowser/|XiaoMi/MiuiBrowser",
+        "hides_as": null
+      },
+      "sources": [
+        "https://en.wikipedia.org/wiki/Mi_Browser"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "vivo-browser",
+      "group": "regional",
+      "name": "vivo Browser",
+      "vendor": "vivo",
+      "engine": "Blink",
+      "platforms": [
+        "android"
+      ],
+      "regions": [
+        "CN",
+        "IN",
+        "ID"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        },
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "VivoBrowser/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://www.vivo.com/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "oppo-browser",
+      "group": "regional",
+      "name": "OPPO / HeyTap Browser",
+      "vendor": "OPPO",
+      "engine": "Blink",
+      "platforms": [
+        "android"
+      ],
+      "regions": [
+        "CN",
+        "IN",
+        "ID"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        },
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "HeyTapBrowser/|OppoBrowser/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://www.oppo.com/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "puffin",
+      "group": "regional",
+      "name": "Puffin",
+      "vendor": "CloudMosa",
+      "engine": "Blink",
+      "platforms": [
+        "android",
+        "ios",
+        "windows"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "вторичный источник",
+            "en": "secondary source"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Puffin/",
+        "hides_as": null,
+        "note": {
+          "ru": "облачный рендеринг: IP в логе — серверы CloudMosa, а не человека",
+          "en": "cloud rendering: the IP in the log is CloudMosa's server, not the person's"
+        }
+      },
+      "sources": [
+        "https://www.puffin.com/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "kaios",
+      "group": "regional",
+      "name": "KaiOS Browser",
+      "vendor": "KaiOS Technologies",
+      "engine": "Gecko",
+      "platforms": [
+        "kaios"
+      ],
+      "regions": [
+        "IN",
+        "NG",
+        "KE",
+        "ID"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "Google — инвестор KaiOS и встроил свой поиск (2018); прямого документа о браузере нет",
+            "en": "Google invested in KaiOS and built in its search (2018); no document on the browser itself"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "KAIOS/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://www.gsmarena.com/kaios_to_get_google_maps_youtube_search_and_assistant-news-31944.php"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "silk",
+      "group": "regional",
+      "name": "Amazon Silk",
+      "vendor": "Amazon",
+      "engine": "Blink",
+      "platforms": [
+        "fireos",
+        "fire-tv"
+      ],
+      "regions": [
+        "US",
+        "GB",
+        "DE",
+        "JP"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Bing",
+          "index": "bing",
+          "note": {
+            "ru": "Bing с Kindle Fire HD (2012) и на Fire TV (2017); Amazon оставляет за собой право сменить",
+            "en": "Bing since Kindle Fire HD (2012) and on Fire TV (2017); Amazon reserves the right to change it"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "\\bSilk/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://docs.aws.amazon.com/silk/latest/developerguide/what-is-silk.html",
+        "https://searchengineland.com/kindle-tablets-default-search-engine-is-bing-132457"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "opera-mini",
+      "group": "major",
+      "name": "Opera Mini",
+      "vendor": "Opera",
+      "engine": "other",
+      "platforms": [
+        "android",
+        "ios",
+        "feature-phone"
+      ],
+      "regions": [
+        "NG",
+        "KE",
+        "ZA",
+        "IN",
+        "ID",
+        "RU"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "сделка с Google с 2008 года, кроме бывшего СССР",
+            "en": "Google deal since 2008, except the former USSR"
+          }
+        },
+        {
+          "regions": [
+            "RU",
+            "BY",
+            "KZ"
+          ],
+          "engine": "Yandex",
+          "index": "yandex",
+          "note": {
+            "ru": "сделка с Яндексом 2008 года; на форумах Opera 2020-х о ней пишут как о действующей",
+            "en": "the 2008 Yandex deal; Opera forum moderators in the 2020s describe it as current"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Opera Mini/|OPiOS/",
+        "hides_as": null,
+        "note": {
+          "ru": "серверное сжатие: IP в логе — прокси Opera",
+          "en": "server-side compression: the IP in the log is Opera's proxy"
+        }
+      },
+      "sources": [
+        "https://press.opera.com/2008/05/13/operas-mobile-web-browsers-now-search-with-yandex-in-russia/",
+        "https://techcrunch.com/2008/02/27/google-lands-default-search-position-in-opera-mobile/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "Opera press release read through a search snippet",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "opera-presto",
+      "group": "legacy",
+      "name": "Opera 12 and older (Presto)",
+      "vendor": "Opera",
+      "engine": "other",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "status": "retired",
+      "retired": "2013",
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        }
+      ],
+      "ua": {
+        "pattern": "^Opera/\\d|Presto/",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "Presto заменён на Blink в Opera 15 (2013); в логах сегодня почти всегда боты с древним UA",
+        "en": "Presto was replaced by Blink in Opera 15 (2013); today such UAs in logs are almost always bots"
+      },
+      "sources": [
+        "https://en.wikipedia.org/wiki/Presto_(browser_engine)"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "date": "2026-12-05"
+    },
+    {
+      "id": "opera-gx",
+      "group": "major",
+      "name": "Opera GX",
+      "vendor": "Opera",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        }
+      ],
+      "ua": {
+        "pattern": "\\bOPX/",
+        "hides_as": "opera",
+        "note": {
+          "ru": "мобильный GX — OPX/; настольный GX неотличим от Opera (OPR/)",
+          "en": "mobile GX sends OPX/; desktop GX looks like Opera (OPR/)"
+        }
+      },
+      "ai_browser": "opera-one",
+      "sources": [
+        "https://www.opera.com/gx"
+      ],
+      "checked": "secondary",
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "opera",
+      "group": "major",
+      "name": "Opera (One)",
+      "vendor": "Opera",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        },
+        {
+          "regions": [
+            "RU",
+            "BY",
+            "KZ"
+          ],
+          "engine": "Yandex",
+          "index": "yandex",
+          "note": {
+            "ru": "по словам модераторов форума Opera; официального списка по странам нет",
+            "en": "per Opera forum moderators; no official per-country list"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Speed Dial / search box",
+          "index": "google",
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": "\\bOPR/|\\bOPT/",
+        "hides_as": null
+      },
+      "ai_browser": "opera-one",
+      "sources": [
+        "https://forums.opera.com/post/411465",
+        "https://www.opera.com/"
+      ],
+      "checked": "secondary",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "edge",
+      "group": "major",
+      "name": "Microsoft Edge",
+      "vendor": "Microsoft",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Bing",
+          "index": "bing"
+        },
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu",
+          "note": {
+            "ru": "сделка Microsoft и Baidu 2015 года для Windows 10 в Китае; действует ли сейчас — не подтверждено",
+            "en": "the 2015 Microsoft–Baidu deal for Windows 10 in China; not confirmed as current"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Address-bar suggestions",
+          "index": "bing",
+          "bots": [
+            "bingbot"
+          ]
+        },
+        {
+          "name": "New-tab page (Microsoft Start)",
+          "index": "bing",
+          "bots": [
+            "bingbot"
+          ]
+        },
+        {
+          "name": "Copilot sidebar",
+          "index": "bing",
+          "bots": [
+            "bingbot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "\\bEdg(?:A|iOS)?/",
+        "hides_as": null
+      },
+      "ai_browser": "edge-copilot",
+      "sources": [
+        "https://learn.microsoft.com/en-us/microsoft-edge/web-platform/user-agent-guidance",
+        "https://searchengineland.com/baidu-windows-default-231494"
+      ],
+      "checked": "secondary",
+      "checked_note": "Edg/EdgA/EdgiOS tokens are in Microsoft's UA guidance (not opened this time); Bing default is common knowledge, not a fetched page",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "edge-legacy",
+      "group": "legacy",
+      "name": "Microsoft Edge Legacy (EdgeHTML)",
+      "vendor": "Microsoft",
+      "engine": "other",
+      "platforms": [
+        "windows"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "status": "retired",
+      "retired": "2021-03-09",
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Bing",
+          "index": "bing"
+        },
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu"
+        }
+      ],
+      "ua": {
+        "pattern": "\\bEdge/1[2-9]\\.",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "поддержка закончилась 2021-03-09; заменён на Edge на Chromium",
+        "en": "support ended on 2021-03-09; replaced by Chromium-based Edge"
+      },
+      "sources": [
+        "https://learn.microsoft.com/en-us/lifecycle/faq/internet-explorer-microsoft-edge"
+      ],
+      "checked": "official-page",
+      "ai_browser": null,
+      "surfaces": [],
+      "date": "2026-12-05"
+    },
+    {
+      "id": "internet-explorer",
+      "group": "legacy",
+      "name": "Internet Explorer 11 (and IE mode in Edge)",
+      "vendor": "Microsoft",
+      "engine": "Trident",
+      "platforms": [
+        "windows"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "status": "retired",
+      "retired": "2022-06-15",
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Bing",
+          "index": "bing",
+          "note": {
+            "ru": "в режиме IE страница открывается во вкладке Edge, а адресная строка и поиск — это Edge: запрос уходит в поисковик Edge (Bing по умолчанию)",
+            "en": "in IE mode the page opens in an Edge tab, while the address bar and search belong to Edge: queries go to Edge's search engine (Bing by default)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "MSIE \\d|Trident/\\d",
+        "hides_as": null,
+        "note": {
+          "ru": "режим IE в Edge по умолчанию шлёт UA IE11 (Trident/7.0; rv:11.0) — такой UA сегодня чаще всего корпоративный Edge в режиме IE, а не настоящий IE",
+          "en": "IE mode in Edge sends the IE11 UA (Trident/7.0; rv:11.0) by default, so today such a UA is most often corporate Edge in IE mode rather than real IE"
+        }
+      },
+      "note": {
+        "ru": "приложение IE11 отключено 2022-06-15; режим IE в Edge поддерживается как минимум до 2029 года, о его отключении Microsoft предупредит за год. Для поиска это значит: IE-посетитель — посетитель Edge/Bing",
+        "en": "the IE11 app was retired on 2022-06-15; IE mode in Edge is supported through at least 2029, with a year's notice before it ends. For search this means an IE visitor is an Edge/Bing visitor"
+      },
+      "sources": [
+        "https://learn.microsoft.com/en-us/lifecycle/faq/internet-explorer-microsoft-edge",
+        "https://mc.merill.net/message/MC1473151"
+      ],
+      "checked": "official-page",
+      "ai_browser": null,
+      "surfaces": [],
+      "date": "2026-12-05"
+    },
+    {
+      "id": "vivaldi",
+      "group": "major",
+      "name": "Vivaldi",
+      "vendor": "Vivaldi Technologies",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Bing",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "партнёр по поиску зависит от региона (Bing, Ecosia, You.com, Startpage…); с Google сделки нет",
+            "en": "the search partner depends on the region (Bing, Ecosia, You.com, Startpage…); there is no Google deal"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "\\bVivaldi/",
+        "hides_as": "chrome",
+        "note": {
+          "ru": "с 2020 года настольный Vivaldi шлёт UA Chrome; токен остался у старых версий",
+          "en": "since 2020 desktop Vivaldi sends Chrome's UA; only old versions keep the token"
+        }
+      },
+      "ai_browser": "vivaldi",
+      "sources": [
+        "https://vivaldi.com/blog/technology/explore-the-world-your-way-with-your-vivaldi-default-search/",
+        "https://vivaldi.com/blog/get-the-most-out-of-search-engines/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "vivaldi.com blog read through search snippets",
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "duckduckgo-browser",
+      "group": "major",
+      "name": "DuckDuckGo browser",
+      "vendor": "DuckDuckGo",
+      "engine": "WebKit",
+      "platforms": [
+        "android",
+        "ios",
+        "macos",
+        "windows"
+      ],
+      "regions": [
+        "US",
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo берёт выдачу в основном из Bing (engines_map: interface DuckDuckGo → bing)",
+            "en": "DuckDuckGo takes most results from Bing (engines_map: interface DuckDuckGo → bing)"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Duck.ai / DuckAssist",
+          "index": "bing",
+          "bots": [
+            "DuckAssistBot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "DuckDuckGo/\\d|\\bDdg/\\d",
+        "hides_as": null,
+        "note": {
+          "ru": "на Windows — WebView2 (Blink), на Android — системный WebView",
+          "en": "on Windows WebView2 (Blink), on Android the system WebView"
+        }
+      },
+      "ai_browser": "duckduckgo-browser",
+      "sources": [
+        "https://duckduckgo.com/duckduckgo-help-pages/results/sources"
+      ],
+      "checked": "secondary",
+      "checked_note": "duckduckgo.com not reachable from the checking environment",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "ecosia-browser",
+      "group": "regional",
+      "name": "Ecosia browser",
+      "vendor": "Ecosia",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "DE",
+        "FR",
+        "NL"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "FR",
+            "DE"
+          ],
+          "engine": "Ecosia (Staan)",
+          "index": "staan",
+          "partial": true,
+          "note": {
+            "ru": "во Франции и Германии часть выдачи Ecosia идёт из индекса Staan (EUSP с Qwant), остальное — Bing",
+            "en": "in France and Germany part of Ecosia's results come from the Staan index (EUSP with Qwant), the rest from Bing"
+          }
+        },
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Ecosia",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "в FR и DE часть выдачи уже из Staan (EUSP с Qwant), остальное — Bing/Google",
+            "en": "in FR and DE part of the results already come from Staan (EUSP with Qwant), the rest from Bing/Google"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "chrome"
+      },
+      "sources": [
+        "https://blog.ecosia.org/launching-our-european-search-index/",
+        "https://blog.ecosia.org/eusp/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "blog.ecosia.org read through search snippets; the browser's default is a reading of Ecosia's product",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "arc",
+      "group": "major",
+      "name": "Arc / Dia",
+      "vendor": "The Browser Company (Atlassian)",
+      "engine": "Blink",
+      "platforms": [
+        "macos",
+        "windows",
+        "ios"
+      ],
+      "regions": [
+        "US"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "chrome"
+      },
+      "note": {
+        "ru": "подробности — в ai_browsers.json (arc, dia)",
+        "en": "details are in ai_browsers.json (arc, dia)"
+      },
+      "ai_browser": "arc",
+      "sources": [
+        "https://arc.net/",
+        "https://www.diabrowser.com/"
+      ],
+      "checked": "secondary",
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "brave",
+      "group": "major",
+      "name": "Brave",
+      "vendor": "Brave Software",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "US",
+            "CA",
+            "GB",
+            "FR",
+            "DE"
+          ],
+          "engine": "Brave Search",
+          "index": "brave",
+          "note": {
+            "ru": "для новых пользователей с 2021 года; прежний выбор сохраняется",
+            "en": "for new users since 2021; an existing choice is kept"
+          }
+        },
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google / regional",
+          "index": "google",
+          "partial": true,
+          "note": {
+            "ru": "в остальных странах — по региону; полный список Brave не публикует",
+            "en": "elsewhere it depends on the region; Brave publishes no full list"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Address-bar suggestions, Leo",
+          "index": "brave",
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "chrome",
+        "note": {
+          "ru": "Brave шлёт UA Chrome; узнаётся только в браузере (navigator.brave)",
+          "en": "Brave sends Chrome's UA; it can only be detected in the page (navigator.brave)"
+        }
+      },
+      "ai_browser": "brave-leo",
+      "sources": [
+        "https://brave.com/blog/search-and-web-discovery/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "brave.com blog read through search snippets",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "epiphany",
+      "group": "open-source",
+      "name": "GNOME Web (Epiphany)",
+      "vendor": "GNOME",
+      "engine": "WebKit",
+      "platforms": [
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo берёт выдачу в основном из Bing (engines_map: interface DuckDuckGo → bing)",
+            "en": "DuckDuckGo takes most results from Bing (engines_map: interface DuckDuckGo → bing)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Epiphany/|\\(X11;[^)]*\\) AppleWebKit/[\\d.]+ \\(KHTML, like Gecko\\) Version/[\\d.]+ Safari/",
+        "hides_as": "safari",
+        "note": {
+          "ru": "новые версии шлют UA Safari с X11 — так же выглядит любой браузер на WebKitGTK",
+          "en": "new versions send a Safari UA with X11, as does any WebKitGTK browser"
+        }
+      },
+      "note": {
+        "ru": "DuckDuckGo по умолчанию с GNOME 3.10 (2013)",
+        "en": "DuckDuckGo by default since GNOME 3.10 (2013)"
+      },
+      "sources": [
+        "https://mail.gnome.org/archives/commits-list/2013-August/msg10380.html",
+        "https://gitlab.gnome.org/GNOME/epiphany/-/issues/56"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "GNOME commit list and issue read through search snippets; current default not re-checked in code",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "konqueror",
+      "group": "open-source",
+      "name": "Konqueror",
+      "vendor": "KDE",
+      "engine": "Blink",
+      "platforms": [
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "status": "maintenance",
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "configurable (web shortcuts)",
+          "index": null,
+          "note": {
+            "ru": "веб-ярлыки KDE; поисковик по умолчанию зависит от сборки дистрибутива",
+            "en": "KDE web shortcuts; the default depends on the distribution build"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Konqueror/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://apps.kde.org/konqueror/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "date": "2026-12-05"
+    },
+    {
+      "id": "falkon",
+      "group": "open-source",
+      "name": "Falkon (QupZilla)",
+      "vendor": "KDE",
+      "engine": "Blink",
+      "platforms": [
+        "linux",
+        "windows"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "status": "maintenance",
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo берёт выдачу в основном из Bing (engines_map: interface DuckDuckGo → bing)",
+            "en": "DuckDuckGo takes most results from Bing (engines_map: interface DuckDuckGo → bing)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Falkon/|QupZilla/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://apps.kde.org/falkon/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "date": "2026-12-05"
+    },
+    {
+      "id": "qutebrowser",
+      "group": "open-source",
+      "name": "qutebrowser",
+      "vendor": "qutebrowser project",
+      "engine": "Blink",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo берёт выдачу в основном из Bing (engines_map: interface DuckDuckGo → bing)",
+            "en": "DuckDuckGo takes most results from Bing (engines_map: interface DuckDuckGo → bing)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "qutebrowser/",
+        "hides_as": null,
+        "note": {
+          "ru": "токен можно убрать в настройках",
+          "en": "the token can be removed in the settings"
+        }
+      },
+      "sources": [
+        "https://qutebrowser.org/doc/help/settings.html#url.searchengines"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "midori",
+      "group": "open-source",
+      "name": "Midori",
+      "vendor": "Astian",
+      "engine": "Gecko",
+      "platforms": [
+        "linux",
+        "windows",
+        "android"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "configurable",
+          "index": null,
+          "note": {
+            "ru": "с 2024 года Midori — форк Floorp/Firefox; прежний WebKitGTK-Midori заброшен",
+            "en": "since 2024 Midori is a Floorp/Firefox fork; the old WebKitGTK Midori is abandoned"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Midori/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://astian.org/midori-browser/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "waterfox",
+      "group": "open-source",
+      "name": "Waterfox",
+      "vendor": "BrowserWorks",
+      "engine": "Gecko",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Startpage",
+          "index": "google",
+          "partial": true,
+          "note": {
+            "ru": "вторичный источник; Startpage отдаёт выдачу Google",
+            "en": "secondary source; Startpage serves Google results"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Waterfox/",
+        "hides_as": null
+      },
+      "sources": [
+        "https://www.waterfox.net/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "pale-moon",
+      "group": "open-source",
+      "name": "Pale Moon",
+      "vendor": "Moonchild Productions",
+      "engine": "other",
+      "platforms": [
+        "windows",
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo берёт выдачу в основном из Bing (engines_map: interface DuckDuckGo → bing)",
+            "en": "DuckDuckGo takes most results from Bing (engines_map: interface DuckDuckGo → bing)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "PaleMoon/|Goanna/",
+        "hides_as": null
+      },
+      "note": {
+        "ru": "движок Goanna (форк Gecko)",
+        "en": "Goanna engine (a Gecko fork)"
+      },
+      "sources": [
+        "https://www.palemoon.org/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "librewolf",
+      "group": "open-source",
+      "name": "LibreWolf",
+      "vendor": "LibreWolf community",
+      "engine": "Gecko",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo берёт выдачу в основном из Bing (engines_map: interface DuckDuckGo → bing)",
+            "en": "DuckDuckGo takes most results from Bing (engines_map: interface DuckDuckGo → bing)"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "firefox",
+        "note": {
+          "ru": "resistFingerprinting: UA как у Firefox",
+          "en": "resistFingerprinting: a Firefox UA"
+        }
+      },
+      "sources": [
+        "https://librewolf.net/docs/faq/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "tor-browser",
+      "group": "open-source",
+      "name": "Tor Browser",
+      "vendor": "The Tor Project",
+      "engine": "Gecko",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android"
+      ],
+      "regions": [
+        "WW",
+        "RU",
+        "IR"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo (also via its onion service)",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "DuckDuckGo по умолчанию с 6.0.6; «Onionize» переключает на onion-адрес DuckDuckGo",
+            "en": "DuckDuckGo by default since 6.0.6; 'Onionize' switches to DuckDuckGo's onion address"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "firefox",
+        "note": {
+          "ru": "один UA Firefox ESR для всех; IP — выходной узел Tor",
+          "en": "one Firefox ESR UA for everyone; the IP is a Tor exit node"
+        }
+      },
+      "sources": [
+        "https://support.torproject.org/tbb/tbb-24/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "support.torproject.org read through a search snippet",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "mullvad-browser",
+      "group": "open-source",
+      "name": "Mullvad Browser",
+      "vendor": "Mullvad VPN / Tor Project",
+      "engine": "Gecko",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "DuckDuckGo",
+          "index": "bing",
+          "partial": true,
+          "note": {
+            "ru": "Mullvad Leta закрыт 2025-11-27; Mullvad советует DuckDuckGo",
+            "en": "Mullvad Leta shut down on 2025-11-27; Mullvad recommends DuckDuckGo"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "firefox"
+      },
+      "sources": [
+        "https://mullvad.net/en/blog/introducing-mullvad-leta-a-search-engine-used-in-the-mullvad-browser",
+        "https://leta.mullvad.net"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "mullvad.net read through search snippets",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "firefox-esr",
+      "group": "open-source",
+      "name": "Firefox ESR",
+      "vendor": "Mozilla",
+      "engine": "Gecko",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        }
+      ],
+      "ua": {
+        "pattern": null,
+        "hides_as": "firefox",
+        "note": {
+          "ru": "UA как у Firefox той же версии",
+          "en": "the same UA as Firefox of that version"
+        }
+      },
+      "note": {
+        "ru": "по умолчанию в Debian, корпоративных сборках; поиск как у Firefox",
+        "en": "default in Debian and corporate builds; search as in Firefox"
+      },
+      "sources": [
+        "https://www.mozilla.org/en-US/firefox/enterprise/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "chromium",
+      "group": "open-source",
+      "name": "Chromium (distribution builds)",
+      "vendor": "The Chromium Project",
+      "engine": "Blink",
+      "platforms": [
+        "linux",
+        "windows",
+        "macos"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google (varies by distribution)",
+          "index": "google",
+          "partial": true,
+          "note": {
+            "ru": "дистрибутив может поменять поисковик (Debian, Ubuntu snap, Fedora, Arch…); Ungoogled Chromium — без Google",
+            "en": "a distribution may change the engine (Debian, Ubuntu snap, Fedora, Arch…); Ungoogled Chromium ships without Google"
+          }
+        }
+      ],
+      "ua": {
+        "pattern": "Chromium/",
+        "hides_as": "chrome",
+        "note": {
+          "ru": "большинство сборок шлют UA Chrome; токен Chromium/ — у части старых сборок",
+          "en": "most builds send Chrome's UA; only some older builds keep Chromium/"
+        }
+      },
+      "sources": [
+        "https://www.chromium.org/developers/how-tos/get-the-code/"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "android-webview",
+      "group": "in-app",
+      "name": "Android WebView (unknown app)",
+      "vendor": "Google",
+      "engine": "Blink",
+      "platforms": [
+        "android"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "; wv\\)",
+        "hides_as": null,
+        "note": {
+          "ru": "Telegram, мессенджеры и любые приложения со встроенным WebView",
+          "en": "Telegram, messengers and any app with a built-in WebView"
+        }
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developer.chrome.com/docs/multidevice/user-agent/"
+      ],
+      "checked": "secondary",
+      "checked_note": "the '; wv)' marker is in Chrome's UA documentation (not opened this time)",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "ios-webview",
+      "group": "in-app",
+      "name": "iOS WKWebView (unknown app)",
+      "vendor": "Apple",
+      "engine": "WebKit",
+      "platforms": [
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [],
+      "ua": {
+        "pattern": "\\((?:iPhone|iPad|iPod);(?!.*\\bSafari/).*AppleWebKit/",
+        "hides_as": null,
+        "note": {
+          "ru": "UA без Safari/ и Version/ — встроенное окно приложения",
+          "en": "a UA without Safari/ and Version/ is an app's built-in view"
+        }
+      },
+      "note": {
+        "ru": "встроенный браузер приложения: поиска нет, реферер часто пустой — визит в аналитике выглядит как «прямой заход»",
+        "en": "an app's built-in browser: no search, the referrer is often empty, so the visit looks like 'direct' traffic in analytics"
+      },
+      "sources": [
+        "https://developer.apple.com/documentation/webkit/wkwebview"
+      ],
+      "checked": "secondary",
+      "ai_browser": null,
+      "surfaces": [],
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "chrome",
+      "group": "major",
+      "name": "Google Chrome",
+      "vendor": "Google",
+      "engine": "Blink",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "chromeos",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        },
+        {
+          "regions": [
+            "EEA"
+          ],
+          "engine": "choice screen",
+          "index": "google",
+          "partial": true,
+          "note": {
+            "ru": "в EEA Chrome показывает экран выбора поисковика (DMA, 2024); в Великобритании — по MSCA",
+            "en": "in the EEA Chrome shows a search-engine choice screen (DMA, 2024); in the UK under the MSCA"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Omnibox suggestions",
+          "index": "google",
+          "bots": [
+            "Googlebot"
+          ]
+        },
+        {
+          "name": "New-tab Discover feed (Android, iOS)",
+          "index": "google",
+          "bots": [
+            "Googlebot"
+          ]
+        },
+        {
+          "name": "Gemini in Chrome / AI Mode",
+          "index": "google",
+          "bots": [
+            "Googlebot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "Chrome/|CriOS/",
+        "hides_as": null,
+        "note": {
+          "ru": "под Chrome прячутся Brave, Vivaldi, Arc/Dia, Ecosia и многие Chromium-сборки",
+          "en": "Brave, Vivaldi, Arc/Dia, Ecosia and many Chromium builds hide as Chrome"
+        }
+      },
+      "ai_browser": "chrome-gemini",
+      "sources": [
+        "https://www.google.com/chrome/choicescreen/",
+        "https://www.google.com/chrome/choicescreen/msca/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "google.com/chrome/choicescreen read through search snippets",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "firefox",
+      "group": "major",
+      "name": "Mozilla Firefox",
+      "vendor": "Mozilla",
+      "engine": "Gecko",
+      "platforms": [
+        "windows",
+        "macos",
+        "linux",
+        "android",
+        "ios"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        },
+        {
+          "regions": [
+            "RU",
+            "BY",
+            "KZ",
+            "TR"
+          ],
+          "engine": "Google",
+          "index": "google",
+          "note": {
+            "ru": "Яндекс и Mail.ru убраны из умолчаний в 98.0.1 (2022-03-14), пользователи переключены на Google",
+            "en": "Yandex and Mail.ru were removed as defaults in 98.0.1 (2022-03-14); users were moved to Google"
+          }
+        },
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu",
+          "note": {
+            "ru": "китайская сборка (вторичный источник)",
+            "en": "the China build (secondary source)"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Address-bar suggestions (Firefox Suggest)",
+          "index": "google",
+          "bots": [
+            "Googlebot"
+          ]
+        },
+        {
+          "name": "New-tab Stories (Pocket successor)",
+          "index": null,
+          "bots": []
+        }
+      ],
+      "ua": {
+        "pattern": "Firefox/|FxiOS/",
+        "hides_as": null
+      },
+      "ai_browser": "firefox",
+      "sources": [
+        "https://www.bleepingcomputer.com/news/software/mozilla-firefox-removes-russian-search-providers-over-misinformation-concerns",
+        "https://support.mozilla.org/"
+      ],
+      "checked": "secondary",
+      "checked_note": "support.mozilla.org not opened; the Russia change from tech press",
+      "status": "active",
+      "date": "2026-12-05"
+    },
+    {
+      "id": "safari",
+      "group": "major",
+      "name": "Safari (macOS, iOS, iPadOS)",
+      "vendor": "Apple",
+      "engine": "WebKit",
+      "platforms": [
+        "macos",
+        "ios",
+        "ipados",
+        "visionos"
+      ],
+      "regions": [
+        "WW"
+      ],
+      "default_search": [
+        {
+          "regions": [
+            "WW"
+          ],
+          "engine": "Google",
+          "index": "google"
+        },
+        {
+          "regions": [
+            "CN"
+          ],
+          "engine": "Baidu",
+          "index": "baidu",
+          "note": {
+            "ru": "в материковом Китае; вторичный источник",
+            "en": "in mainland China; secondary source"
+          }
+        },
+        {
+          "regions": [
+            "JP"
+          ],
+          "engine": "choice screen",
+          "index": "google",
+          "partial": true,
+          "note": {
+            "ru": "iOS 26.2 показывает экран выбора в Японии (закон о смартфонах)",
+            "en": "iOS 26.2 shows a choice screen in Japan (smartphone act)"
+          }
+        }
+      ],
+      "surfaces": [
+        {
+          "name": "Safari Suggestions",
+          "index": "apple",
+          "bots": [
+            "Applebot"
+          ]
+        },
+        {
+          "name": "Siri Suggestions",
+          "index": "apple",
+          "bots": [
+            "Applebot"
+          ]
+        },
+        {
+          "name": "Spotlight",
+          "index": "apple",
+          "bots": [
+            "Applebot"
+          ]
+        }
+      ],
+      "ua": {
+        "pattern": "Version/[\\d.]+ (?:Mobile/\\S+ )?Safari/",
+        "hides_as": null,
+        "note": {
+          "ru": "проверяется последним: Version/…Safari/ есть и у других WebKit-браузеров",
+          "en": "checked last: other WebKit browsers also carry Version/…Safari/"
+        }
+      },
+      "ai_browser": "safari",
+      "sources": [
+        "https://support.apple.com/en-us/119829",
+        "https://www.macrumors.com/2025/11/05/japan-safari-choice-ios-26-2/"
+      ],
+      "checked": "official-page-search",
+      "checked_note": "support.apple.com (About Applebot: Spotlight, Siri, Safari) read through search snippets; host not reachable",
+      "status": "active",
+      "date": "2026-12-05"
+    }
+  ]
+}

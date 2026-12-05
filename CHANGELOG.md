@@ -1,5 +1,141 @@
 # Changelog
 
+## 2.3.0 — 2026-12-05
+
+### Added
+
+* **Ordinary browsers as a traffic source.** New registry `indexgap/data/browsers.json`
+  (source and date at the top, 63 entries): major browsers (Chrome, Safari, Edge, Firefox,
+  Samsung Internet, Opera, Opera Mini, Opera GX, Brave, Vivaldi, the DuckDuckGo browser,
+  Arc/Dia), legacy ones (Internet Explorer 11, retired 2022-06-15, with IE mode in Edge
+  supported through at least 2029 — an IE visitor searches through Edge and Bing; Edge
+  Legacy; Opera Presto), Linux and open-source ones (Chromium distribution builds, Firefox
+  ESR, LibreWolf, Waterfox, Pale Moon, GNOME Web, Konqueror, Falkon, Midori, qutebrowser,
+  Tor Browser, Mullvad Browser), regional ones (Yandex Browser, UC, QQ, 360, Sogou, Quark,
+  Huawei, Xiaomi, vivo, OPPO, Naver Whale, Cốc Cốc, Seznam, Atom, Ecosia, Puffin, KaiOS,
+  Amazon Silk) and in-app browsers (Facebook, Instagram, Messenger, WeChat, TikTok, LINE,
+  KakaoTalk, NAVER app, Snapchat, X, LinkedIn, Pinterest, VK, the Google app, Telegram,
+  WhatsApp, generic Android and iOS WebViews). Each entry has engine, platforms, regions,
+  status, default search by region as engines-map index ids (including the new Petal,
+  Sogou, 360, Shenma and Daum indexes; Ecosia splits between Staan in FR/DE and Bing),
+  native search surfaces with the crawlers that feed them (Safari Suggestions, Siri
+  Suggestions and Spotlight → Applebot), a User-Agent pattern or the browser it hides as, a
+  link to `ai_browsers.json`, sources and `checked` (official-page, official-page-search,
+  secondary).
+* **`indexgap/browsers.py`**: `classify(user_agent)` (in-app browsers first, Safari last),
+  `default_search()` / `default_index()` by country (country → EEA → worldwide), and the
+  visitors' summary.
+* **`doctor --logs`: visitors' browsers.** A short block with the top browsers of people's
+  page requests, the share of in-app browsers (no search, often no referrer, so "direct" in
+  analytics) and, when it is not all Google, the indexes those browsers search by default.
+  With exactly one market in `indexgap.json` its country picks the regional default. JSON
+  key `visitor_browsers`; `read_logs` returns the raw counts as `people_browsers`.
+
+* **Arabic-speaking markets.** `markets.json` gains SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ,
+  TN, IQ and LB (StatCounter, 2026-06…2026-09, approximate), each with a note that Persian
+  and Urdu share the script, and the aliases `KSA` and `UAE`. New market groups:
+  `--countries ARAB` expands to all thirteen, `--countries GCC` to the Gulf states. Also new:
+  TW (Bing ≈19% with Yahoo! 奇摩, so Bing is required), HK, IN, UA and NG. CN is rewritten
+  with ranges and 360 Search (Haosou) and Sogou; StatCounter's Yandex share in CN is left out
+  as a measurement artefact, and the note says why. KR gains Daum.
+* **Regional and independent indexes.** `engines_map.json` adds `petal` (Petal Search),
+  `sogou`, `so360` (360 Search), `shenma` (Shenma / Quark) and `daum`, with their
+  interfaces (WeChat search, UC Browser, Quark, Huawei Browser). Each has a `webmaster`
+  field naming its console; the table prints it on rows that are not green, because
+  IndexGap cannot read that console's export yet. New scope `independent` for `mojeek` and
+  `yep`: they are listed and never required. Ecosia is split between Bing (worldwide) and
+  Staan (FR, DE); Startpage and Yahoo! 奇摩 are mapped to their indexes.
+* **Crawlers.** `bots.json` adds PetalBot, Sogou web spider, 360Spider, YisouSpider and
+  Daumoa (`checked: not-verified`, no IP lists or rDNS), and AhrefsBot and YepBot
+  (`official-page-search`, 2026-12-05; AhrefsBot also crawls for Yep). `index_of_bot` falls
+  back to the registry's `index` field for bots whose index lists none.
+* **`rtl-no-dir`.** An Arabic, Persian, Urdu, Hebrew or other right-to-left page (by its
+  `lang`, or by its text when there is no `lang`) without `dir="rtl"` on `<html>` or the
+  text's container, or with `dir="ltr"` on `<html>`, is a warning.
+* **hreflang.** Alpha-3 regions (`ar-KSA`, `en-UAE`, `ar-EGY`) get the alpha-2 fix; a
+  language repeated as a region (`ar-AR` targets Argentina, `bn-BN` Brunei) is flagged as a
+  Facebook locale; `no` and `nb` (or `zh-Hant-TW` and `zh-TW`) pointing at different URLs
+  get a note that they address the same readers.
+* **Arabic currencies.** KWD, BHD, OMR, JOD, IQD, DZD, TND, LBP, LYD, YER and SYP are read
+  as prices, as are the Arabic words (ريال, درهم, دينار, جنيه and their case forms) and
+  abbreviations (د.إ, ر.س, ج.م, د.ك …); `120 د.إ` on a page and `AED 120` in data are one
+  fact. `MAD` counts only in capitals.
+* **Dates.** Arabic month names (Gulf/Egyptian, Levantine, Maghreb sets) with Western or
+  Arabic-Indic digits, Dutch and Czech months are read as dates on pages; Hijri months and
+  `هـ` are not read as facts.
+
+* **Stability labels.** Every command is stable, experimental or deprecated, as described
+  in the new `STABILITY.md`: stable commands, flags, JSON keys and finding codes do not
+  change or disappear within 2.x; experimental ones may change in a minor release.
+  Experimental: `analytics`, `domain-check`, `entity`, `listings`, `maps`, `timeline`. The
+  label is shown in `indexgap --help`, in the command's own `--help`, in the new
+  `api.commands()` (`name`, `stability`, `replacement`) and in the MCP tool list
+  (`_meta["indexgap/stability"]`, plus a note in the description of experimental tools).
+
+### Changed
+
+* **README rewritten around a new positioning.** "IndexGap finds what keeps your pages out
+  of search and AI indexes — and tells you exactly what to fix" replaces "lint your
+  programmatic SEO pipeline". `README.md` and `README.ru.md` are now short and share one
+  structure: install, a quick start along the main workflow (`check` → `brief` → fix →
+  `diff` → `sitemap` / `indexnow` → `doctor`), six things it finds, the search engines, AI
+  surfaces and markets covered (including the Arabic-speaking markets), CI and agents, the
+  commands with an experimental group (`domain-check`, `analytics`, `listings`, `entity`,
+  `maps`, `timeline`) and `notify` marked deprecated, stability, what it does not do, and
+  links. Detail that no longer fits moved to the guides.
+* **Guides reorganised.** In `tools/guide/en.md` the "What it does not claim" section held
+  most of the AI-visibility material; it now lives in "AI search, honestly" (cite and
+  prompts, the brand off the site, crawlers, AI browsers and visitors in the logs, AI
+  visits in analytics), keys move to "Keys and connectors", rank-tracker exports to "Demand
+  without a page", `domain-check` to its own section, and China, run history and
+  `doctor --baseline` to the funnel. "What it does not claim" is short again. The Russian
+  guide gets the same split and the same section order; the install sections gain the demo,
+  `init`, `status` and project defaults from the old READMEs.
+* The `indexgap-aeo-fix` skill is shorter and produces a ranked list of gaps — what is
+  missing, on which page, the evidence from the report and the fix — instead of telling
+  the agent to write answer pages, comparison pages or messages to third-party sites.
+* `init --key` and the `ai-never-crawled` fix suggest `indexgap indexnow push --source
+  manifest` instead of `notify`. `indexgap profiles` marks `product` as deprecated.
+* `init` picks `saas` instead of the deprecated `product` for a small all-HTML site, so the
+  page-type check now runs there. The agent skills and the docs site say `indexnow push`
+  instead of `notify`.
+* The China demand note of `doctor --market CN` and the keyword-grouping examples are
+  niche-neutral.
+* Tests reorganised by topic (`tests/README.md`): 175 files, most named after the release
+  that added them, are now 65 topic files (`test_pages_*`, `test_facts_*`, `test_index_*`,
+  `test_submit_*`, `test_ai_*`, `test_demand_*`, `test_cli_*`, `test_storage_*`,
+  `test_report_*`, `test_data_*`). No test logic changed; the suite runs the same 3 625 tests.
+
+### Deprecated
+
+Each keeps working until 3.0 and prints one warning per run to stderr (never stdout, so
+JSON stays parseable) naming the replacement; `INDEXGAP_NO_DEPRECATION=1` hides them.
+
+* `indexgap notify` → `indexgap indexnow push --source manifest` (same flags and output).
+* `check --gsc FILE` and `doctor --gsc FILE` → `--indexed google=FILE`.
+* `integrations --no-check` → drop it; it has no effect.
+* The `product` profile → `saas` (same thresholds plus the page-type check), or `app` for
+  a mobile app's site. Applies to `--profile`, `"profile"` in `indexgap.json` and
+  portfolio projects.
+* `engines --map` → `indexgap markets`.
+
+### Fixed
+
+* `indexgap <command> --help` printed the empty group headers of the top-level help
+  ("Every day:", "Indexing:", "AI visibility:", "Setup:", "One-off:"). Command help is
+  plain argparse help again, with positional arguments in their own section.
+* Before Python 3.13 a directory written after the flags
+  (`indexgap indexnow push --source manifest ./public`) was rejected as an unrecognised
+  argument. Late optional positionals are now filled on every Python version.
+* A date written with a month name (`15 марта 2026`, `2026年3月15日`) in a data cell was read
+  as a number, and the page's date was compared with it as a figure.
+* Titles and descriptions that differ only in harakat, hamza on alef or tatweel were not
+  reported as duplicates, and the same H1 with diacritics counted as different from the
+  title.
+* The Arabic currency abbreviations split on their dot, so a price with `د.إ` was never
+  compared.
+
+
 ## 2.2.0 — 2026-12-05
 
 ### Added

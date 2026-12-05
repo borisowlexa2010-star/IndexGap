@@ -33,7 +33,7 @@ from collections import Counter, defaultdict, deque
 from . import hreflang
 from .core import EMPTY_MOUNT, INERT, NOT_LIVE, SourceError, drop_spans, is_dense
 from .core import drop_markup_attributes
-from .core import ALWAYS_SKIP, fold, tokenize, url_key
+from .core import ALWAYS_SKIP, fold, fold_arabic, tokenize, url_key
 from urllib.parse import unquote, urlsplit
 from .publish import indexable
 from .settings import display_width, text_volume
@@ -1828,9 +1828,11 @@ def technical_issues(pages: list, cfg: dict = None, language: str = "",
         if p.title:
             # «İSTANBUL» и «İstanbul» — один заголовок: `lower()` оставлял у «i»
             # комбинируемую точку, а турецкое «I» читал как «i», а не «ı».
-            titles[(language, fold(_INVISIBLE.sub("", p.title).strip(), language))].append(p.url)
+            # «مَرحبا» и «مرحـبا» — тоже один: огласовки и татвиль снимаются.
+            titles[(language, fold(fold_arabic(_INVISIBLE.sub("", p.title)).strip(),
+                                   language))].append(p.url)
         if p.description:
-            descriptions[(language, fold(_INVISIBLE.sub("", p.description).strip(),
+            descriptions[(language, fold(fold_arabic(_INVISIBLE.sub("", p.description)).strip(),
                                          language))].append(p.url)
 
     for p in pages:
@@ -1957,7 +1959,7 @@ CODE_WEIGHT = {
     "hreflang-static-cluster": 4, "hreflang-canonical-conflict": 5,
     "hreflang-no-self": 5, "hreflang-no-return": 6, "hreflang-in-body": 6,
     "hreflang-target-blocked": 7, "hreflang-missing": 12, "hreflang-bad-code": 13,
-    "hreflang-lang-mismatch": 15, "hreflang-conflict": 14, "hreflang-relative": 13, "hreflang-unknown-target": 19, "lang-script-mismatch": 12, "lang-text-mismatch": 12, "fact-drift": 20,
+    "hreflang-lang-mismatch": 15, "hreflang-conflict": 14, "hreflang-relative": 13, "hreflang-unknown-target": 19, "lang-script-mismatch": 12, "lang-text-mismatch": 12, "rtl-no-dir": 11, "fact-drift": 20,
     "robots-blocks-page": 5, "orphan": 6, "unreachable": 7, "hub-missing-links": 8,
     "jsonld-mismatch": 9, "microdata-mismatch": 9, "no-viewport": 10, "stale-year": 11, "heavy-html": 11, "near-duplicate": 8, "low-uniqueness": 9,
     "template-skeleton": 10, "same-opening": 11, "thin": 12,
@@ -3223,6 +3225,7 @@ def run_all(pages: list, home_url: str = None, cfg: dict = None,
     living = [p for p in pages if p.url not in shells]
     issues += signals.page_signals(living)
     issues += signals.lang_script(living)
+    issues += signals.rtl_direction(living)
     issues += signals.stale_years([p for p in living if p.url not in spared],
                                   base_path=urlsplit(home_url).path if home_url else "")
     # Двойник с canonical на другую страницу — не ребёнок, которого хаб забыл.

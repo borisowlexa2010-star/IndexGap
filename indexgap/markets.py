@@ -52,6 +52,13 @@ def _aliases() -> dict:
     return out
 
 
+def groups_map() -> dict:
+    """Группы рынков из данных: `ARAB` — все арабоязычные страны карты, `GCC` — Залив."""
+    countries = data()["countries"]
+    return {str(name).upper(): [c for c in members if c in countries]
+            for name, members in (data().get("groups") or {}).items()}
+
+
 def parse(value) -> tuple:
     """
     Коды стран из `--countries RU,KZ` или из `"markets"` в indexgap.json.
@@ -74,10 +81,17 @@ def parse(value) -> tuple:
         raise SourceError(tr("markets в indexgap.json — список кодов стран "
                              "(\"RU\", \"KZ\"), а там {a0}", a0=repr(value)[:40]))
     aliases = _aliases()
+    groups = groups_map()
     good, bad = [], []
     for item in items:
         code = item.strip().upper()
         if not code:
+            continue
+        if code in groups:
+            # Группа рынков (`ARAB`, `GCC`) — все её страны по порядку.
+            for member in groups[code]:
+                if member not in good:
+                    good.append(member)
             continue
         if code in aliases:
             if aliases[code] not in good:
@@ -89,7 +103,7 @@ def parse(value) -> tuple:
 
 def unknown_note(bad: list) -> str:
     return tr("рынков {a0} в карте нет — известны: {a1}",
-              a0=", ".join(bad), a1=", ".join(known()))
+              a0=", ".join(bad), a1=", ".join(known() + sorted(groups_map())))
 
 
 def _share(value) -> tuple:

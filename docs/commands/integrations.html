@@ -123,7 +123,7 @@ printf %s "$KEY" | indexgap integrations set OPENAI_API_KEY --send
 indexgap integrations unset OPENAI_API_KEY
 indexgap integrations where                 # env / project file / key store per key
 </code></pre>
-<p><code>notify</code> takes the IndexNow key from <code>INDEXNOW_KEY</code> when
+<p><code>indexnow push</code> takes the IndexNow key from <code>INDEXNOW_KEY</code> when
 <code>--key</code> is not given.</p>
 <h2>CI: secrets to the environment</h2>
 <p>In CI nothing needs to be on disk. Put the keys in the repository's secrets and map them
@@ -132,7 +132,7 @@ to the step's environment:</p>
   env:
     INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
     YANDEX_WEBMASTER_TOKEN: ${{ secrets.YANDEX_WEBMASTER_TOKEN }}
-  run: indexgap notify --send --yandex-recrawl
+  run: indexgap indexnow push --source manifest --send --yandex-recrawl
 </code></pre>
 <h2>For new integrations</h2>
 <p>A new service registers its variable in <code>indexgap/data/integrations.json</code>
@@ -176,24 +176,16 @@ positions without impressions are not imported.</li>
                              [--connectors] [--json]
                              [{list,setup,set,unset,where}] [name]
 
-Every day:
-
-Indexing:
-
-AI visibility:
-
-Setup:
-
-One-off:
-
-options:
-  -h, --help            show this help message and exit
+positional arguments:
   {list,setup,set,unset,where}
                         list — the list (default); setup — enter keys step by
                         step; set NAME — save a key from stdin; unset NAME —
                         remove it; where — where each key comes from
   name                  for set and unset: a variable (OPENAI_API_KEY) or an
                         integration (openai)
+
+options:
+  -h, --help            show this help message and exit
   --send                check each configured key with one free request; skip
                         where there is no free one. Uses the network. With set
                         and setup, checks the saved key
@@ -211,8 +203,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.2.0.</p>
-  <p>indexgap 2.2.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.3.0.</p>
+  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

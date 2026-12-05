@@ -407,7 +407,8 @@ def detect_profile(root: str, content_dir: str, dataset: str) -> tuple:
     if dataset:
         return "catalog", tr("рядом лежит датасет {a0}", a0=os.path.basename(dataset))
     if pages <= 40 and html / pages >= 0.6:
-        return "product", tr("{a0} страниц, почти все собранный HTML — похоже на лендинги", a0=pages)
+        # `product` устарел (снимается в 3.0): те же пороги и проверка типов страниц — `saas`.
+        return "saas", tr("{a0} страниц, почти все собранный HTML — похоже на лендинги", a0=pages)
     if short / pages >= 0.5:
         return "ugc", tr("датасета нет, {a0} из {a1} страниц короткие — похоже на ленту", a0=short, a1=pages)
     return "catalog", tr("{a0} страниц без явных признаков другого типа", a0=pages)

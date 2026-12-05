@@ -126,8 +126,8 @@ MESSAGES = {
     "  (потеряно {a0}: {a1})": "  (lost {a0}: {a1})",
     "  .gitignore — дописаны служебные файлы":
         "  .gitignore — working files appended",
-    "  indexgap notify {a0} --site {a1} --key {a2} --write-key --key-dir <каталог публикации>":
-        "  indexgap notify {a0} --site {a1} --key {a2} --write-key --key-dir "
+    "  indexgap indexnow push {a0} --source manifest --site {a1} --key {a2} --write-key --key-dir <каталог публикации>":
+        "  indexgap indexnow push {a0} --source manifest --site {a1} --key {a2} --write-key --key-dir "
         "<publish directory>",
     "  {a0:<24} {a1} проекта: {a2}{a3}": "  {a0:<24} {a1} projects: {a2}{a3}",
     "  {a0} — блок для Codex": "  {a0} — the block for Codex",

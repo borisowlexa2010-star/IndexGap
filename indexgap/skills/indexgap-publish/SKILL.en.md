@@ -29,11 +29,11 @@ description: >
    With a copy of what is in production, `indexgap diff ./prod-build ./out --strict` lists pages
    that disappear or close and template changes. Show anything critical to the person before deploying.
 3. Deploy. Confirm that `https://site/<key>.txt` and one changed page are live.
-4. `indexgap notify` as a dry run → show the person → `--send` once they explicitly agree.
+4. `indexgap indexnow push --source manifest` as a dry run → show the person → `--send` once they explicitly agree.
 
-`notify` marks addresses as sent from the hash of the local text. Sent before
+`indexnow push` marks addresses as sent from the hash of the local text. Sent before
 the deploy, the engine crawls the old version and the change is never sent
-again. The queue fills up even while critical findings are open: `notify` only
+again. The queue fills up even while critical findings are open: `indexnow push` only
 warns when `indexgap-check.json` in the current directory has them on the pages
 being sent.
 
@@ -66,14 +66,14 @@ manifest beside the pages is still picked up — move it next to `indexgap.json`
 ## IndexNow
 
 ```bash
-indexgap notify ./out --site https://example.com --key <your-key>
+indexgap indexnow push ./out --source manifest --site https://example.com --key <your-key>
 ```
 
 The key: 8–128 latin characters, digits and hyphens (a uuid without braces
 works). It also becomes the file `<key>.txt` at the **site root**:
 
 ```bash
-indexgap notify ./out --site https://example.com --key <your-key> \
+indexgap indexnow push ./out --source manifest --site https://example.com --key <your-key> \
     --write-key --key-dir ./out
 ```
 

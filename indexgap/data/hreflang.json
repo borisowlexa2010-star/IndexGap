@@ -1,6 +1,6 @@
 {
  "source": "Google Search Central, 'Tell Google about localized versions of your page' (developers.google.com/search/docs/specialty/international/localized-versions): language in ISO 639-1, optional script in ISO 15924, optional region in ISO 3166-1 alpha-2; codes outside those standards, such as es-419, are not supported; EU, UN and UK have no effect. Code lists: ISO 639-1 (184 codes), ISO 15924 registry, ISO 3166-1 alpha-2 (249 codes).",
- "date": "2026-12-04",
+ "date": "2026-12-05",
  "iso639_1": [
   "ab",
   "aa",
@@ -828,6 +828,12 @@
   "gag": "",
   "sah": ""
  },
+ "alpha3_regions": {"KSA": "SA", "SAU": "SA", "UAE": "AE", "ARE": "AE", "EGY": "EG", "QAT": "QA", "KWT": "KW", "BHR": "BH", "OMN": "OM", "JOR": "JO", "MAR": "MA", "DZA": "DZ", "TUN": "TN", "IRQ": "IQ", "LBN": "LB", "LBY": "LY", "SYR": "SY", "YEM": "YE", "PSE": "PS", "SDN": "SD", "USA": "US", "GBR": "GB", "DEU": "DE", "FRA": "FR", "ESP": "ES", "RUS": "RU", "CHN": "CN", "TWN": "TW", "HKG": "HK", "JPN": "JP", "KOR": "KR", "IND": "IN", "BRA": "BR", "PRT": "PT", "MEX": "MX", "CAN": "CA", "AUS": "AU", "TUR": "TR", "IRN": "IR", "PAK": "PK"},
+ "alpha3_note": "ISO 3166-1 alpha-3 codes (and the common KSA, UAE) that people put where hreflang needs alpha-2; the value is the alpha-2 code.",
+ "doubled_region": {"ar": "Argentina", "bn": "Brunei", "ms": "Montserrat", "sr": "Suriname", "ml": "Mali", "ne": "Niger", "sl": "Sierra Leone", "km": "Comoros", "gu": "Guam", "sv": "El Salvador", "ca": "Canada", "ps": "Palestine", "bs": "Bahamas", "ga": "Gabon", "gl": "Greenland", "kn": "Saint Kitts and Nevis", "be": "Belgium", "my": "Malaysia", "ky": "Cayman Islands", "cy": "Cyprus", "sd": "Sudan", "tg": "Togo", "tk": "Tokelau", "tt": "Trinidad and Tobago", "pa": "Panama"},
+ "doubled_note": "A language code repeated as a region (ar-AR, the Facebook-style locale) names a real country that is not where the language is spoken: ar-AR is Arabic for Argentina.",
+ "same_readers": [["no", "nb"], ["no-NO", "nb-NO"], ["zh-Hans-CN", "zh-CN"], ["zh-Hant-TW", "zh-TW"], ["zh-Hant-HK", "zh-HK"]],
+ "same_readers_note": "Pairs of codes that address the same readers: no is the Norwegian macrolanguage and almost all written Norwegian is Bokmål (nb); a script subtag adds nothing when the region already implies it. Two such codes on different URLs split one audience between two versions.",
  "zh_equivalent": {
   "Hans": [
    "CN"

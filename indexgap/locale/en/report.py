@@ -455,4 +455,7 @@ MESSAGES = {
     "На языке части страниц сайта пакет не может подтвердить ИИ-ответы Google (AI Overviews, AI Mode).":
         "For the language of some of the site's pages the package cannot confirm Google's AI "
         "answers (AI Overviews, AI Mode).",
+    "Страница на арабском, фарси, урду или иврите без dir=\"rtl\": текст выведен слева направо.":
+        "An Arabic, Persian, Urdu or Hebrew page without dir=\"rtl\": the text is laid out "
+        "left to right.",
 }

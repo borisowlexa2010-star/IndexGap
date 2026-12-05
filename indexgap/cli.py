@@ -7,7 +7,7 @@
     indexgap check   ./content --site https://example.com
     indexgap diff    ./prod ./out --site https://example.com
     indexgap sitemap ./content --site https://example.com --out-dir ./public
-    indexgap notify  ./content --site https://example.com --key <свой-ключ>
+    indexgap indexnow push ./content --source manifest --site https://example.com --key <свой-ключ>
     indexgap doctor  ./content --site https://example.com --sitemap ./public/sitemap.xml
     indexgap fetch   https://example.com --out-dir ./live   ← когда сборки нет
 
@@ -31,6 +31,7 @@ from urllib.parse import urlsplit
 
 from . import argparse_ru
 from . import i18n
+from . import stability
 from .i18n import N_, tr
 from .core import (SourceError, check_site_url, default_jobs, load_manifest, load_pages,
                    read_json_object, save_manifest, url_key, write_file)
@@ -74,6 +75,7 @@ class _LazyModule:
 
 aeo = _LazyModule("aeo", "aeo")
 ai_browsers = _LazyModule("ai_browsers", "ai_browsers")
+browsers = _LazyModule("browsers", "browsers")
 ai_languages = _LazyModule("ai_languages", "ai_languages")
 analytics = _LazyModule("analytics", "analytics")
 bing_webmaster = _LazyModule("bing_webmaster", "bing_webmaster")
@@ -2126,6 +2128,11 @@ def cmd_doctor(args):
     market_codes, market_bad = markets.parse(project.get("markets"))
     if market_bad:
         notes.append(markets.unknown_note(market_bad))
+    # Браузеры людей по логам: поисковик по умолчанию зависит от страны, а она
+    # известна, только если рынок у проекта один.
+    visitor_browsers = (browsers.summary(Counter(logs.get("people_browsers") or {}),
+                                         country=market_codes[0] if len(market_codes) == 1 else "")
+                        if logs else None)
     market_layer = (markets.layer(market_codes, by_engine=by_engine, cited=cited)
                     if market_codes else None)
     if market_layer and market_layer["issues"]:
@@ -2175,6 +2182,8 @@ def cmd_doctor(args):
     _print_ai_referrals(referrals)
     map_referrals = (logs or {}).get("map_referrals")
     _print_map_referrals(map_referrals)
+    for line in browsers.lines(visitor_browsers):
+        print(line)
     probe = crawlers.probe_bots(args.site) if probe_bots else None
     _print_probe(probe)
     if probe and probe.get("blocked"):
@@ -2285,6 +2294,7 @@ def cmd_doctor(args):
                             "ai_referrals": referrals,
                             "map_referrals": map_referrals,
                             "ai_browser_agents": browser_agents,
+                            "visitor_browsers": visitor_browsers,
                             "foreign": foreign, "live": live, "near_page_one": near,
                             "bot_probe": probe,
                             **({"markets": {k: v for k, v in market_layer.items()
@@ -2990,7 +3000,7 @@ def cmd_init(args):
         key = install.new_indexnow_key()
         print(tr("\nНовый ключ IndexNow для ЭТОГО проекта: {a0}", a0=key))
         print(tr("  Он привязан к домену файлом в корне сайта. Ключ от другого проекта здесь не сработает — протокол ответит 403."))
-        print(tr("  indexgap notify {a0} --site {a1} --key {a2} --write-key --key-dir <каталог публикации>", a0=shlex.quote(_posix(d['content'])), a1=shlex.quote(d['site'].rstrip('/')), a2=key))
+        print(tr("  indexgap indexnow push {a0} --source manifest --site {a1} --key {a2} --write-key --key-dir <каталог публикации>", a0=shlex.quote(_posix(d['content'])), a1=shlex.quote(d['site'].rstrip('/')), a2=key))
     return 0
 
 
@@ -3771,6 +3781,7 @@ def cmd_engines(args):
     красный по фактам прогона. Сеть не нужна: читаются только файлы.
     """
     if getattr(args, "map", False):
+        stability.warn("engines-map")
         return cmd_markets(args)
     if args.portfolio:
         return _engines_portfolio(args)
@@ -4268,6 +4279,9 @@ def cmd_profiles(args):
     for name in sorted(profiles.PROFILES):
         profile = profiles.PROFILES[name]
         print(f"  {name}  —  {tr(profile['title'])}")
+        if name == "product":
+            print(tr("      устарел: будет удалён в {a0}; вместо него — saas, для сайта "
+                     "мобильного приложения — app", a0=stability.REMOVAL))
         print(f"      {tr(profile['about'])}")
         for note in profile["notes"]:
             print(f"      · {tr(note)}")
@@ -5139,7 +5153,9 @@ class _RootParser(argparse.ArgumentParser):
                 if name not in known or name in listed:
                     continue
                 listed.add(name)
-                lines = textwrap.wrap(known[name], width - 18) or [""]
+                mark = stability.label(name)
+                text = f"{mark} {known[name]}" if mark else known[name]
+                lines = textwrap.wrap(text, width - 18) or [""]
                 out.append(f"  {name:<14}  {lines[0]}")
                 out.extend(f"  {'':<14}  {line}" for line in lines[1:])
         formatter = self._get_formatter()
@@ -5871,6 +5887,19 @@ def _add_index_parsers(sub):
     p.set_defaults(func=cmd_fetch)
 
 
+def _warn_deprecated(args) -> None:
+    """Устаревшие команды и флаги: работают как раньше, предупреждение — в stderr."""
+    if getattr(args, "cmd", None) in stability.DEPRECATED_COMMANDS:
+        stability.warn(args.cmd)
+    if getattr(args, "gsc", None):
+        stability.warn("gsc")
+    if getattr(args, "cmd", None) == "integrations" and getattr(args, "no_check", False):
+        stability.warn("integrations-no-check")
+    if (getattr(args, "profile", "") or "").strip().lower() == "product":
+        # Профиль из indexgap.json предупреждает в profiles.apply.
+        stability.warn("profile-product")
+
+
 def build_parser():
     ap = _RootParser(
         prog="indexgap", description=tr("Контроль качества programmatic-конвейера"),
@@ -5879,12 +5908,21 @@ def build_parser():
     from . import __version__
     ap.add_argument("--version", action="version", version=f"indexgap {__version__}")
     # Без команды — `status`: человек, набравший `indexgap`, видит, что делать.
-    sub = ap.add_subparsers(dest="cmd", metavar=tr("КОМАНДА"))
+    # Справка команды — обычная argparse: группы команд из _RootParser нужны
+    # только корню. По умолчанию подразборщик наследует класс корня, и
+    # `indexgap doctor --help` печатал пустые заголовки «Каждый день:» и т. д.
+    sub = ap.add_subparsers(dest="cmd", metavar=tr("КОМАНДА"),
+                            parser_class=argparse.ArgumentParser)
     ap.command_help = {}
     _add_parser = sub.add_parser
 
     def add_parser(name, **kwargs):
         ap.command_help[name] = kwargs.get("help") or ""
+        mark = stability.label(name)
+        if mark and "description" not in kwargs:
+            # Экспериментальная или устаревшая команда говорит об этом и в
+            # своей справке, а не только в `indexgap --help`.
+            kwargs["description"] = f"{mark} {kwargs.get('help') or ''}".strip()
         return _add_parser(name, **kwargs)
 
     sub.add_parser = add_parser
@@ -5897,6 +5935,36 @@ def build_parser():
     ap._subparsers_map = dict(sub.choices)
     return ap
 
+
+
+def _fill_late_positionals(parser, args, extra: list) -> list:
+    """
+    Необязательный позиционный аргумент, записанный после флагов.
+
+    До Python 3.13 argparse отдаёт пустое значение позиционному `nargs="?"`,
+    как только встретил первый флаг, и каталог в конце —
+    `indexnow push --source manifest ./public` — становится «лишним
+    аргументом». Здесь такие хвосты раздаются пустым необязательным
+    позиционным аргументам команды по порядку; Python 3.13+ сюда их уже
+    не присылает.
+    """
+    sub = getattr(parser, "_subparsers_map", {}).get(getattr(args, "cmd", None))
+    if sub is None or not extra:
+        return extra
+    rest = list(extra)
+    for action in sub._actions:
+        if not rest or rest[0].startswith("-"):
+            break
+        if action.option_strings or action.nargs != "?":
+            continue
+        if getattr(args, action.dest, action.default) != action.default:
+            continue
+        value = action.type(rest[0]) if callable(action.type) else rest[0]
+        if action.choices is not None and value not in action.choices:
+            break
+        setattr(args, action.dest, value)
+        rest.pop(0)
+    return rest
 
 def main(argv=None):
     _setup_output()
@@ -5921,7 +5989,10 @@ def main(argv=None):
         if name in KEY_COMMANDS:
             subparser.add_argument("--env-file", default=argparse.SUPPRESS, metavar=".env",
                                    help=argparse.SUPPRESS)
-    args = parser.parse_args(argv)
+    args, extra = parser.parse_known_args(argv)
+    extra = _fill_late_positionals(parser, args, extra)
+    if extra:
+        parser.error("unrecognized arguments: %s" % " ".join(extra))
     if getattr(args, "cmd", None) is None:
         # `indexgap` без команды — состояние проекта, а не ошибка argparse.
         args.func = cmd_status
@@ -5929,6 +6000,9 @@ def main(argv=None):
         # Разобранный флаг — последнее слово: сокращение, которое preset не
         # узнал, иначе молча не действовало.
         i18n.set_lang(args.lang)
+    # Один запуск — каждое предупреждение об устаревшем не больше одного раза.
+    stability.reset()
+    _warn_deprecated(args)
     out = sys.stdout
     sys.stdout = _PipeGuard(out)
     try:

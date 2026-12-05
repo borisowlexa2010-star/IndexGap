@@ -61,6 +61,12 @@ def index_info(index: str) -> dict:
     info["title"] = refdata.text(info.get("title")) or index
     info["console"] = refdata.text(info.get("console"))
     info["bots_note"] = refdata.text(info.get("bots_note"))
+    info["note"] = refdata.text(info.get("note"))
+    # Консоль, выгрузку которой indexgap пока не читает (Sogou, 360, Petal…):
+    # её адрес — справка, а не факт покрытия.
+    webmaster = info.get("webmaster") or {}
+    info["webmaster"] = ({"title": refdata.text(webmaster.get("title")),
+                          "url": webmaster.get("url") or ""} if webmaster else {})
     info.setdefault("url", "")
     info.setdefault("export", "")
     info["lever"] = list(info.get("lever") or ())
@@ -124,6 +130,13 @@ def index_of_bot(name: str) -> str:
     for index, info in data()["indexes"].items():
         if low in {b.lower() for b in info.get("bots") or ()}:
             return index
+    # Бот, которого реестр индексов не называет (имя не сверено со страницей
+    # поставщика), но `bots.json` знает, какой индекс он кормит: YisouSpider —
+    # Shenma, Daumoa — Daum. Его визиты всё равно факт об этом индексе.
+    from . import crawlers
+    for bot in crawlers.REGISTRY:
+        if str(bot.get("name") or "").lower() == low and bot.get("index") in data()["indexes"]:
+            return bot["index"]
     return ""
 
 
@@ -373,7 +386,7 @@ def assess(index: str, ev: dict) -> dict:
             "blocked_bots": blocked, "bots": info["bots"], "bots_note": info["bots_note"],
             "refused": ev["refused"].get(index, 0), "visits": ev["visits"].get(index, 0),
             "lever": info["lever"], "console": info["console"], "url": info["url"],
-            "export": info["export"],
+            "export": info["export"], "webmaster": info["webmaster"],
             "interfaces": [i["interface"] for i in interfaces() if i["index"] == index]}
 
 
@@ -478,5 +491,8 @@ def print_table(result: dict, name: str = "") -> None:
             print(f"      {row['bots_note']}")
         if row["todo"] and row["status"] != GREEN:
             print(tr("      → {a0}", a0=row["todo"]))
+        if row.get("webmaster") and row["status"] != GREEN:
+            print(tr("      консоль вебмастера: {a0} — {a1} (её выгрузку indexgap пока не читает)",
+                     a0=row["webmaster"]["title"], a1=row["webmaster"]["url"]))
     print(tr("  + есть, - нет, ? нет данных. Цвет — о доступе к индексу, а не о позициях "
              "и не о цитированиях."))

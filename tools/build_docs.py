@@ -585,6 +585,19 @@ WHY = {
    "Sinhala, not Slovenia; se is Northern Sami, not Sweden; uk is Ukrainian. When the "
    "page text is clearly in the country's language, the finding names the code to use "
    "(ko-KR, sl-SI, sv-SE, en-GB).",
+ "rtl-no-dir":
+   "The page is in a right-to-left language — its `<html lang>` is Arabic, Persian, Urdu, "
+   "Pashto, Sindhi, Uyghur, Sorani Kurdish, Hebrew, Yiddish or Dhivehi, or it has no `lang` "
+   "and at least 200 letters of its main text, eight in ten of them in Arabic, Hebrew, "
+   "Thaana, Syriac or N'Ko script — and neither `<html>` nor `<body>`, `<main>`, "
+   "`<article>`, `<section>` or a `<div>` carries `dir=\"rtl\"` (or `dir=\"auto\"`), no "
+   "CSS sets `direction: rtl` and no script sets the direction on load. Without it the "
+   "browser lays the text out left to right: the full stop and brackets land on the wrong "
+   "side, a number, a price or a Latin brand name in the middle of a sentence reorders the "
+   "words around it, and lists and tables hug the left edge. Search engines do not rank by "
+   "`dir`; readers who bounce back to the results do. An explicit `dir=\"ltr\"` on "
+   "`<html>` of such a page gets its own wording. Markdown sources are not judged: the "
+   "direction belongs to the template.",
  "lang-script-mismatch":
    "The page declares one language in `<html lang>` and is written in a script that language does not use: Chinese text under `lang=\"en\"`, Korean under `en-US`. Search engines and screen readers trust `lang`, and so do hreflang checks and the per-language thresholds of this package. Only the main text counts — menus, footers and code samples do not — and the finding needs at least 200 letters, eight in ten of them in the other script, so a bilingual page stays silent. Languages written in two scripts (Serbian, Azerbaijani, Uzbek) are judged only with a script subtag such as `sr-Latn`. A whole site with the wrong `lang` is one template line and is reported once.",
  "hreflang-canonical-conflict":
@@ -1007,7 +1020,7 @@ COMMANDS = [
   "Webmaster recrawl queue (OAuth token in YANDEX_WEBMASTER_TOKEN); the daily quota is read "
   "from the API each time, URLs over the quota are left to IndexNow, and the call is free. "
   "On Vercel, send the queue once the deploy is live, not during the build: run indexgap "
-  "notify --send from a job that a successful deployment triggers (GitHub Actions on "
+  "indexnow push --source manifest --send from a job that a successful deployment triggers (GitHub Actions on "
   "deployment_status, or a Vercel webhook for deployment.succeeded). A Deploy Hook only "
   "starts a build, so a site rebuilt by a Deploy Hook sends from that follow-up job too. A "
   "postbuild script should only write the key file (--write-key --key-dir public) and print "
@@ -1417,7 +1430,7 @@ printf %s "$KEY" | indexgap integrations set OPENAI_API_KEY --send
 indexgap integrations unset OPENAI_API_KEY
 indexgap integrations where                 # env / project file / key store per key
 </code></pre>
-<p><code>notify</code> takes the IndexNow key from <code>INDEXNOW_KEY</code> when
+<p><code>indexnow push</code> takes the IndexNow key from <code>INDEXNOW_KEY</code> when
 <code>--key</code> is not given.</p>
 <h2>CI: secrets to the environment</h2>
 <p>In CI nothing needs to be on disk. Put the keys in the repository's secrets and map them
@@ -1426,7 +1439,7 @@ to the step's environment:</p>
   env:
     INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
     YANDEX_WEBMASTER_TOKEN: ${{ secrets.YANDEX_WEBMASTER_TOKEN }}
-  run: indexgap notify --send --yandex-recrawl
+  run: indexgap indexnow push --source manifest --send --yandex-recrawl
 </code></pre>
 <h2>For new integrations</h2>
 <p>A new service registers its variable in <code>indexgap/data/integrations.json</code>
@@ -1488,7 +1501,7 @@ Search Resource Platform, hreflang on Chinese pages, Baiduspider in robots.txt.<
 no zh-* pages gets the site-level checks and a plain note that there are no Chinese pages to
 check.</p>
 <h2>Sending pages to Baidu</h2>
-<p>Baidu does not take part in IndexNow, so <code>indexgap notify</code> never reaches it.
+<p>Baidu does not take part in IndexNow, so <code>indexgap indexnow push</code> never reaches it.
 <code>doctor --market CN</code> prints how many Chinese pages would go to Baidu's link push
 API; <code>--send</code> sends them (plain text, one URL per line, up to 2,000 per request)
 with the key from <code>BAIDU_PUSH_TOKEN</code>. The push is free; Baidu returns the site's
@@ -1496,12 +1509,9 @@ remaining daily quota, and the run stops when it reaches zero. Pages closed to B
 robots.txt are not sent.</p>
 <h2>Check the demand first</h2>
 <p>--market CN starts with a question the package cannot answer for you: do people in China
-actually look for what the site sells? Travel makes the point well. Citizens of the PRC
-enter Singapore visa-free for 30 days (since 9 February 2024) and Thailand visa-free, and
-the UAE gives them a free visa on arrival — a page selling visa help for those trips has
-little paid demand to win. Paid demand from China does exist for visas to Australia
-(subclass 600) and Vietnam. Look at your own query data and your Baidu index report before
-translating anything.</p>
+actually look for what the site offers, in Chinese? A topic that is big in English can
+have little Chinese demand, or demand that a local service already meets. Look at Baidu
+Index, Baidu's own suggestions and your own query data before translating anything.</p>
 """,
  "timeline": """
 <h2>Inputs</h2>

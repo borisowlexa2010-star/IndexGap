@@ -1,14 +1,14 @@
 ---
 name: indexgap-aeo-fix
 description: >
-  What to fix so AI search recommends the brand. Turns the loss labels in an
-  `indexgap cite` result and `targets.csv` into a ranked list of specific
-  actions, each tied to a row of the report. Use after an `indexgap-cite`
-  measurement, when someone asks "what do we do so AI recommends us", "where
-  do we start", "which pages should we write", or "which sites should we get onto".
+  What keeps the brand out of AI answers, as a ranked list of gaps. Turns the
+  loss labels in an `indexgap cite` result, `targets.csv` and `ai-fact-wrong`
+  findings into gaps, each with the page, the evidence and the fix. Use after
+  an `indexgap-cite` measurement, when someone asks "why doesn't AI recommend
+  us", "what is missing", or "where do we start".
 ---
 
-# What to fix so AI recommends the brand
+# What keeps the brand out of AI answers
 
 No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv),
 or install it once with `pipx install indexgap`. From a checkout:
@@ -16,80 +16,46 @@ or install it once with `pipx install indexgap`. From a checkout:
 
 The input is an `indexgap cite` result with `recommended` and `loss` filled in
 (step 5 of the `indexgap-cite` skill), plus `targets.csv` and any
-`ai-fact-wrong` findings if there are some. Do not start without the labels:
-a plan without loss reasons is guesswork.
+`ai-fact-wrong` findings. Do not start without the labels: gaps without loss
+reasons are guesswork.
 
-## 1. Counting actions
+## 1. From label to gap
 
-Each action answers one label and moves specific prompts.
-
-| Label | Action |
+| Label | The gap to look for |
 |---|---|
-| `open-ground` | a page with the clearest answer to exactly that question |
-| `not-in-running` | get onto the pages the answer cites (`targets.csv`), or build a page of the type it cites |
-| `cited-not-picked` | fix the cited page: who the product is for, pricing, a comparison, proof |
-| `named-not-picked` | find the reason the answer gives ("expensive", "missing feature", "for enterprises") and answer it on the site and in third-party sources |
-| `wrong-facts` | fix the source of the error: the address from `ai-fact-wrong` |
+| `open-ground` | no page on the site answers this exact question |
+| `not-in-running` | the brand is absent from the pages the answer cites (`targets.csv`) |
+| `cited-not-picked` | the cited page lacks what the answer needed: who it is for, price, limits, proof |
+| `named-not-picked` | the reason the answer gives ("expensive", "missing feature") is not addressed anywhere |
+| `wrong-facts` | a page states the wrong fact: the address from `ai-fact-wrong` |
 
-An action's rank is the number of prompts it can move. `alternatives`, `vs`
-and `price` prompts weigh twice as much as the rest because they are closest
-to buying. Start with the most frequent label. Keep it to 5–15 actions.
+Also look for blockers the package reports: an AI crawler blocked in robots.txt or
+the CDN, prices only in an image or a script (`price-not-text`), text missing from
+the source HTML.
 
-## 2. Every action is specific
+## 2. Each gap is one row
 
-Each action names a page, an address or a fact, and links to its row in the
-report: the answer's `engine/id`, a `targets.csv` row, or a finding. Good:
+| # | Gap: what is missing | Page | Evidence | Fix |
+|---|---|---|---|---|
 
-- "Get onto [page from targets.csv]: 6 answers cite it, it lists Keystone and
-  Gatehouse, not us."
-- "Fix the price on [page cited next to the error]: 3 answers quote the old plan."
-- "Build an 'Us vs Keystone' page: Keystone's comparison page is cited in
-  4 answers, and we have none."
-- "Allow OAI-SearchBot in the CDN settings: 40 of 40 requests got 403."
+- **Page**: the URL on the site, or the third-party URL from `targets.csv`.
+- **Evidence**: the report row that proves it — the answer's `engine/id`, a
+  `targets.csv` row, a finding code — and how many prompts it affects.
+- **Fix**: what to change, in one line ("state the price as text in the HTML",
+  "allow OAI-SearchBot in the CDN", "correct the plan limit to the current one").
+  Name the fix; do not write the copy.
 
-Not allowed: "create quality content", "build authority", "improve E-E-A-T",
-or any action without an address and a prompt count.
+Rank by the number of prompts the gap affects; `alternatives`, `vs` and `price`
+prompts count double. Blockers that hide the whole site go first. Keep it to 5–15
+rows. A row without a page and evidence is dropped: no "create quality content",
+"build authority" or "improve E-E-A-T".
 
-## 3. Rules for the pages you suggest
+## 3. Limits
 
-These are recommendations about how pages are built, not a promise of results.
-
-- **An answer page** is titled with the buyer's exact question, in their
-  words, not the category's. The answer goes in the first paragraph.
-- **A comparison page** gives facts for everyone, ourselves included: price,
-  limits, certifications, integrations. A page with facts only for
-  competitors works for the competitors.
-- **A self-ranked "top" list with us first** is the weakest evidence for AI.
-  If it stays, say plainly that we made the list, and give checkable facts
-  for every row.
-- **Prices and limits** go in the HTML as text, not as an image or only in a
-  script (`price-not-text` in `indexgap check`).
+- Report gaps; do not write pages, page drafts, comparison pages or emails to
+  third-party sites. The owner decides what to write and to whom.
+- Every number comes from the collected answers, with its sample size. Do not
+  promise a place in answers and do not quote other people's statistics.
 - Do not generate `llms.txt`: the package deliberately does not.
-
-## 4. Third-party pages
-
-From `targets.csv`:
-
-- **"Often cited, we are absent".** These are candidates for a mention: reviews, comparisons,
-  discussions. Suggest what to offer the page's author, but send nothing
-  yourself.
-- **"Directory or ranking".** Submit, if the product fits the rules.
-- **"We are listed below competitors".** Update our listing: facts, prices,
-  reviews.
-- **"Unreadable".** Open it by hand before deciding.
-
-This is also the input for the link-building skill. No link exchanges, site
-networks or paid placements.
-
-## 5. The report to the person
-
-1. One or two sentences with the main number from the measurement, with its
-   sample size.
-2. The label count: how many prompts were lost to each reason, with an example.
-3. The actions in rank order, each linked to its report row.
-4. What to recheck with a new run in 2–4 weeks: the same prompts and the same
-   collection method, otherwise `cite --baseline` refuses to compare.
-
-Do not promise a place in answers and do not quote other people's statistics:
-every number comes from the collected answers. Site edits and emails are drafts
-only; the person publishes and sends them.
+- Say what to recheck in 2–4 weeks: the same prompts and collection method,
+  otherwise `cite --baseline` refuses to compare.

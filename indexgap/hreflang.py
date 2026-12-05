@@ -72,8 +72,16 @@ DEPRECATED = dict(_CODES["deprecated"])
 THREE_LETTER = dict(_CODES["three_letter"])
 ZH_EQUIVALENT = {script.lower(): set(regions)
                  for script, regions in _CODES["zh_equivalent"].items()}
+# Трёхбуквенная страна на месте двухбуквенной: `ar-KSA`, `ar-UAE`, `en-USA`.
+ALPHA3_REGIONS = dict(_CODES.get("alpha3_regions") or {})
+# Язык, повторённый как страна (`ar-AR` по образцу локалей Facebook): AR — это
+# Аргентина, и такой код зовёт арабскую версию для аргентинцев.
+DOUBLED_REGION = dict(_CODES.get("doubled_region") or {})
+# Пары кодов для одних читателей: `no` и `nb`, `zh-Hant-TW` и `zh-TW`.
+SAME_READERS = [tuple(pair) for pair in _CODES.get("same_readers") or ()]
 
 _TAG_RE = re.compile(r"^([A-Za-z]{2,3})(?:-([A-Za-z]{4}))?(?:-([A-Za-z]{2}|\d{3}))?$")
+_ALPHA3_TAG_RE = re.compile(r"^([A-Za-z]{2,3})(?:-([A-Za-z]{4}))?-([A-Za-z]{3})$")
 
 
 class _Links(HTMLParser):
@@ -166,6 +174,12 @@ def check_tag(code: str) -> str:
     if value.lower() == "x-default":
         return ""
     match = _TAG_RE.match(value)
+    wide = _ALPHA3_TAG_RE.match(value)
+    if not match and wide and wide.group(3).upper() in ALPHA3_REGIONS:
+        short = ALPHA3_REGIONS[wide.group(3).upper()]
+        fixed = "-".join(p for p in (wide.group(1).lower(), wide.group(2), short) if p)
+        return tr("«{a0}» — трёхбуквенный код страны, а hreflang ждёт двухбуквенный "
+                  "ISO 3166-1: `{a1}`", a0=wide.group(3), a1=fixed)
     if not match:
         return tr("«{a0}» не похож на код языка: ожидается вид `en`, `pt-BR`, "
                   "`zh-Hant-TW` или `x-default`", a0=value)
@@ -206,7 +220,25 @@ def check_tag(code: str) -> str:
             if NOT_A_REGION[region] else "")
     if region and region not in REGIONS:
         return tr("«{a0}» — не код страны по ISO 3166-1", a0=region)
+    if region and region.lower() == language and DOUBLED_REGION.get(language):
+        return tr("`{a0}` нацеливает версию на страну {a1} ({a2}): язык, повторённый как "
+                  "страна, — это локаль Facebook, а не hreflang. Для всех читателей языка "
+                  "нужен `{a3}`, для одной страны — `{a3}-` и код этой страны",
+                  a0=value, a1=region, a2=DOUBLED_REGION[language], a3=language)
     return ""
+
+
+def same_readers(codes) -> list:
+    """
+    Пары кодов из `same_readers` (`no` и `nb`, `zh-Hant-TW` и `zh-TW`), которые
+    оба есть в наборе: две версии под ними делят одних читателей.
+    """
+    seen = {}
+    for code in codes:
+        key = (code or "").strip().replace("_", "-").lower()
+        seen.setdefault(key, code)
+    return [(seen[a.lower()], seen[b.lower()]) for a, b in SAME_READERS
+            if a.lower() in seen and b.lower() in seen]
 
 
 def zh_doubles(codes) -> list:
@@ -857,6 +889,21 @@ def check(pages: list, cfg: dict = None) -> dict:
         notes.append(tr("`{a0}` и `{a1}` ведут на разные страницы, а это одни и те же "
                         "читатели: Google выводит письмо из страны. Оставь один код или "
                         "убедись, что версии действительно разные", a0=a, a1=b))
+    # `no` и `nb`, `zh-Hant-TW` и `zh-TW` на разные адреса — то же самое: норвежский
+    # почти весь пишется на букмоле, а письмо выводится из страны.
+    readers = set()
+    for alternates in declared.values():
+        where = {code.strip().replace("_", "-").lower(): url_key(href)
+                 for code, href in alternates if href}
+        for a, b in same_readers(code for code, _ in alternates):
+            if (where.get(a.strip().replace("_", "-").lower())
+                    != where.get(b.strip().replace("_", "-").lower())):
+                readers.add((a, b))
+    for a, b in sorted(readers)[:3]:
+        notes.append(tr("`{a0}` и `{a1}` ведут на разные страницы, а читатели у них одни: "
+                        "`no` — норвежский вообще, а пишут почти все на букмоле (`nb`); "
+                        "письмо в `zh-Hant-TW` и так следует из страны. Оставь один код "
+                        "или убедись, что версии действительно разные", a0=a, a1=b))
 
     langs = sorted({(p.lang or "?").split("-")[0].lower() for p in pages if p.lang})
     if langs:

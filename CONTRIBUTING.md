@@ -15,16 +15,21 @@ If a change needs a library, it needs a different design.
 
 Every check in this package exists because something was found broken, and
 every one of those has a test that reproduces the original defect. `tests/`
-is organised by where the defects came from:
+is organised by topic — the file prefix says what is tested (`test_pages_*`,
+`test_facts_*`, `test_index_*`, `test_submit_*`, `test_ai_*`, `test_demand_*`,
+`test_cli_*`, `test_storage_*`, `test_report_*`, `test_data_*`); the full list
+is in [`tests/README.md`](tests/README.md). A few files are kept whole because
+they pin a review wave rather than a topic:
 
 | File | What is pinned there |
 |---|---|
 | `test_regressions.py` | first adversarial review wave |
 | `test_wave2.py` | second wave — including regressions the first wave's repairs introduced |
-| `test_portfolio.py` | portfolio mode and content-type profiles |
-| `test_install.py` | `indexgap init`, and that no IndexNow key is ever copied |
-| `test_live.py` | defects found only by running against six production sites |
-| `test_sources.py` | exports from tools other than webmaster panels |
+| `test_mutation_gaps.py` | behaviour no test held until mutation testing found it |
+| `test_pages_live.py` | defects found only by running against production sites |
+
+A new test goes into the topic file of the module it tests, not into a file
+named after the release.
 
 Run them with:
 

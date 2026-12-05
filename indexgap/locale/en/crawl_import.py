@@ -42,11 +42,11 @@ MESSAGES = {
         "Open the CDN and bot-protection rules (Cloudflare: Security → Bots and AI Crawl "
         "Control; Vercel: Firewall) and allow this bot — preferably through the verified-bots "
         "list rather than by User-Agent. Then check in the CDN logs that the real bot gets 200.",
-    "Проверь, что страница есть в sitemap и на неё ведут внутренние ссылки, что robots.txt и CDN пускают OAI-SearchBot, Claude-SearchBot и PerplexityBot (doctor --probe-bots), и что текст отдаётся в исходном HTML. Сообщи о странице через `indexgap notify`.":
+    "Проверь, что страница есть в sitemap и на неё ведут внутренние ссылки, что robots.txt и CDN пускают OAI-SearchBot, Claude-SearchBot и PerplexityBot (doctor --probe-bots), и что текст отдаётся в исходном HTML. Сообщи о странице через `indexgap indexnow push --source manifest`.":
         "Check that the page is in the sitemap and has internal links to it, that robots.txt "
         "and the CDN let OAI-SearchBot, Claude-SearchBot and PerplexityBot in (doctor "
         "--probe-bots), and that the text is in the source HTML. Announce the page with "
-        "`indexgap notify`.",
+        "`indexgap indexnow push --source manifest`.",
 
     # ── cli.py: indexgap crawlers ───────────────────────────────────────────
     "визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или access-лога: по индексам за 30 дней и страницы, которых ИИ-боты не получали":

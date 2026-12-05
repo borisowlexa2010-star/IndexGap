@@ -13,13 +13,13 @@ recursive-include indexgap/skills *.md
 recursive-include indexgap/data *.json
 # Тест обёртки плагина сверяет её с генератором — оба нужны рядом с тестами.
 recursive-include tools *.py
-# Список страниц поставщиков: tests/test_133_vendor_watch.py его читает. Снимок
+# Список страниц поставщиков: tests/test_data_vendor_watch.py его читает. Снимок
 # (tools/vendor_watch_state.json, ~230 КБ) в архив не идёт: load_state() без
 # файла отдаёт пустое состояние, и тест сверки снимка проходит и так.
 include tools/vendor_watch.json
 exclude tools/vendor_watch_state.json
-# Корневой skills/ — копия для каталога плагинов; test_plugin и
-# test_133_engines сверяют её с indexgap/skills/, поэтому она остаётся.
+# Корневой skills/ — копия для каталога плагинов; test_cli_plugin и
+# test_index_engines сверяют её с indexgap/skills/, поэтому она остаётся.
 recursive-include skills *.md
 recursive-include .claude-plugin *
 recursive-include tools/assets *

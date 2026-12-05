@@ -394,4 +394,8 @@ MESSAGES = {
     "Проверь новые шаблоны адресов: страницы есть в sitemap, на них ведут ссылки с хабов, и они не дублируют уже опубликованные.":
         "Check the new URL templates: the pages are in the sitemap, hubs link to them, and "
         "they do not duplicate pages already published.",
+    "Поставь в шаблоне <html lang=\"ar\" dir=\"rtl\"> (для фарси, урду и иврита — их lang). На двуязычном сайте бери dir из языка страницы, а отступы задавай логическими свойствами CSS (margin-inline-start), а не left/right.":
+        "Put <html lang=\"ar\" dir=\"rtl\"> in the template (for Persian, Urdu and Hebrew, "
+        "their lang). On a bilingual site take dir from the page's language, and set "
+        "spacing with logical CSS properties (margin-inline-start) rather than left/right.",
 }

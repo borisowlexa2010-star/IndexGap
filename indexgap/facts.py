@@ -75,6 +75,24 @@ _CURRENCY = {
     "сомов": "KGS", "лари": "GEL", "دينار": "DINAR", "جنيه": "EGP", "ريالات": "SAR",
     'ש"ח': "ILS", "nis": "ILS", "रुपए": "INR", "रु": "INR", "₵": "GHS", "₡": "CRC",
     "₲": "PYG", "₭": "LAK", "₮": "MNT", "﷼": "IRR", "dhs": "AED", "ksh": "KES",
+    # Арабские страны: коды ISO, падежные формы и сокращения. «120 د.إ» на
+    # странице и `AED 120` в данных — одна цена; раньше сокращение читалось
+    # как слово «إ» и цена с ним не сравнивалась.
+    "aed": "AED", "sar": "SAR", "egp": "EGP", "kwd": "KWD", "bhd": "BHD", "omr": "OMR",
+    "jod": "JOD", "mad": "MAD", "iqd": "IQD", "dzd": "DZD", "tnd": "TND", "lbp": "LBP",
+    "lyd": "LYD", "yer": "YER", "syp": "SYP",
+    "ريالا": "SAR", "ريالاً": "SAR", "ريالًا": "SAR", "درهم": "AED", "دراهم": "AED",
+    "درهما": "AED", "درهماً": "AED", "درهمًا": "AED", "دنانير": "DINAR", "دينارا": "DINAR",
+    "ديناراً": "DINAR", "دينارًا": "DINAR", "جنيها": "EGP", "جنيهاً": "EGP", "جنيهًا": "EGP",
+    "جنيهات": "EGP", "ليرات": "TRY",
+}
+
+# Сокращения арабских валют пишутся через точку — `_kind` делит подпись по
+# точкам, поэтому они сверяются целиком до деления.
+ARABIC_SYMBOLS = {
+    "د.إ": "AED", "ر.س": "SAR", "ج.م": "EGP", "د.ك": "KWD", "د.ب": "BHD", "ر.ع": "OMR",
+    "ر.ق": "QAR", "د.أ": "JOD", "د.ا": "JOD", "د.م": "MAD", "د.ج": "DZD", "د.ت": "TND",
+    "ل.ل": "LBP", "د.ع": "IQD", "ل.د": "LYD",
 }
 
 # Знак `$` без буквы страны пишут и для песо, и для канадского, и для
@@ -98,6 +116,9 @@ def _kind(unit: str) -> str:
     if text == "%":
         return "%"
     from .content import CURRENCY_CODES, _CASED_CODES, _GLUED_SCALES
+    for symbol, code in ARABIC_SYMBOLS.items():
+        if symbol in text:
+            return code
     for word in text.replace(".", " ").split():
         # Тайский множитель пишется вплотную к валюте: «แสนบาท» — это баты.
         for scale in _GLUED_SCALES:
