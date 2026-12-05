@@ -3,7 +3,7 @@
 ИИ-браузеры и браузерные агенты: что о них видно в логах сайта, а что нет.
 
 Агентный браузер (Comet, Opera Neon, Dia, Edge с Copilot, Chrome с Gemini,
-Brave с Leo, Genspark, Fellou…) работает на компьютере человека и шлёт
+Brave с Leo, Genspark, Fellou, Samsung Internet…) работает на компьютере человека и шлёт
 обычный User-Agent своего браузера. В логе его визит неотличим от визита
 человека, и делать вид, что это не так, здесь не будут.
 
@@ -19,6 +19,11 @@ Brave с Leo, Genspark, Fellou…) работает на компьютере ч
 Подпись здесь не проверяется: Ed25519 нет в стандартной библиотеке, а ключи
 пришлось бы скачивать. Проверяет её CDN (Cloudflare, Vercel, Akamai, HUMAN);
 отсюда видно лишь, что запрос назвался подписанным, и отчёт так и говорит.
+
+Обычные браузеры со встроенным ИИ (Firefox, Safari, Яндекс Браузер с Алисой
+AI, Opera AI, DuckDuckGo с Duck.ai, Kagi Orion) — записи `kind: assistant`:
+ассистент отвечает по открытой странице или ищет, сам по сайтам не ходит,
+и в списке «не отличить от человека» их нет. Vivaldi — `status: no-ai`.
 
 Справочник — `data/ai_browsers.json`, у каждой записи источник и дата.
 """
@@ -162,8 +167,16 @@ def summary(events: list, header_lines: int = 0) -> dict:
     return {"total": sum(r["hits"] for r in rows), "agents": rows,
             "pages": [{"path": p, "visits": n} for p, n in pages.most_common(20)],
             "signature_header_lines": header_lines,
-            "undetectable": [_label(e) for e in entries()
-                             if not detectable(e) and e.get("status") == "active"]}
+            "undetectable": [_label(e) for e in entries() if browses(e) and not detectable(e)]}
+
+
+def browses(entry: dict) -> bool:
+    """
+    Ходит ли ИИ браузера по сайтам сам. `assistant` (Firefox, Safari, Яндекс
+    Браузер…) отвечает по уже открытой странице или ищет — своих визитов в
+    логе у него нет; `no-ai` (Vivaldi) ИИ не встраивает вовсе.
+    """
+    return entry.get("status") == "active" and entry.get("kind") != "assistant"
 
 
 def _label(entry: dict) -> str:
@@ -216,5 +229,6 @@ def table(include_closed: bool = True) -> list:
                      "api": bool(entry.get("api")), "ua_tokens": list(det.get("ua_tokens") or ()),
                      "signature_agents": list(det.get("signature_agents") or ()),
                      "referrers": list(det.get("referrers") or ()),
+                     "bots": list(entry.get("bots") or ()),
                      "detectable": detectable(entry)})
     return rows

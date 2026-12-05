@@ -1,12 +1,12 @@
 {
   "source": "Referrer hosts AI assistants send with outbound clicks, as seen in site analytics and vendor link formats; GA4 AI Assistant channel per Google Analytics release notes",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "ga4_ai_channel_since": "2026-05-13",
   "notes": [
     "GA4's built-in AI Assistant channel does not include Perplexity.",
     "Clicks from the ChatGPT app usually arrive without a referrer and land in Direct or Unassigned.",
     "Yandex Metrica has no separate AI source, and Alice sets no UTM tags.",
-    "AI browsers (Comet, Opera Neon, Dia, Edge with Copilot, Chrome with Gemini) send no referrer of their own: a page their assistant opens, or a link clicked from it, arrives as an ordinary visit. Only the hosts below are documented: edgeservices.bing.com (Copilot in the Edge sidebar; confirmed by Bing in 2023, seen only sometimes) and genspark.ai (Genspark answer pages; analytics guides, not Genspark). See ai_browsers.json."
+    "AI browsers (Comet, Opera Neon, Dia, Edge with Copilot, Chrome with Gemini) send no referrer of their own: a page their assistant opens, or a link clicked from it, arrives as an ordinary visit. Only the hosts below are documented: edgeservices.bing.com (Copilot in the Edge sidebar; confirmed by Bing in 2023, seen only sometimes) and genspark.ai (Genspark answer pages; analytics guides, not Genspark) and duck.ai (Duck.ai chats, also built into the DuckDuckGo browser; analytics guides, not DuckDuckGo). Firefox's sidebar chatbot is the provider's own site, so its clicks carry that provider's host, already listed. Yandex Browser's Alice AI panel, Safari, Samsung Internet, Opera AI and Kagi Orion document no referrer of their own. See ai_browsers.json."
   ],
   "assistants": [
     {"name": "ChatGPT", "hosts": ["chatgpt.com", "chat.openai.com"]},
@@ -21,6 +21,7 @@
     {"name": "Grok", "hosts": ["grok.com"]},
     {"name": "Kimi", "hosts": ["kimi.com"]},
     {"name": "Doubao", "hosts": ["doubao.com"]},
-    {"name": "Genspark", "hosts": ["genspark.ai"]}
+    {"name": "Genspark", "hosts": ["genspark.ai"]},
+    {"name": "Duck.ai", "hosts": ["duck.ai"]}
   ]
 }

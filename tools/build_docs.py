@@ -1247,7 +1247,7 @@ COMMANDS = [
   "answer, and is reported apart from citations. --brave-site shows how many pages Brave returns "
   "for site:. --import reads answers collected elsewhere — a folder of pasted app answers "
   "(engine folders include gigachat, quark, reddit and the AI browser assistants comet, neon, "
-  "dia, leo, genspark and fellou), an open-geo run artifact or a canonry "
+  "dia, leo, genspark, fellou, aria, duckai and kagi), an open-geo run artifact or a canonry "
   "results export — and scores them against "
   "prompts.csv and brand.json: brands named, own citations, and the recommended and loss "
   "lists an agent fills in, kept on re-runs. API, app and browser answers are never merged. "
@@ -1655,11 +1655,20 @@ def _ai_browsers_section() -> str:
             how.append("referrer " + ", ".join(det["referrers"]))
         api = e.get("api")
         status = "" if e.get("status") == "active" else f" ({e.get('status')})"
+        index = e.get("index") or "not stated"
+        if e.get("bots"):
+            index += " (" + ", ".join(e["bots"]) + ")"
+        if e.get("status") == "no-ai":
+            plain = "no AI surface"
+        elif e.get("kind") == "assistant":
+            plain = "no visits of its own: answers about the open page or searches"
+        else:
+            plain = "indistinguishable from an ordinary browser"
         rows.append(
             f"<tr><td>{esc(e['name'])}{esc(status)}</td><td>{esc(e.get('vendor') or '')}</td>"
-            f"<td>{esc(e.get('index') or 'not stated')}</td>"
+            f"<td>{esc(index)}</td>"
             f"<td>{esc(('cite --provider ' + api['provider']) if api else 'no')}</td>"
-            f"<td>{esc('; '.join(how) or 'indistinguishable from an ordinary browser')}</td></tr>")
+            f"<td>{esc('; '.join(how) or plain)}</td></tr>")
     return f"""
 <h2>AI browsers: what can and can't be measured</h2>
 <p>Agentic browsers that run on the person's own computer — Comet, Opera Neon, Dia, Edge with
@@ -1673,15 +1682,28 @@ under its host). That header is in the log only when request headers are logged 
 <code>request.headers</code>, Cloudflare Logpush custom fields (<code>RequestHeaders</code>), an
 nginx JSON format with <code>$http_signature_agent</code>. The signature is not verified; the
 CDN does that. A crawler that signs (OAI-SearchBot with a signature) stays a crawler.</p>
+<p>Mainstream browsers now ship an assistant too — Firefox (a sidebar chatbot that is the
+provider's own site, Link Previews, Smart Window searching through Exa), Yandex Browser with
+Alice AI (summaries and page questions; Alice AI answers come from Yandex's index, and a
+<code>YandexAdditional</code> disallow keeps a page out of them), Safari with Apple
+Intelligence (Reader summaries; Applebot and Applebot-Extended), Opera One and GX with Opera AI,
+the DuckDuckGo browser with Duck.ai (DuckAssistBot, traditional links largely from Bing) and
+Kagi Orion. They answer about the page already open or search for the person, so they add no
+visits of their own to a log and are not listed as indistinguishable agents. Samsung Internet's
+Browsing Assist answers through Perplexity's APIs; Samsung calls it agentic, and what it does runs in the person's browser with its ordinary User-Agent. Vivaldi
+decided against an AI surface. Clicks from Duck.ai arrive with the <code>duck.ai</code> referrer
+(analytics guides, not DuckDuckGo) and count as AI visits.</p>
 <p>None of these browsers offers a public answer API. The index behind each one does: Sonar
-for Perplexity, the Gemini API for Google, and the Brave Answers API
+for Perplexity (Comet, Samsung Browsing Assist), the Gemini API for Google, the Alice AI model
+through Yandex AI Studio (<code>cite --provider yandex</code>), and the Brave Answers API
 (<code>cite --provider brave-answers</code>, key <code>BRAVE_ANSWERS_API_KEY</code>) for Brave.
 Those measure the index, not the browser assistant. The assistants' own answers are collected
 by hand into the <code>comet</code>, <code>neon</code>, <code>dia</code>, <code>leo</code>,
-<code>genspark</code> and <code>fellou</code> folders. ChatGPT Atlas closed on 2026-08-09 and is
-not supported. Data as of {esc(ref['date'])}, from <code>indexgap/data/ai_browsers.json</code>
+<code>genspark</code>, <code>fellou</code>, <code>aria</code>, <code>duckai</code> and
+<code>kagi</code> folders (Alice AI in Yandex Browser into <code>alice</code>). ChatGPT Atlas
+closed on 2026-08-09 and is not supported. Data as of {esc(ref['date'])}, from <code>indexgap/data/ai_browsers.json</code>
 (sources per entry; entries without a vendor document are marked unconfirmed there).</p>
-<div class="scroll"><table><thead><tr><th>Browser</th><th>Vendor</th><th>Index</th>
+<div class="scroll"><table><thead><tr><th>Browser</th><th>Vendor</th><th>Index (crawlers)</th>
 <th>API</th><th>Detectable in logs</th></tr></thead><tbody>
 {chr(10).join(rows)}
 </tbody></table></div>

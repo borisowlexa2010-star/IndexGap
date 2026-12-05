@@ -32,8 +32,14 @@ MESSAGES = {
         "AI browser assistant; the Sonar API is the same index, but not Comet itself",
     "ассистент ИИ-браузера": "AI browser assistant",
     "ассистент ИИ-браузера; индекс Brave Search": "AI browser assistant; Brave Search index",
-    "Ассистенты ИИ-браузеров (Comet, Neon, Dia, Leo, Genspark, Fellou) спрашивай в новой пустой вкладке: с открытой страницей ассистент отвечает по ней, а не ищет. Copilot в Edge клади в `copilot`, Gemini в Chrome — в `gemini`.":
-        "Ask AI browser assistants (Comet, Neon, Dia, Leo, Genspark, Fellou) in a new empty "
-        "tab: with a page open the assistant answers from that page instead of searching. Put "
-        "Copilot in Edge into `copilot` and Gemini in Chrome into `gemini`.",
+    "Ассистенты ИИ-браузеров (Comet, Neon, Dia, Leo, Genspark, Fellou, Opera AI, Duck.ai, Kagi Assistant) спрашивай в новой пустой вкладке: с открытой страницей ассистент отвечает по ней, а не ищет. Copilot в Edge клади в `copilot`, Gemini в Chrome — в `gemini`, Алису AI в Яндекс Браузере — в `alice`, чат-бот Firefox — в папку его провайдера (`claude`, `chatgpt`…).":
+        "Ask AI browser assistants (Comet, Neon, Dia, Leo, Genspark, Fellou, Opera AI, "
+        "Duck.ai, Kagi Assistant) in a new empty tab: with a page open the assistant answers "
+        "from that page instead of searching. Put Copilot in Edge into `copilot`, Gemini in "
+        "Chrome into `gemini`, Alice AI in Yandex Browser into `alice`, and the Firefox "
+        "chatbot into its provider's folder (`claude`, `chatgpt`…).",
+    "ассистент браузера DuckDuckGo; модели OpenAI, Anthropic и других":
+        "DuckDuckGo browser assistant; models by OpenAI, Anthropic and others",
+    "ассистент браузера Orion; результаты поиска Kagi":
+        "Orion browser assistant; Kagi search results",
 }

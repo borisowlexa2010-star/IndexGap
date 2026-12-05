@@ -149,15 +149,28 @@ under its host). That header is in the log only when request headers are logged 
 <code>request.headers</code>, Cloudflare Logpush custom fields (<code>RequestHeaders</code>), an
 nginx JSON format with <code>$http_signature_agent</code>. The signature is not verified; the
 CDN does that. A crawler that signs (OAI-SearchBot with a signature) stays a crawler.</p>
+<p>Mainstream browsers now ship an assistant too — Firefox (a sidebar chatbot that is the
+provider's own site, Link Previews, Smart Window searching through Exa), Yandex Browser with
+Alice AI (summaries and page questions; Alice AI answers come from Yandex's index, and a
+<code>YandexAdditional</code> disallow keeps a page out of them), Safari with Apple
+Intelligence (Reader summaries; Applebot and Applebot-Extended), Opera One and GX with Opera AI,
+the DuckDuckGo browser with Duck.ai (DuckAssistBot, traditional links largely from Bing) and
+Kagi Orion. They answer about the page already open or search for the person, so they add no
+visits of their own to a log and are not listed as indistinguishable agents. Samsung Internet's
+Browsing Assist answers through Perplexity's APIs; Samsung calls it agentic, and what it does runs in the person's browser with its ordinary User-Agent. Vivaldi
+decided against an AI surface. Clicks from Duck.ai arrive with the <code>duck.ai</code> referrer
+(analytics guides, not DuckDuckGo) and count as AI visits.</p>
 <p>None of these browsers offers a public answer API. The index behind each one does: Sonar
-for Perplexity, the Gemini API for Google, and the Brave Answers API
+for Perplexity (Comet, Samsung Browsing Assist), the Gemini API for Google, the Alice AI model
+through Yandex AI Studio (<code>cite --provider yandex</code>), and the Brave Answers API
 (<code>cite --provider brave-answers</code>, key <code>BRAVE_ANSWERS_API_KEY</code>) for Brave.
 Those measure the index, not the browser assistant. The assistants' own answers are collected
 by hand into the <code>comet</code>, <code>neon</code>, <code>dia</code>, <code>leo</code>,
-<code>genspark</code> and <code>fellou</code> folders. ChatGPT Atlas closed on 2026-08-09 and is
-not supported. Data as of 2026-12-04, from <code>indexgap/data/ai_browsers.json</code>
+<code>genspark</code>, <code>fellou</code>, <code>aria</code>, <code>duckai</code> and
+<code>kagi</code> folders (Alice AI in Yandex Browser into <code>alice</code>). ChatGPT Atlas
+closed on 2026-08-09 and is not supported. Data as of 2026-12-05, from <code>indexgap/data/ai_browsers.json</code>
 (sources per entry; entries without a vendor document are marked unconfirmed there).</p>
-<div class="scroll"><table><thead><tr><th>Browser</th><th>Vendor</th><th>Index</th>
+<div class="scroll"><table><thead><tr><th>Browser</th><th>Vendor</th><th>Index (crawlers)</th>
 <th>API</th><th>Detectable in logs</th></tr></thead><tbody>
 <tr><td>ChatGPT agent (cloud browser)</td><td>OpenAI</td><td>bing</td><td>no</td><td>Signature-Agent chatgpt.com</td></tr>
 <tr><td>Google-Agent (Google-hosted agents)</td><td>Google</td><td>google</td><td>no</td><td>User-Agent token google-agent; Signature-Agent agent.bot.goog</td></tr>
@@ -173,6 +186,14 @@ not supported. Data as of 2026-12-04, from <code>indexgap/data/ai_browsers.json<
 <tr><td>Sigma AI Browser</td><td>Sigma</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
 <tr><td>Claude in Chrome (extension)</td><td>Anthropic</td><td>brave</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
 <tr><td>Arc (sunsetting)</td><td>The Browser Company (Atlassian)</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Mozilla Firefox (AI chatbot, Link Previews, Smart Window)</td><td>Mozilla</td><td>not stated</td><td>no</td><td>no visits of its own: answers about the open page or searches</td></tr>
+<tr><td>Yandex Browser with Alice AI</td><td>Yandex</td><td>yandex (YandexBot, YandexAdditional)</td><td>cite --provider yandex</td><td>no visits of its own: answers about the open page or searches</td></tr>
+<tr><td>Apple Safari with Apple Intelligence</td><td>Apple</td><td>apple (Applebot, Applebot-Extended)</td><td>no</td><td>no visits of its own: answers about the open page or searches</td></tr>
+<tr><td>Samsung Internet (Samsung Browser) with Browsing Assist</td><td>Samsung</td><td>perplexity</td><td>cite --provider perplexity</td><td>indistinguishable from an ordinary browser</td></tr>
+<tr><td>Opera One / Opera GX with Opera AI (formerly Aria)</td><td>Opera</td><td>not stated</td><td>no</td><td>no visits of its own: answers about the open page or searches</td></tr>
+<tr><td>DuckDuckGo browser with Duck.ai</td><td>DuckDuckGo</td><td>bing (DuckAssistBot, DuckDuckBot)</td><td>no</td><td>referrer duck.ai</td></tr>
+<tr><td>Kagi Orion</td><td>Kagi</td><td>not stated</td><td>no</td><td>no visits of its own: answers about the open page or searches</td></tr>
+<tr><td>Vivaldi (no-ai)</td><td>Vivaldi Technologies</td><td>not stated</td><td>no</td><td>no AI surface</td></tr>
 <tr><td>ChatGPT Atlas (closed)</td><td>OpenAI</td><td>not stated</td><td>no</td><td>indistinguishable from an ordinary browser</td></tr>
 </tbody></table></div>
 
@@ -260,8 +281,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.1.0.</p>
-  <p>indexgap 2.1.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.2.0.</p>
+  <p>indexgap 2.2.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

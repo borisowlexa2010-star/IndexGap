@@ -1,6 +1,6 @@
 {
   "_comment": "Official vendor pages indexgap depends on. tools/vendor_watch.py fetches them with --fetch, compares with tools/vendor_watch_state.json and lists what changed together with the files in `affects`. Prefer changelogs, feeds, JSON and raw sources over marketing pages. `format` overrides content-type detection (html, markdown, text, feed, json); `ignore_keys` drops volatile JSON keys; `hints.start`/`hints.stop` cut the normalised text to the part that matters; `hints.drop_lines` are regular expressions for lines that change on every fetch.",
-  "date": "2026-12-04",
+  "date": "2026-12-05",
   "sources": [
     {"id": "google-search-central-blog", "vendor": "Google", "kind": "changelog", "format": "feed",
      "url": "https://developers.google.com/search/blog/feed.xml",
@@ -239,6 +239,18 @@
     {"id": "ai-robots-txt-registry", "vendor": "ai.robots.txt (community)", "kind": "bots", "format": "json",
      "note": "Community registry, not a vendor page: a hint that a new AI crawler exists, to be confirmed on the vendor's own page.",
      "url": "https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/main/robots.json",
-     "affects": ["indexgap/crawlers.py"]}
+     "affects": ["indexgap/crawlers.py"]},
+    {"id": "yandex-browser-summarization", "vendor": "Yandex", "kind": "docs", "format": "markdown",
+     "url": "https://yandex.ru/support/browser/ru/search-and-browse/summarization.md",
+     "affects": ["indexgap/data/ai_browsers.json"]},
+    {"id": "yandex-webmaster-alice-prohibition", "vendor": "Yandex", "kind": "docs", "format": "markdown",
+     "url": "https://yandex.ru/support/webmaster/ru/adding-site/indexing-prohibition.md",
+     "affects": ["indexgap/data/ai_browsers.json", "indexgap/crawlers.py"]},
+    {"id": "mozilla-ai-chatbot", "vendor": "Mozilla", "kind": "docs",
+     "url": "https://support.mozilla.org/en-US/kb/ai-chatbot",
+     "affects": ["indexgap/data/ai_browsers.json", "indexgap/data/ai_referrers.json"]},
+    {"id": "duckduckgo-duckai", "vendor": "DuckDuckGo", "kind": "docs",
+     "url": "https://duckduckgo.com/duckduckgo-help-pages/duckai",
+     "affects": ["indexgap/data/ai_browsers.json", "indexgap/data/ai_referrers.json"]}
   ]
 }
