@@ -38,9 +38,36 @@ MESSAGES = {
     "brand.json.":
         "\nThe listings were not downloaded: add --fetch to check the name, postal code and phone "
         "against brand.json.",
-    "\nGoogle Business Profile: выгрузка Performance API":
-        "\nGoogle Business Profile: Performance API export",
+    "\nТрафик карточек по картам: Google Business Profile (Performance API) и выгрузки "
+    "кабинетов":
+        "\nListing traffic by map: Google Business Profile (Performance API) and console "
+        "exports",
     "период": "period",
+    "  «Показы в Картах» у каждой карты свои: у Яндекса — переходы в профиль, у Apple — "
+    "просмотры карточки, у 2ГИС — просмотры карточки. Сравнивай динамику одной карты, а не "
+    "карты между собой.":
+        "  Each map counts \"views on Maps\" its own way: Yandex — visits to the profile, "
+        "Apple — place card views, 2GIS — card views. Compare the trend of one map, not the "
+        "maps with each other.",
+    "  {a0}: столбцы выгрузки не описаны в справке ({a1}, проверено {a2}) — метрики найдены "
+    "по синонимам: {a3}. Сверь итог с кабинетом.":
+        "  {a0}: the export columns are not documented in the help ({a1}, checked {a2}) — the "
+        "metrics were found by aliases: {a3}. Check the totals against the console.",
+    "--stats {a0}: карта «{a1}» не знакома. Известны: {a2}":
+        "--stats {a0}: unknown map \"{a1}\". Known: {a2}",
+    "{a0}: чья это выгрузка, не понять ни по словам в файле, ни по имени. Назови карту "
+    "меткой: --stats yandex={a0}. Известны: {a1}":
+        "{a0}: cannot tell whose export this is, neither from the words in the file nor from "
+        "its name. Name the map with a label: --stats yandex={a0}. Known: {a1}",
+    "{a0}: метрики {a1} не узнаны (ищутся показы или переходы в карточку, маршруты, звонки, "
+    "клики на сайт). Заголовки: {a2}":
+        "{a0}: no {a1} metrics recognised (looking for views or visits to the listing, "
+        "routes, calls, website clicks). Headers: {a2}",
+    "выгрузка статистики кабинета: Яндекс Бизнес (Excel), Apple Business Connect Insights "
+    "(CSV), 2ГИС; карта узнаётся по столбцам или имени файла, метка сильнее; можно несколько":
+        "a statistics export from the console: Yandex Business (Excel), Apple Business Connect "
+        "Insights (CSV), 2GIS; the map is recognised by the columns or the file name, a label "
+        "wins; may be repeated",
     "  Показы — уникальные пользователи за день (так считает API); звонки — нажатия кнопки, а "
     "не состоявшиеся разговоры.":
         "  Views count a user once a day (as the API does); calls are taps on the button, not "
@@ -50,11 +77,11 @@ MESSAGES = {
         "\n--brand brand.json checks whether you have listings on these maps (the profiles field, "
         "as in indexgap entity).",
     "Переходы с карт в GA4 и Метрике — indexgap analytics; в логах — doctor --logs. Выгрузки "
-    "Яндекс Бизнеса, Apple Business Connect и 2ГИС пока не читаются: их столбцы не "
-    "подтверждены.":
-        "Map traffic in GA4 and Metrica: indexgap analytics; in the logs: doctor --logs. Exports "
-        "of Yandex Business, Apple Business Connect and 2GIS are not read yet: their columns are "
-        "not confirmed.",
+    "Яндекс Бизнеса, Apple Business Connect и 2ГИС — --stats yandex=файл.xlsx (столбцы "
+    "читаются по синонимам).":
+        "Map traffic in GA4 and Metrica: indexgap analytics; in the logs: doctor --logs. "
+        "Yandex Business, Apple Business Connect and 2GIS exports: --stats yandex=file.xlsx "
+        "(columns are read by aliases).",
 
     # maps.py
     "ключевая": "key",
@@ -94,11 +121,11 @@ MESSAGES = {
     "{a0}: website_links — объект, где у карты адрес сайта из её карточки":
         "{a0}: website_links is an object mapping a map to the website address in its listing",
     "{a0}: это не ответ Business Profile Performance API — нет "
-    "multiDailyMetricTimeSeries[].dailyMetricTimeSeries[]. Другие выгрузки карт пока не "
-    "читаются: их столбцы не подтверждены.":
+    "multiDailyMetricTimeSeries[].dailyMetricTimeSeries[]. Выгрузки Яндекс Бизнеса, Apple "
+    "Business Connect и 2ГИС читает --stats.":
         "{a0}: not a Business Profile Performance API response — no "
-        "multiDailyMetricTimeSeries[].dailyMetricTimeSeries[]. Other map exports are not read "
-        "yet: their columns are not confirmed.",
+        "multiDailyMetricTimeSeries[].dailyMetricTimeSeries[]. Yandex Business, Apple "
+        "Business Connect and 2GIS exports are read by --stats.",
     "{a0}: значение {a1} у {a2} — не число": "{a0}: value {a1} of {a2} is not a number",
     "{a0}: на рынках {a1} это ключевая карта, а карточки {a2} в brand.json нет (profiles)":
         "{a0}: a key map in {a1}, and brand.json has no {a2} listing (profiles)",

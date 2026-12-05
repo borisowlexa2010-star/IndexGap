@@ -29,6 +29,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
 import nonetwork  # noqa: F401
+from helpers import needs_repo_files
 
 from indexgap import (bing_webmaster, checks, cli, indexnow, portfolio, publish, refdata,
                       repair, report, settings)
@@ -240,6 +241,9 @@ class TestFinding(Project):
         self.assertIn("indexnow-missing", repair.FIX)
         self.assertIn("indexnow-missing", repair.SITE_LEVEL)
         self.assertIn("indexnow-missing", report.CODE_HELP)
+
+    @needs_repo_files("docs")
+    def test_docs_pages(self):
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
         self.assertTrue(os.path.isfile(os.path.join(root, "docs", "checks",
                                                     "indexnow-missing.html")))
@@ -447,6 +451,27 @@ class TestPush(Project):
         self.write_config({"site": SITE, "pages": "public"})
         code, out = run("notify", "--offline", "--key", KEY)
         self.assertEqual(code, 0, out)
+
+    def test_notify_is_indexnow_push_from_the_manifest(self):
+        """2.1: `notify` — псевдоним, вывод и код совпадают до символа."""
+        self.assertIs(cli.build_parser().parse_args(["notify"]).func, cli.cmd_indexnow)
+        with mock.patch.object(publish, "_open") as opened:
+            old = run("notify", "--offline")
+            new = run("indexnow", "push", "--source", "manifest", "--offline")
+        opened.assert_not_called()
+        self.assertEqual(old, new)
+        self.assertEqual(old[0], 0, old[1])
+
+    def test_manifest_source_is_one_project(self):
+        code, out = run("indexnow", "push", "--source", "manifest", "--portfolio", "p.json")
+        self.assertEqual(code, 2)
+        self.assertIn("--source manifest", out)
+
+    def test_notify_keeps_its_flags(self):
+        _, out = run("notify", "--help")
+        for flag in ("--key", "--key-location", "--out-dir", "--key-dir", "--write-key",
+                     "--send", "--first", "--manifest", "--offline", "--yandex-recrawl"):
+            self.assertIn(flag, out)
 
 
 # ── Bing Webmaster API ────────────────────────────────────────────────────────

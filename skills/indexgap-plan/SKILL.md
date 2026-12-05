@@ -126,3 +126,11 @@ suggest one without a review of its code.
   keywords to a CSV with a `keyword` column and pass it in: `indexgap plan
   keys.csv --keyword keyword`. `plan` does not need positions or traffic
   estimates.
+* Have a rank-tracker export (Topvisor, Semrush Position Tracking, Ahrefs Rank
+  Tracker, SE Ranking, Serpstat, SISTRIX, Keys.so)? Pass it as is:
+  `indexgap plan --positions topvisor.csv` (or together with a dataset). `plan`
+  shows demand by position band, keywords close to the top and without a
+  position, and warns when a page already ranks for a planned keyword. The
+  tracker is recognised by its header; if not, label it:
+  `--positions semrush=file.csv`. Only the Ahrefs format is confirmed: for the
+  others check in the output which columns were taken.

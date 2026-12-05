@@ -21,6 +21,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import needs_repo_files
 
 from indexgap import cli
 
@@ -49,6 +50,7 @@ def action_text() -> str:
         return fh.read()
 
 
+@needs_repo_files("action.yml")
 class ActionText(unittest.TestCase):
     def test_inputs_and_outputs_for_diff_are_declared(self):
         text = action_text()
@@ -65,6 +67,7 @@ class ActionText(unittest.TestCase):
 
 
 @unittest.skipIf(os.name == "nt" or not shutil.which("bash"), "нужен bash")
+@needs_repo_files("action.yml")
 class ActionScript(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="indexgap-action-")

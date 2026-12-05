@@ -23,6 +23,7 @@ import unittest
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
+from helpers import needs_repo_files
 from indexgap import aeo, cli, crawlers, i18n, repair
 
 SITE = "https://lumenly.example"
@@ -174,6 +175,10 @@ class TestFindings(unittest.TestCase):
             self.assertIn(code, repair.FIX)
             self.assertIn(code, repair.SITE_LEVEL)
             self.assertIn(code, cli.AEO_CODES)
+
+    @needs_repo_files("docs")
+    def test_docs_pages(self):
+        for code in ("content-signal-blocks-search", "content-signal-blocks-ai-answers"):
             self.assertTrue(os.path.isfile(os.path.join(
                 os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                 "docs", "checks", code + ".html")))

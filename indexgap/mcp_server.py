@@ -250,9 +250,51 @@ def allowed_roots() -> list:
     Модель, которой подсунули текст со страницы, могла попросить `cite_import`
     прочитать ~/.ssh или хранилище ключей и получить его текст в ответе.
     """
-    raw = os.environ.get(ROOTS_ENV) or ""
-    roots = [p for p in raw.split(os.pathsep) if p.strip()] or [os.getcwd()]
+    roots = _env_roots() or [os.getcwd()]
     return [os.path.realpath(os.path.expanduser(p.strip())) for p in roots]
+
+
+def _env_roots() -> list:
+    raw = os.environ.get(ROOTS_ENV) or ""
+    return [p for p in raw.split(os.pathsep) if p.strip()]
+
+
+_warned_broad_root = False
+
+
+def _broad_root(path: str) -> bool:
+    """Домашний каталог или корень файловой системы — не каталог проекта."""
+    real = os.path.realpath(path)
+    home = os.path.realpath(os.path.expanduser("~"))
+    return real == home or os.path.dirname(real) == real
+
+
+def warn_broad_root(stream=None) -> bool:
+    """
+    Один раз предупреждает, что сервер запущен из ~ или из `/` без INDEXGAP_MCP_ROOTS.
+
+    Клиенты MCP часто запускают сервер из домашнего каталога, и тогда «каталог
+    проекта» — это весь дом: ~/.ssh, почта, чужие проекты. Ключи сервер не
+    отдаст и так, но остальное — отдаст. Отказывать не стоит (это сломало бы
+    рабочие настройки), а сказать — стоит. Только в stderr: stdout — канал
+    JSON-RPC, лишняя строка там ломает протокол.
+    """
+    global _warned_broad_root
+    if _warned_broad_root or _env_roots():
+        return False
+    try:
+        cwd = os.getcwd()
+    except OSError:
+        return False
+    if not _broad_root(cwd):
+        return False
+    _warned_broad_root = True
+    print("indexgap mcp: " + tr(
+        "сервер запущен в {a0} — домашнем каталоге или корне файловой системы, и "
+        "инструменты могут читать и писать всё внутри него. Перечисли каталоги проектов "
+        "в {a1} (через «{a2}») в настройках env клиента MCP",
+        a0=cwd, a1=ROOTS_ENV, a2=os.pathsep), file=stream or sys.stderr, flush=True)
+    return True
 
 
 def _secret_place(real: str) -> bool:
@@ -581,6 +623,7 @@ def serve(stdin=None, stdout=None) -> int:
     """Цикл чтения: строка — сообщение, ответ — строка. Конец ввода — выход."""
     reader = stdin if stdin is not None else sys.stdin.buffer
     writer = stdout if stdout is not None else _protocol_stream()
+    warn_broad_root()
     server = Server()
     while True:
         raw = reader.readline()

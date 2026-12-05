@@ -341,6 +341,25 @@ FIX = {
     "product-markup-missing": N_("Добавь в шаблон карточки JSON-LD Product: name, image и offers "
                                  "с price, priceCurrency и availability — из тех же данных, "
                                  "что видимый текст, — или передай товары фидом Merchant Center."),
+    "job-markup-missing": N_("Размечай JSON-LD JobPosting каждую вакансию на её собственной "
+                             "странице: title, description, datePosted, hiringOrganization и "
+                             "jobLocation (для удалённой работы — applicantLocationRequirements "
+                             "и jobLocationType TELECOMMUTE). Закрытую вакансию сними (404/410), "
+                             "убери с неё разметку или поставь validThrough прошедшей датой."),
+    "video-markup-missing": N_("Добавь на страницу с плеером JSON-LD VideoObject: name, "
+                               "thumbnailUrl, uploadDate (ISO 8601 с часовым поясом) и contentUrl "
+                               "(файл видео) или embedUrl (адрес плеера), а не адрес страницы."),
+    "news-sitemap": N_("Держи отдельный новостной sitemap: в каждом <url> один <news:news> с "
+                       "<news:publication> (name как в Google News, language — код ISO 639), "
+                       "<news:publication_date> в формате W3C и <news:title>; только статьи "
+                       "последних двух дней, не больше 1000 записей на файл. Объяви его в "
+                       "robots.txt и Search Console."),
+    "merchant-policy-missing": N_("Опиши общие условия на уровне организации: Organization (или "
+                                  "OnlineStore) с hasMerchantReturnPolicy (MerchantReturnPolicy: "
+                                  "applicableCountry и returnPolicyCategory или merchantReturnLink) "
+                                  "и hasShippingService (ShippingService с shippingConditions) — "
+                                  "или в Offer каждой карточки: hasMerchantReturnPolicy и "
+                                  "shippingDetails. Либо задай их в Merchant Center."),
     "discover-image-preview": N_("Добавь в шаблон статьи <meta name=\"robots\" "
                                  "content=\"max-image-preview:large\"> и крупную картинку "
                                  "(от 1200 px по ширине)."),
@@ -414,7 +433,7 @@ SITE_LEVEL = {"robots-blocks-all", "ai-crawler-blocked", "robots-no-sitemap",
               "maps-listing-missing", "maps-link-untagged",
               "google-ai-language-unconfirmed",
               "pagetype-missing", "localbusiness-missing", "app-store-link-missing",
-              "app-banner-missing"}
+              "app-banner-missing", "news-sitemap", "merchant-policy-missing"}
 
 HEADER = "<!-- indexgap-brief -->"
 

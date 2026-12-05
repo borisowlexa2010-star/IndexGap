@@ -7,11 +7,15 @@ AI Overviews и AI Mode отвечают не на всех языках: на �
 `doctor` называет языки страниц сайта и для каждого — подтверждён ли он в
 списках Google (`indexgap/data/google_ai.json`, с датой и источником).
 
-Списки неполны, и это сказано в самих данных: Google называет «почти 100
-языков» AI Mode и «больше 40» AI Overviews, а в файле — только языки, которые
-он назвал в объявлениях. Поэтому находка одна, уровня info, и говорит «пакет
-не может подтвердить», а не «Google этот язык не обслуживает». Позиций и
-цитирований она не обещает.
+С 2.1 языки и страны переписаны со страниц справки Google целиком (раздел
+«availability» у AI Overviews и у AI Mode, дата чтения — в данных). Google
+меняет эти списки без объявлений, поэтому находка одна, уровня info, и
+говорит «на дату данных языка в справке не было — пакет не может
+подтвердить», а не «Google этот язык не обслуживает». Позиций и цитирований
+она не обещает.
+
+Страны (`markets` из indexgap.json) находкой не становятся: блок doctor
+только называет рынки проекта, где ни AI Overviews, ни AI Mode в справке нет.
 """
 
 from __future__ import annotations
@@ -48,11 +52,20 @@ def since(feature: str, lang: str) -> str:
     return ""
 
 
-def coverage(pages: list) -> dict:
+def available_in(feature: str, country: str) -> bool:
+    """Есть ли функция в стране по справке Google (код ISO 3166-1, `us` = `US`)."""
+    table = data()["features"][feature].get("countries") or ()
+    return str(country or "").strip().upper() in table
+
+
+def coverage(pages: list, markets: list = None) -> dict:
     """
     Блок для doctor: языки страниц (по числу страниц) и для каждого — с какого
     месяца AI Overviews и AI Mode подтверждены на нём. Плюс находки
     `google-ai-language-unconfirmed` по языкам, где не подтверждено ни то, ни другое.
+
+    `markets` — коды стран проекта (`markets` из indexgap.json): для каждой —
+    есть ли там AI Overviews и AI Mode по справке Google.
     """
     counts = Counter(page_language(p) for p in pages)
     unknown = counts.pop("", 0)
@@ -63,25 +76,28 @@ def coverage(pages: list) -> dict:
         for feature in FEATURES:
             row[feature] = since(feature, lang) or None
         rows.append(row)
+    market_rows = [{"market": code, **{f: available_in(f, code) for f in FEATURES}}
+                   for code in (markets or ())]
     d = data()
     issues = []
     for row in rows:
         if any(row[f] for f in FEATURES):
             continue
         issues.append(("info", "", "google-ai-language-unconfirmed", tr(
-            "страниц на «{a0}»: {a1}. Пакет не может подтвердить, что AI Overviews или "
-            "AI Mode отвечают на этом языке (данные от {a2}, списки Google в них неполные) — "
-            "проверь справку Google, прежде чем вкладываться в ИИ-ответы на нём",
+            "страниц на «{a0}»: {a1}. Этого языка нет в списках AI Overviews и AI Mode "
+            "в справке Google (данные от {a2}), и пакет не может подтвердить, что ИИ-ответы "
+            "Google на нём есть — проверь справку, прежде чем вкладываться в ИИ-ответы на нём",
             a0=row["lang"], a1=row["pages"], a2=d["date"])))
     return {"date": d["date"], "verified": d.get("verified", ""),
             "source": d["source"], "languages": rows, "unknown_pages": unknown,
+            "markets": market_rows,
             "claimed": {f: refdata.text(d["features"][f]["claimed"]) for f in FEATURES},
             "issues": issues}
 
 
 def print_block(result: dict) -> None:
-    """Печать блока doctor. Без языков ничего не печатается."""
-    if not result or not result.get("languages"):
+    """Печать блока doctor. Без языков и рынков ничего не печатается."""
+    if not result or not (result.get("languages") or result.get("markets")):
         return
     print(tr("\nЯзыки сайта и ИИ-ответы Google (данные от {a0}):", a0=result["date"]))
     for row in result["languages"][:12]:
@@ -102,4 +118,10 @@ def print_block(result: dict) -> None:
     if result.get("unknown_pages"):
         print(tr("  страниц, чей язык не понять (нет lang, текста мало): {a0}",
                  a0=result["unknown_pages"]))
+    missing = [row["market"] for row in result.get("markets") or ()
+               if not any(row[f] for f in FEATURES)]
+    if missing:
+        # Рынок без ИИ-ответов Google — не ошибка сайта, а факт о рынке.
+        print(tr("  рынки проекта, где нет ни AI Overviews, ни AI Mode по справке Google: {a0}",
+                 a0=", ".join(missing)))
     print("  " + refdata.text(data()["note"]))

@@ -22,7 +22,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
 import nonetwork  # noqa: F401  — запрещает тестам выход в сеть
-from helpers import run
+from helpers import needs_repo_files, run
 import helpers
 
 from indexgap import (checks, crawlers, engines_map, i18n, markets, portfolio, refdata,
@@ -426,6 +426,7 @@ class TestSkillAndDocs(unittest.TestCase):
             with open(os.path.join(ROOT, rel), encoding="utf-8") as fh:
                 self.assertIn("name: indexgap-engines", fh.read(), rel)
 
+    @needs_repo_files("docs")
     def test_pages_exist(self):
         for rel in ("docs/checks/index-uncovered.html", "docs/checks/no-measure.html",
                     "docs/commands/engines.html"):

@@ -22,6 +22,7 @@
 
 from __future__ import annotations
 
+import importlib
 import os
 
 LANGS = ("en", "ru")
@@ -29,6 +30,10 @@ DEFAULT = "en"
 
 _lang = None
 _catalog = {}
+# Язык, чей словарь выбран, но ещё не загружен. Словарь — это импорт десятков
+# модулей `locale/en/*`: его платят только тогда, когда первая строка
+# действительно печатается по-английски. Русский вывод его не грузит вовсе.
+_pending = None
 _missing = set()
 
 
@@ -51,19 +56,30 @@ def _detect() -> str:
 
 def set_lang(lang: str = None) -> str:
     """Задаёт язык вывода. Пустое значение — определить самому."""
-    global _lang, _catalog
+    global _lang, _catalog, _pending
     code = (lang or "").strip().lower() or _detect()
     if code not in LANGS:
         code = DEFAULT
     _lang = code
     _catalog = {}
-    if code != "ru":
-        try:
-            module = __import__(f"indexgap.locale.{code}", fromlist=["MESSAGES"])
-            _catalog = getattr(module, "MESSAGES", {})
-        except ImportError:
-            _catalog = {}
+    _pending = code if code != "ru" else None
     return code
+
+
+def _load_catalog() -> None:
+    """Загружает словарь выбранного языка — один раз, при первом переводе."""
+    global _pending
+    code, _pending = _pending, None
+    try:
+        module = importlib.import_module(f"indexgap.locale.{code}")
+    except ImportError:
+        return
+    loaded = dict(getattr(module, "MESSAGES", {}))
+    # Записи, положенные в словарь до загрузки, главнее загруженных: тест
+    # подменяет перевод одной строки и не должен зависеть от того, успел ли
+    # словарь подгрузиться.
+    loaded.update(_catalog)
+    _catalog.update(loaded)
 
 
 def get_lang() -> str:
@@ -88,6 +104,8 @@ def t(text: str, **kwargs) -> str:
         set_lang()
     out = text
     if _lang != "ru":
+        if _pending is not None:
+            _load_catalog()
         found = _catalog.get(text)
         if found is None:
             _missing.add(text)

@@ -37,16 +37,13 @@ Ahrefs Bot Analytics сам сводит, какие боты какие стр�
 from __future__ import annotations
 
 import csv
-import gzip
-import io
 import json
-import os
 import re
 from collections import Counter
 from datetime import datetime, timedelta, timezone
 from urllib.parse import unquote, urlsplit
 
-from . import crawlers
+from . import accesslog, crawlers, tabular
 from .core import SourceError, url_key, write_dicts
 from .i18n import N_, tr
 
@@ -122,13 +119,14 @@ def _valid(year: int, month: int, day: int) -> bool:
 
 
 def _open(path: str):
-    if not os.path.exists(path):
-        raise SourceError(tr("Файл {a0} не найден.", a0=path))
-    if os.path.isdir(path):
-        raise SourceError(tr("{a0} — каталог; нужен файл выгрузки.", a0=path))
-    if path.endswith(".gz"):
-        return gzip.open(path, "rt", encoding="utf-8-sig", errors="replace")
-    return open(path, "r", encoding="utf-8-sig", errors="replace", newline="")
+    return accesslog.open_log(path, kind="export")
+
+
+def _broken(path: str, broken: list) -> None:
+    """Обрезанный .gz: прочитанное до обрыва засчитано, но молчать об обрыве нельзя."""
+    if broken:
+        raise SourceError(tr("Лог {a0} повреждён или обрезан ({a1}) — прочитать из него "
+                             "ничего не удалось.", a0=path, a1=broken[0][1]))
 
 
 def _row(date: str, name: str, url: str, status, visits: int = 1) -> dict:
@@ -161,9 +159,9 @@ def _bot_name(text: str) -> str:
 # ── форматы ──────────────────────────────────────────────────────────────────
 
 def read_cloudflare(path: str, site: str = "") -> dict:
-    rows, lines, unread, humans = [], 0, 0, 0
+    rows, lines, unread, humans, broken = [], 0, 0, 0, []
     with _open(path) as fh:
-        for raw in fh:
+        for raw in accesslog.lines(fh, path, broken):
             raw = raw.strip()
             if not raw:
                 continue
@@ -190,6 +188,8 @@ def read_cloudflare(path: str, site: str = "") -> dict:
                 continue
             rows.append(_row(to_date(record.get(CF_TIME)), name,
                              _url(target, record.get(CF_HOST), site), record.get(CF_STATUS)))
+    if not rows:
+        _broken(path, broken)
     if lines and not rows and unread == lines:
         raise SourceError(tr(
             "{a0}: ни одна строка не похожа на Cloudflare Logpush http_requests — нужны "
@@ -200,8 +200,11 @@ def read_cloudflare(path: str, site: str = "") -> dict:
 
 
 def _ahrefs_records(path: str) -> list:
+    broken = []
     with _open(path) as fh:
-        text = fh.read()
+        text = "".join(accesslog.lines(fh, path, broken))
+    if not text.strip():
+        _broken(path, broken)
     stripped = text.lstrip()
     if stripped.startswith("{") or stripped.startswith("["):
         try:
@@ -213,12 +216,7 @@ def _ahrefs_records(path: str) -> list:
             raise SourceError(tr(
                 "{a0}: это не ответ Ahrefs bot-analytics — нет списка \"stats\".", a0=path))
         return [r for r in records if isinstance(r, dict)]
-    sample = stripped[:4096]
-    try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t")
-    except csv.Error:
-        dialect = csv.excel
-    return list(csv.DictReader(io.StringIO(stripped), dialect=dialect))
+    return list(tabular.dict_reader(stripped))
 
 
 def read_ahrefs(path: str, site: str = "") -> dict:
@@ -253,15 +251,20 @@ def read_ahrefs(path: str, site: str = "") -> dict:
 
 
 def read_raw(path: str, site: str = "") -> dict:
+    broken = []
     with _open(path) as fh:
-        first = fh.readline()
-        header = [c.strip().lower() for c in first.strip().split(",")]
+        first = next(accesslog.lines(fh, path, broken), "")
+        if not first:
+            _broken(path, broken)
+        # Общий CSV бывает и с `;` (русский Excel): разделитель — как у всех таблиц.
+        dialect = tabular.sniff(first)
+        header = [c.strip().lower() for c in first.strip().split(dialect.delimiter)]
         if header[:4] == list(COLUMNS[:4]):
             fh.seek(0)
-            return _read_common(fh)
+            return _read_common(fh, dialect)
         fh.seek(0)
         rows, lines, unread = [], 0, 0
-        for raw in fh:
+        for raw in accesslog.lines(fh, path, broken):
             if not raw.strip():
                 continue
             lines += 1
@@ -284,6 +287,8 @@ def read_raw(path: str, site: str = "") -> dict:
                 target = unquote(target)
             rows.append(_row(to_date(hit.get("time")), found[0], _url(target, host, site),
                              hit.get("status")))
+    if not rows:
+        _broken(path, broken)
     if lines and not rows and unread == lines:
         raise SourceError(tr(
             "{a0}: не похоже ни на access-лог (combined nginx/Apache или JSON-строки), ни на "
@@ -291,9 +296,9 @@ def read_raw(path: str, site: str = "") -> dict:
     return {"rows": rows, "lines": lines, "unread": unread, "skipped": 0}
 
 
-def _read_common(fh) -> dict:
+def _read_common(fh, dialect) -> dict:
     rows = []
-    for record in csv.DictReader(fh):
+    for record in csv.DictReader(fh, dialect=dialect):
         name = _bot_name(record.get("bot") or "") or (record.get("bot") or "").strip()
         if not name or not record.get("url"):
             continue

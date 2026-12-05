@@ -20,7 +20,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import language  # noqa: F401
-from helpers import run
+from helpers import needs_repo_files, run
 import helpers
 
 from indexgap import checks, i18n, markets, refdata, repair, report, settings
@@ -314,6 +314,7 @@ class TestDoctor(Base):
 
 
 class TestDocs(unittest.TestCase):
+    @needs_repo_files("docs")
     def test_pages_exist(self):
         for rel in ("docs/checks/market-engine-missing.html",
                     "docs/commands/markets.html"):

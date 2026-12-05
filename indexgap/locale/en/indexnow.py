@@ -182,8 +182,16 @@ MESSAGES = {
     "push: изменившиеся адреса — по lastmod sitemap или по git diff":
         "push: changed URLs — by sitemap lastmod or by git diff",
     "push: готовый список адресов, по одному в строке": "push: a ready list of URLs, one per line",
-    "push --changed: откуда брать изменения; по умолчанию sitemap":
-        "push --changed: where changes come from; sitemap by default",
+    "push: откуда брать изменения — lastmod sitemap, git diff или манифест содержимого "
+    "(как у notify); по умолчанию sitemap":
+        "push: where changes come from — sitemap lastmod, git diff or the content manifest "
+        "(as notify does); sitemap by default",
+    "push --source manifest: каталог со страницами; по умолчанию из indexgap.json":
+        "push --source manifest: the pages directory; from indexgap.json by default",
+    "--source manifest — изменившиеся страницы одного проекта по манифесту; --portfolio и "
+    "--urls с ним не сочетаются.":
+        "--source manifest sends one project's changed pages from its manifest; it does not "
+        "combine with --portfolio or --urls.",
     "sitemap.xml сборки; по умолчанию \"indexnow\".sitemap из indexgap.json или поле sitemap "
     "проекта в портфеле":
         "the build's sitemap.xml; by default \"indexnow\".sitemap from indexgap.json or the "

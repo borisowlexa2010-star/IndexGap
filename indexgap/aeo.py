@@ -35,6 +35,7 @@ from .checks import is_shell
 from .core import SENTENCE_SPLIT
 from .settings import display_width, text_volume
 from .i18n import N_, tr
+from .lazyre import lazy_re
 
 CONFIG = {
     "answer_min": 40,           # символов в прямом ответе
@@ -72,7 +73,7 @@ PREAMBLE = (
     "이 글에서는", "이번 글에서는", "이 기사에서는",
 )
 # Иероглифика пишется без пробелов: после «在本文中» сразу идёт следующее слово.
-_NO_SPACES = re.compile(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$")
+_NO_SPACES = lazy_re(r"[\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]$")
 
 
 def _is_preamble(lowered: str) -> bool:
@@ -131,7 +132,7 @@ _Q_CJK = "什么|甚麼|哪里|哪裡|哪儿|哪个|怎么|怎样|如何|为什�
 # фразы, слова не разделены пробелами («ค่าวีซ่าเท่าไหร่»).
 _Q_THAI = ("อะไร|เท่าไหร่|เท่าไร|ไหม|มั้ย|อย่างไร|ยังไง|แค่ไหน|ที่ไหน|เมื่อไหร่|เมื่อไร|"
            "ทำไม|ใคร|หรือไม่|หรือเปล่า")
-QUESTION = re.compile(
+QUESTION = lazy_re(
     # «How-to», «Что-то» — не вопрос: за словом не дефис.
     "^(?:" + _Q_START + ")(?![\\w" + _INDIC + "-])"
     "|(?<![\\w" + _INDIC + "])(?:" + _Q_INSIDE + ")(?![\\w" + _INDIC + "])"
@@ -347,7 +348,7 @@ _SEARCH_ENGINES = ("googlebot", "bingbot", "yandex", "yandexbot", "duckduckbot",
                    "baiduspider", "slurp", "applebot")
 
 
-_PCT = re.compile(r"%[0-9a-fA-F]{2}")
+_PCT = lazy_re(r"%[0-9a-fA-F]{2}")
 
 
 def _robots_norm(text: str) -> str:
@@ -662,16 +663,16 @@ def _first_sentence(text: str) -> str:
 # обычные первые фразы, а не подпись. Раньше их выбрасывали как дату, и
 # оценивался второй абзац.
 _UPPER = "A-ZÀ-ÖØ-ÞА-ЯЁ"
-_DATELINE = re.compile(
+_DATELINE = lazy_re(
     r"^\s*(?:(?i:(?:last\s+)?(?:updated|published|posted|modified|reviewed|written|"
     r"обновлено|опубликовано|дата|автор|aktualisiert|veröffentlicht|mis à jour|publié|"
     r"actualizado|publicado))(?:\s*:)?\s+(?:(?i:by|on|am|le|el|em|от)\b|\d|[" + _UPPER + r"])"
     r"|(?i:by)\s+[" + _UPPER + r"])")
-_DATE_ONLY = re.compile(
+_DATE_ONLY = lazy_re(
     r"^[\s\d.,/:\-–—·|]*(?:[A-Za-zА-Яа-яЁё]+[\s\d.,/:\-–—·|]*){0,4}$")
 
 
-_BY_MONTH = re.compile(r"\s*by\s+(?:january|february|march|april|may|june|july|august|"
+_BY_MONTH = lazy_re(r"\s*by\s+(?:january|february|march|april|may|june|july|august|"
                        r"september|october|november|december)\b", re.I)
 
 
@@ -730,7 +731,7 @@ def check_answer(page, cfg: dict = None) -> list:
 
 # «Who we are», «What we offer», «Как мы работаем» без «?» — подпись раздела,
 # а не вопрос: за вопросительным словом сразу стоит подлежащее-местоимение.
-_DECLARATIVE = re.compile(
+_DECLARATIVE = lazy_re(
     r"^(?:how|what|where|who|why|when|which|как|что|где|кто|почему|зачем|"
     r"wie|was|wo|wer|warum)\s+(?:we|you|i|they|it|our|your|us|мы|вы|нас|вас|wir|sie|ihr)\b",
     re.I | re.U)
@@ -738,7 +739,7 @@ _DECLARATIVE = re.compile(
 
 # Вспомогательный глагол в начале — вопрос, только если за ним подлежащее:
 # «Do your research first», «Do not sign», «Can opener», «Will Smith» — нет.
-_AUX = re.compile(r"^(do|can|will|is|are|does|should)\b(?:\s+(\S+))?", re.I)
+_AUX = lazy_re(r"^(do|can|will|is|are|does|should)\b(?:\s+(\S+))?", re.I)
 _SUBJECTS = {"i", "you", "we", "they", "he", "she", "it", "there", "the", "a", "an",
              "my", "our", "this", "these", "that", "those", "your", "their"}
 
@@ -831,7 +832,7 @@ ALT_FILLERS = {
     "undefined", "null", "none", "[object object]",
 }
 # Заготовка шаблона, стоковое или загрузочное имя файла, скриншот с датой.
-_ALT_TEMPLATE = re.compile(
+_ALT_TEMPLATE = lazy_re(
     r"\{\{.*?\}\}|\{%.*?%\}|\$\{\w+\}|^\{\s*[\w.]+\s*\}$|^%\w+%$|"
     r"^(?:shutterstock|adobestock|gettyimages|istock(?:photo)?|depositphotos|dreamstime|"
     r"pexels[\s_\-]*photo|unsplash)[\s_\-]*\d{3,}|"
@@ -842,7 +843,7 @@ _ALT_TEMPLATE = re.compile(
 # Имя файла вместо описания: `IMG_2034`, `DSC00123`, `PXL_20240101_1234`,
 # `photo-1.webp`, хеш загрузчика. Не «iPhone 15 Pro 256GB»: число в alt —
 # не признак файла.
-_ALT_FILE = re.compile(
+_ALT_FILE = lazy_re(
     r"^(?:img|image|dsc|dscn|dscf|dcim|pxl|photo|screenshot|wp|gopr|mvimg)[\s_\-]*\d{2,}[\w\-]*$|"
     r"^[^\s]+\.(?:jpe?g|png|gif|webp|avif|svg|bmp|tiff?|heic)$|"
     r"^[a-f0-9][a-f0-9\-_]{15,}$", re.I)
@@ -945,7 +946,7 @@ _NOT_PRICING_SECTIONS = {"blog", "blogs", "news", "article", "articles", "post",
                          "docs", "doc", "documentation", "help", "support", "faq", "wiki",
                          "kb", "guide", "guides", "learn", "блог", "статьи", "новости",
                          "справка", "помощь"}
-_LOOKS_PRICED = re.compile(r"pric|тариф|цен[аыу]|стоимост|subscription|подписк|preis|tarif|prix|precio",
+_LOOKS_PRICED = lazy_re(r"pric|тариф|цен[аыу]|стоимост|subscription|подписк|preis|tarif|prix|precio",
                            re.I)
 
 
@@ -1033,7 +1034,7 @@ def _faq_pages(data, depth=0):
                 yield from _faq_pages(value, depth + 1)
 
 
-_TAG = re.compile(r"<[^<>]+>")
+_TAG = lazy_re(r"<[^<>]+>")
 
 
 def _question_key(question: str) -> str:
@@ -1161,8 +1162,8 @@ def _ld_numbers(node, depth=0, inside_rating=False):
                                    inside_rating or low == "aggregaterating")
 
 
-_LOOSE_GROUPS = re.compile(r"\d(?:[\d,'’\u00a0\u202f ]*\d)?")
-_THOUSANDS = re.compile(r"(\d+(?:[.,]\d+)?)\s?(?:k|K|тыс\.?|к)(?![\w])")
+_LOOSE_GROUPS = lazy_re(r"\d(?:[\d,'’\u00a0\u202f ]*\d)?")
+_THOUSANDS = lazy_re(r"(\d+(?:[.,]\d+)?)\s?(?:k|K|тыс\.?|к)(?![\w])")
 
 
 def _visible_numbers(text: str) -> tuple:
@@ -1257,7 +1258,7 @@ def _shown_text(page) -> str:
 
 
 # Шкала оценки — не оценка: «5» из «4.2 out of 5» не подтверждает ratingValue 5.
-_RATING_SCALE = re.compile(r"(?:\bout\s+of|\bиз|\bvon|\bsur|/)\s*(?:5|10|100)(?![\d.,])", re.I)
+_RATING_SCALE = lazy_re(r"(?:\bout\s+of|\bиз|\bvon|\bsur|/)\s*(?:5|10|100)(?![\d.,])", re.I)
 
 
 def _ld_numbers_missing(data, page) -> list:
@@ -1392,7 +1393,7 @@ _PLACEHOLDERS = {"n/a", "na", "null", "none", "undefined", "nan", "-", "—", "#
 
 
 # В значении даты есть год: `<time datetime="09:00">` в часах работы — не дата.
-_HAS_YEAR = re.compile(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
+_HAS_YEAR = lazy_re(r"(?<!\d)(?:19|20)\d{2}(?!\d)")
 
 
 def _filled(value) -> bool:

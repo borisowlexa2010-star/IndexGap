@@ -174,12 +174,15 @@ _FAMILIES = (
  ("business", "Business types and page coverage (check --profile)",
   "Found by <code>indexgap check --profile</code> with a business profile (saas, ecommerce, "
   "local, media, marketplace, app, devtools, ymyl): the page types a site of that kind "
-  "usually has and does not, and the cheap, documented checks on those pages. "
+  "usually has and does not, the cheap, documented checks on those pages, and the "
+  "structured data a page type calls for (JobPosting, VideoObject, the news sitemap, return "
+  "and shipping policies). "
   "<code>indexgap ctr-gap</code> adds the query side: intents with demand and no page "
   "type that serves them.",
   ["pagetype-missing", "pricing-opaque", "comparison-unnamed", "product-markup-missing",
    "discover-image-preview", "localbusiness-missing", "app-store-link-missing",
-   "app-banner-missing"]),
+   "app-banner-missing", "job-markup-missing", "video-markup-missing", "news-sitemap",
+   "merchant-policy-missing"]),
 )
 
 FAMILIES = tuple((slug, title, intro, tuple(codes))

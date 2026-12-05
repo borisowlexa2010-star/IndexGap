@@ -261,6 +261,10 @@ CODE_HELP = {
     "localbusiness-missing": N_("У местного бизнеса нет разметки LocalBusiness с названием и адресом."),
     "app-store-link-missing": N_("Сайт приложения не ссылается ни на App Store, ни на Google Play."),
     "app-banner-missing": N_("Есть ссылка на App Store, но нет Smart App Banner (apple-itunes-app)."),
+    "job-markup-missing": N_("Страница вакансии без JobPosting, без его обязательных свойств или закрытая вакансия без validThrough в прошлом."),
+    "video-markup-missing": N_("Видеоплеер на странице без VideoObject или VideoObject без name, thumbnailUrl, uploadDate."),
+    "news-sitemap": N_("Новостной sitemap нарушает правила Google или у издания его нет."),
+    "merchant-policy-missing": N_("Карточки товаров без условий возврата и доставки ни в Offer, ни на уровне организации."),
 }
 
 

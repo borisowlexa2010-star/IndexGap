@@ -10,11 +10,29 @@
 import io
 import os
 import sys
+import unittest
 from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from indexgap import cli  # noqa: E402
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# Распакованный архив исходников (sdist) узнаётся по PKG-INFO в корне: в git
+# его нет. Так пропуск ниже не срабатывает в рабочей копии — там пропавшая
+# страница docs/ или action.yml остаётся падением, а не тихим пропуском.
+IN_SDIST = os.path.isfile(os.path.join(REPO_ROOT, "PKG-INFO"))
+
+
+def needs_repo_files(*rels):
+    """
+    Пропускает тест, которому нужны файлы только из репозитория: action.yml,
+    docs/, .github/. В sdist их нет — там тесты пакета должны проходить или
+    пропускаться, а не падать из-за отсутствия сайта документации.
+    """
+    missing = [rel for rel in rels if not os.path.exists(os.path.join(REPO_ROOT, rel))]
+    return unittest.skipIf(IN_SDIST and bool(missing),
+                           "нет в архиве исходников (только в репозитории): " + ", ".join(missing))
 
 
 def run(*argv):

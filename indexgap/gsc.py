@@ -38,7 +38,7 @@ import json
 import os
 import re
 
-from . import connectors, core, sources
+from . import connectors, core, sources, tabular
 from .core import SourceError, read_text
 from .i18n import tr
 
@@ -144,13 +144,7 @@ def read_tables(path: str) -> list:
                                          "читать не стал", a0=path,
                                          a1=core.MAX_INPUT_BYTES // (1024 * 1024)))
                 for name in tables:
-                    raw = sources._member(archive, name, path)
-                    for codec in ("utf-8-sig", "utf-8", "cp1251", "latin-1"):
-                        try:
-                            text = raw.decode(codec)
-                            break
-                        except UnicodeDecodeError:
-                            continue
+                    text = tabular.decode(sources._member(archive, name, path), name)
                     out.append((f"{base}:{os.path.basename(name)}", sources._rows_from_text(text)))
         except zipfile.BadZipFile:
             raise SourceError(tr("{a0}: архив не читается — файл повреждён "

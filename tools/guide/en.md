@@ -284,7 +284,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.0.0
+- uses: borisowlexa2010-star/IndexGap@v2.1.0
   with:
     root: out
     site: https://example.com
@@ -308,7 +308,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.0.0
+- uses: borisowlexa2010-star/IndexGap@v2.1.0
   with:
     root: out
     site: https://example.com
@@ -653,9 +653,12 @@ sampled pages.
 
 **Google's AI answers by language.** `doctor` lists the languages of the
 site's pages and, for each, whether AI Overviews and AI Mode are confirmed in
-it (`indexgap/data/google_ai.json`, dated). Google's own lists could only be
-partly verified, so a language outside them gets an info finding,
-`google-ai-language-unconfirmed`, that says "cannot confirm", never "not served".
+it (`indexgap/data/google_ai.json`). Since 2.1 that file holds the full language
+and country lists of Google's help pages, with the date they were read; Google
+changes them without announcements, so a language outside them gets an info
+finding, `google-ai-language-unconfirmed`, that says "cannot confirm", never
+"not served". With `"markets"` in indexgap.json the block also names the
+project's markets where neither AI Overviews nor AI Mode is listed.
 
 **The same fact in every language.** `fact-drift` compares the prices and
 percentages of a page with its translations in the same hreflang cluster: a
@@ -843,7 +846,8 @@ reads its output and in which format, and what was verified. Examples: Ahrefs
 `gsc-pages` → `ctr-gap`; a DataForSEO Google Organic SERP response →
 `ctr-gap --serp`; Logpush files → `crawlers --import cloudflare`; Bing through
 `indexgap bing pull` rather than an unofficial MCP; keyword exports from any
-tracker → `plan`. Unofficial servers get your API key — review their code first.
+tracker → `plan`, position exports → `plan --positions` and
+`ctr-gap --positions`. Unofficial servers get your API key — review their code first.
 
 **Recommended, not just cited.** A citation is one of three different things.
 An answer can *name* a brand, *recommend* it, or *cite* its site, and an AI can
@@ -923,6 +927,66 @@ Business Profile Performance API response (views, calls, direction requests,
 website clicks). `indexgap analytics` adds a "Maps" channel for GA4 and a
 Metrica segment, and `doctor --logs` counts people referred by a map (a lower
 bound: map apps usually send no referrer).
+
+`--stats` (2.1) reads the statistics exports of the other consoles and prints
+them in one table with Google Business Profile — map views, calls, directions,
+website clicks per map:
+
+```bash
+indexgap maps --perf gbp.json --stats yandex=yandex-stat.xlsx \
+  --stats apple=insights.csv --stats 2gis=2gis.xlsx
+```
+
+- **Yandex Business** — Statistics → Profile on Yandex, the download arrow on a
+  chart (Excel, grouped by day, week or month). The help page names the metrics
+  ("Переходов в профиль компании", "Проложено маршрутов", "Нажатий «Позвонить»",
+  "Переходов на сайт") but not the file's columns.
+- **Apple Business Connect** — Insights → Download (CSV, Total, Daily, Weekly or
+  Monthly); Place card views and the Website, Call and Directions actions.
+- **2GIS** — the personal-cabinet statistics; no help page about the export
+  could be opened.
+
+None of the three documents the columns, so the file is read by RU/EN aliases
+of those metrics, with metrics in columns and days in rows or the other way
+round, and a "Total"/"Итого" row is not added twice. The aliases, the page and
+the date of the check sit in `perf` of each map in `indexgap/data/maps.json`
+(`"confirmed": false`), and the output says the totals came from aliases. The
+map is recognised by words in the file or its name; the label (`yandex=`,
+`apple=`, `2gis=`) wins. "Views" mean different things per map — Google counts
+profile impressions, Yandex visits to the profile, Apple place card views —
+so compare one map over time, not the maps with each other.
+
+**Rank-tracker exports.** A tracker knows the position, the ranking URL and
+the volume of each keyword, but not impressions or clicks, so its rows never
+enter the CTR curve. `--positions` (2.1) on `plan` and `ctr-gap` turns them into
+a gap view instead:
+
+```bash
+indexgap plan --positions topvisor.csv                 # the tracker's keywords are the plan
+indexgap plan keywords.csv --positions semrush.csv     # warn where a page already ranks
+indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json
+```
+
+The output gives keywords and volume per position band (1–3, 4–10, 11–20,
+21–100, not ranking), the keywords close to the top and the demand with no
+position, sorted by volume. `plan` adds the planned keywords for which a page
+already ranks in the top 20 (a new stub would compete with it); `ctr-gap` adds
+tracker URLs that are missing from the build and top-20 keywords that have no
+impressions in the Search Console export (another engine or region, or demand
+below the console threshold). JSON goes to `plan --json` and `ctr-gap --out`
+under `positions`.
+
+The tracker is recognised by the header or the file name; a label
+(`--positions serpstat=file.csv`) wins, and an unrecognised file is an error
+that lists the known labels and the headers it saw. Positions by date in
+columns (Topvisor, Semrush `<domain>_YYYYMMDD` with `…_landing`) are reduced to
+the latest date; several rows per keyword to the best position.
+`indexgap/data/trackers.json` records the page and date for each tracker. Only
+the Ahrefs Rank Tracker format is confirmed (API v3 `rank-tracker/overview`,
+JSON `{"overviews": […]}` or CSV with `keyword, position, url, volume`); Topvisor,
+Semrush, SE Ranking, Serpstat, SISTRIX and Keys.so are read by RU/EN aliases
+because their help pages could not be opened, and the output names the columns
+it took.
 
 Engines recognised for app answers include ChatGPT, Gemini, Perplexity, Claude,
 Copilot, Google AI Mode, DeepSeek, Qwen, Quark, Kimi, Doubao, Yuanbao, ERNIE, GLM,
@@ -1167,7 +1231,9 @@ returns the command's JSON report. Reports go to `out_dir` (or a temporary
 directory), and a tool touches the network only with `send: true`. Paths in tool
 arguments and `out_dir` must lie inside the folder the server starts in, or in
 the folders listed in `INDEXGAP_MCP_ROOTS` (separated like `PATH`); the key store
-and `.env` files are never read, and key values in results show as `***`.
+and `.env` files are never read, and key values in results show as `***`. A
+server started from the home directory or the filesystem root without
+`INDEXGAP_MCP_ROOTS` warns about it once on stderr.
 
 ```bash
 claude mcp add --scope user indexgap -- uvx indexgap mcp      # Claude Code
@@ -1211,7 +1277,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.0.0
+  rev: v2.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

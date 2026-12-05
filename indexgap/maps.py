@@ -412,8 +412,8 @@ def read_perf(path: str) -> dict:
     pairs = _series(payload)
     if not pairs:
         raise SourceError(tr("{a0}: это не ответ Business Profile Performance API — нет "
-                             "multiDailyMetricTimeSeries[].dailyMetricTimeSeries[]. Другие "
-                             "выгрузки карт пока не читаются: их столбцы не подтверждены.",
+                             "multiDailyMetricTimeSeries[].dailyMetricTimeSeries[]. Выгрузки "
+                             "Яндекс Бизнеса, Apple Business Connect и 2ГИС читает --stats.",
                              a0=path))
     totals, dates = {}, set()
     for metric, series in pairs:

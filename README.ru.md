@@ -130,9 +130,9 @@ indexgap check    # ежедневная проверка, без путей и 
 | [`markets`](https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html) | какие поисковики и консоли нужны странам проекта |
 | [`bing`](https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html) | Bing Webmaster API: запросы, страницы и ошибки обхода в CSV |
 | [`crawlers`](https://borisowlexa2010-star.github.io/IndexGap/commands/crawlers.html) | визиты ботов по индексам из Cloudflare Logpush, Ahrefs или лога |
-| [`ctr-gap`](https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html) | сниппеты ниже собственной кривой CTR → `ctr_targets.csv` |
+| [`ctr-gap`](https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html) | сниппеты ниже собственной кривой CTR → `ctr_targets.csv`; `--positions` — выгрузка трекера позиций |
 | [`timeline`](https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html) | какой контент сработал — рядом с датой публикации и правками |
-| [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | какие карточки на картах нужны рынкам, NAP, выгрузка Business Profile |
+| [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | какие карточки на картах нужны рынкам, NAP, выгрузка Business Profile; `--stats` — выгрузки Яндекс Бизнеса, Apple Business Connect и 2ГИС |
 
 **Видимость в ИИ**
 
@@ -157,7 +157,7 @@ indexgap check    # ежедневная проверка, без путей и 
 
 | Команда | Что делает |
 |---|---|
-| [`plan`](https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html) | разобрать семантику до того, как сгенерирована хоть одна страница |
+| [`plan`](https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html) | разобрать семантику до того, как сгенерирована хоть одна страница; `--positions` — выгрузка трекера позиций |
 | [`fetch`](https://borisowlexa2010-star.github.io/IndexGap/commands/fetch.html) | сборки нет — скачать живой сайт для `check` |
 | [`portfolio`](https://borisowlexa2010-star.github.io/IndexGap/commands/portfolio.html) | все свои сайты за один прогон |
 | [`domain-check`](https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html) | история домена в Wayback Machine перед покупкой |
@@ -178,7 +178,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.0.0
+- uses: borisowlexa2010-star/IndexGap@v2.1.0
   with:
     root: out
     site: https://example.com
@@ -189,7 +189,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.0.0
+  rev: v2.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

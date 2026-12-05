@@ -22,7 +22,7 @@ import urllib.error
 from unittest import mock
 
 import language  # noqa: F401  — закрепляет русский язык вывода
-from helpers import write
+from helpers import needs_repo_files, write
 from indexgap import checks, china, cli, crawlers, i18n, repair, report
 
 SITE = "https://lumenly.example"
@@ -525,6 +525,7 @@ class TestRegistration(unittest.TestCase):
         for code in ("cn-host-risk", "baidu-not-verified", "baiduspider-blocked"):
             self.assertIn(code, repair.SITE_LEVEL)
 
+    @needs_repo_files("docs")
     def test_docs_pages(self):
         for code in CODES:
             self.assertTrue((ROOT / "docs" / "checks" / f"{code}.html").is_file(), code)

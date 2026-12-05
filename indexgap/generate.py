@@ -28,13 +28,13 @@ from __future__ import annotations
 
 import csv
 import hashlib
-import io
 import os
 import re
 import unicodedata
 from collections import Counter, defaultdict
 
-from .core import read_text, SourceError, lazy_re
+from . import tabular
+from .core import SourceError, lazy_re
 from .i18n import N_, tr
 
 CONFIG = {
@@ -295,7 +295,7 @@ def read_dataset(path: str) -> dict:
         return {"rows": rows, "fields": fields, "encoding": "xlsx",
                 "delimiter": "", "problems": [], "lines": lines}
 
-    text, encoding = read_text(path)
+    text, encoding = tabular.read_text(path)
     as_json = _json_rows(text, path)
     if as_json is not None:
         rows, fields = as_json
@@ -312,17 +312,10 @@ def read_dataset(path: str) -> dict:
             delimiter = _single_column_delimiter(text)
         dialect = _Single
     else:
-        sample = text[:8192]
-        try:
-            dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-        except csv.Error:
-            dialect = csv.excel
-    # Предел модуля csv — 131 072 символа на ячейку; длинное описание в
-    # датасете роняло check, plan, diff и cite трейсбеком.
-    from .core import MAX_INPUT_BYTES
-    csv.field_size_limit(MAX_INPUT_BYTES)
-    reader = csv.DictReader(io.StringIO(text, newline=""), dialect=dialect,
-                            restkey="__extra__", restval="")
+        dialect = tabular.sniff(text)
+    # Предел ячейки модуля csv поднят в tabular: длинное описание в датасете
+    # роняло check, plan, diff и cite трейсбеком.
+    reader = tabular.dict_reader(text, dialect, restkey="__extra__", restval="")
     rows, problems = [], []
     fields = [f.strip() for f in (reader.fieldnames or [])]
 
