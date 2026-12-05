@@ -986,13 +986,16 @@ class NewIndexes(unittest.TestCase):
 
     def test_unread_bots_are_marked_not_verified(self):
         by_name = {b["name"]: b for b in crawlers.REGISTRY}
-        for name in ("PetalBot", "Sogou web spider", "360Spider", "YisouSpider", "Daumoa"):
+        for name in ("PetalBot", "Sogou web spider", "YisouSpider", "Daumoa"):
             with self.subTest(bot=name):
                 bot = by_name[name]
                 self.assertEqual(bot["checked"], "not-verified")
                 # Список адресов и rDNS без прочитанной страницы не выдумываются.
                 self.assertFalse(bot.get("ip_ranges"))
                 self.assertFalse(bot.get("rdns"))
+        # 360 пишет, что его паук не проверяется nslookup: rDNS у него нет.
+        self.assertEqual(by_name["360Spider"]["checked"], "official-page")
+        self.assertFalse(by_name["360Spider"].get("rdns"))
         for name in ("AhrefsBot", "YepBot"):
             self.assertEqual(by_name[name]["checked"], "official-page-search")
             self.assertEqual(by_name[name]["verified_at"], "2026-12-05")

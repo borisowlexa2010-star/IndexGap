@@ -1,5 +1,39 @@
 # Changelog
 
+## 3.0.0 — unreleased
+
+### Changed
+
+* **Vendor pages re-read directly.** Entries that had been checked only through search
+  snippets or third-party sources were re-read on the vendor's own page on 2026-12-05 and
+  now carry `checked: "official-page"`:
+  * `bots.json` (10): DuckDuckBot and DuckAssistBot (with the User-Agent each page quotes),
+    Applebot and Applebot-Extended, YandexBot, YandexRenderResourcesBot and YandexAdditional
+    (source moved to the reachable yandex.ru page; YandexBot and YandexRenderResourcesBot
+    now carry the quoted User-Agent), Google-CloudVertexBot (Google's common-crawlers page:
+    common-crawlers IP list and googlebot.com rDNS), 360Spider (the full User-Agent from
+    so.com's spider page; 360 says its spider cannot be checked by reverse DNS, so no rDNS is
+    set) and MojeekBot (rDNS `mojeek.com` and the `mojeekbot.json` IP list, both from
+    Mojeek's bot page).
+  * `browsers.json` (8): Huawei Browser, Tor Browser, Brave, Vivaldi, DuckDuckGo, Safari,
+    Edge and Opera, with what each page does not say recorded in `checked_note`.
+  * `ai_browsers.json` (3): Safari, DuckDuckGo browser, Vivaldi.
+* **Corrections from those pages.**
+  * Vivaldi's UA note said desktop Vivaldi has sent Chrome's UA "since 2020" and that only
+    old versions keep the `Vivaldi/` token. Vivaldi's own post (2019-12-10) says the change
+    came with the next release and that the full UA is still sent to Vivaldi's sites and to
+    DuckDuckGo, Ecosia, Qwant and Startpage.
+  * Tor Browser's source moved to the page the old `tbb-24` address now redirects to.
+  * Safari's Japan choice screen is now sourced to Apple's developer page instead of the
+    press; it is a search-engine choice on Safari's Start Page from iOS 26.2.
+  * Opera's Google default now cites Opera's help page; the Yandex default in Russia,
+    Belarus and Kazakhstan still rests only on forum moderators.
+  * Apple's AI controls in `ai_browsers.json` add the `nosnippet` meta tag, which About
+    Applebot names as the way to keep content out of AI answers in Siri and Apple's search.
+* `tools/vendor_watch.json` watches the Applebot, DuckDuckBot, DuckAssistBot, MojeekBot and
+  360 spider pages, and the Google common-crawlers and Yandex robots pages now list
+  `bots.json`.
+
 ## 2.4.0 — 2026-12-05
 
 One flag vocabulary across the commands. Nothing is removed: every 2.3 flag still works.
