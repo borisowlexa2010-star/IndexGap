@@ -41,7 +41,18 @@ surface → index table).
 Global ones always: Google, Bing, Brave, Perplexity, xAI, Apple, Meta.
 Regional ones when they have a share in the project's markets (`"markets"` in
 indexgap.json or `--countries`): Yandex (RU, KZ, BY, UZ, TR), Naver (KR),
-Seznam (CZ), Staan (FR, DE), Baidu (CN).
+Seznam (CZ), Staan (FR, DE), Baidu, 360 Search and Sogou (CN), Daum (KR), Petal
+Search (EG, IQ, JO). An index with less than 10% is info. The Chinese, Korean and
+Petal indexes have webmaster consoles whose exports indexgap does not read yet:
+they are named with a link. Shenma has no share in the data and is only listed.
+Independent indexes (Mojeek, Yep) are listed
+and never required; Yep crawls with AhrefsBot, so blocking AhrefsBot also removes
+the site from Yep.
+
+Arabic-speaking markets (SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ, LB) can
+be given one by one or as groups: `--countries ARAB` for all thirteen,
+`--countries GCC` for the Gulf states. Google holds over 90% in all of them, and
+Bing is second.
 
 ## Facts and colour
 
@@ -87,7 +98,7 @@ Its facts are the project fields `indexed`, `doctor`, `cite`, `visits`, `logs`
 (a string or a list of paths) and `markets`. Coverage findings enter the
 portfolio only for projects that were given facts.
 
-**Send nothing on your own.** IndexNow (`indexgap notify --send`), Yandex
+**Send nothing on your own.** IndexNow (`indexgap indexnow push --source manifest --send`), Yandex
 recrawl and Baidu push run only with the owner's key and an explicit `--send`.
 
 ## If you have connectors

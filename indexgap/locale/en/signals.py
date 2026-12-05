@@ -72,4 +72,13 @@ MESSAGES = {
     "канадское слоговое письмо": "Canadian syllabics",
     "ол-чики": "Ol Chiki script",
     "тифинаг": "Tifinagh script",
+    "по тексту": "by its text",
+    "страница на языке, который пишется справа налево ({a0}), а <html> объявляет dir=\"ltr\": абзацы, знаки препинания и таблицы встанут зеркально. Нужен dir=\"rtl\"":
+        "the page is in a right-to-left language ({a0}), yet <html> declares dir=\"ltr\": "
+        "paragraphs, punctuation and tables will be mirrored. It needs dir=\"rtl\"",
+    "страница на языке, который пишется справа налево ({a0}), а dir=\"rtl\" нет ни на <html>, ни на блоке с текстом: браузер выведет абзацы слева направо, точки и скобки уйдут не на тот край, а число или латинское название переставит слова во фразе":
+        "the page is in a right-to-left language ({a0}), yet neither <html> nor the block "
+        "with the text has dir=\"rtl\": the browser lays paragraphs out left to right, full "
+        "stops and brackets end up on the wrong side, and a number or a Latin name in a "
+        "sentence reorders its words",
 }

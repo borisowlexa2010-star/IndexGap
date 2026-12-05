@@ -35,6 +35,7 @@ from urllib.parse import unquote, urlsplit
 
 from . import refdata
 from . import ai_browsers
+from . import browsers
 from . import accesslog
 from .accesslog import lines as _lines, open_log, parse_line
 from .core import SourceError, bare_host, url_key
@@ -170,6 +171,8 @@ def read_logs(paths: list, site: str = "") -> dict:
     base = origin(site)
     home = _bare_host(urlsplit(base).netloc) if base else ""
     events, broken, referred, agents, mapped = [], [], [], [], []
+    # Браузеры людей: {id браузера из data/browsers.json или "": запросы страниц}.
+    people = Counter()
     lines = matched = header_lines = 0
     first = last = ""
     for path in paths:
@@ -198,6 +201,8 @@ def read_logs(paths: list, site: str = "") -> dict:
                         agents.append((agent, path_only, key, hit["status"], hit["method"]))
                     continue
                 if not who:
+                    if _person_page(hit):
+                        people[browsers.classify(hit["ua"]) or ""] += 1
                     came = _from_assistant(hit)
                     if came:
                         referred.append(came)
@@ -227,6 +232,7 @@ def read_logs(paths: list, site: str = "") -> dict:
             "map_referrals": _map_referrals(mapped),
             "agent_events": agents,
             "ai_agents": ai_browsers.summary(agents, header_lines),
+            "people_browsers": dict(people),
             "period": {"first": first, "last": last} if first else None}
 
 
@@ -250,6 +256,19 @@ def _locate(target: str, host: str, base: str, home: str) -> tuple:
         root = base
     url = (root or "") + (target.split("#")[0] if target.startswith("/") else "/" + target)
     return path_only, url
+
+
+def _person_page(hit: dict) -> bool:
+    """Запрос страницы браузером человека: GET, ответ не ошибка, UA не сканер."""
+    if hit["method"] != "GET" or _NOT_A_PERSON.search(hit["ua"] or ""):
+        return False
+    if (hit.get("status") or 0) >= 400:
+        return False
+    try:
+        path = urlsplit(hit["target"]).path or "/"
+    except ValueError:
+        return False
+    return _is_page(path)
 
 
 def _from_assistant(hit: dict) -> tuple:

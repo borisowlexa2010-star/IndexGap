@@ -45,6 +45,8 @@ MESSAGES = {
     "      CDN не пускает: {a0}": "      refused by the CDN: {a0}",
     "      401/403 ботам индекса в логах: {a0}": "      401/403 to the index's bots in logs: {a0}",
     "      → {a0}": "      → {a0}",
+    "      консоль вебмастера: {a0} — {a1} (её выгрузку indexgap пока не читает)":
+        "      webmaster console: {a0} — {a1} (indexgap does not read its export yet)",
     "  + есть, - нет, ? нет данных. Цвет — о доступе к индексу, а не о позициях и не о цитированиях.":
         "  + present, - missing, ? no data. The colour is about access to the index, not "
         "about rankings or citations.",

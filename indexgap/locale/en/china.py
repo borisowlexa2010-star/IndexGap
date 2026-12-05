@@ -43,12 +43,11 @@ MESSAGES = {
         "there are no Chinese pages (zh-*) — the page checks for China were skipped; only "
         "robots.txt, verification in Baidu and hosting were checked. Readiness for Baidu "
         "starts with a Chinese version and with the question of whether there is demand.",
-    "Это проверки готовности, а не обещание позиций. Прежде чем вкладываться в китайскую версию, проверь спрос: граждане КНР въезжают без визы в Сингапур (30 дней с 09.02.2024) и в Таиланд, в ОАЭ — бесплатная виза по прилёту; платный спрос из КНР есть, например, у виз в Австралию (subclass 600) и во Вьетнам.":
+    "Это проверки готовности, а не обещание позиций. Прежде чем вкладываться в китайскую версию, проверь спрос по своей теме: ищут ли её по-китайски в Baidu Index и подсказках Baidu, и есть ли у тебя что предложить читателю из КНР.":
         "These are readiness checks, not a promise of positions. Before investing in a "
-        "Chinese version, check the demand: PRC citizens enter Singapore visa-free (30 days "
-        "since 09.02.2024) and Thailand, and the UAE gives them a free visa on arrival; paid "
-        "demand from the PRC exists, for example, for visas to Australia (subclass 600) and "
-        "Vietnam.",
+        "Chinese version, check the demand for your topic: whether people search for it in "
+        "Chinese in Baidu Index and Baidu suggestions, and whether you have something to "
+        "offer a reader from the PRC.",
     # Ошибки Baidu link push.
     "сайт не заведён или не подтверждён в Baidu Search Resource Platform — значение site должно совпадать с ним":
         "the site is not added or not verified in Baidu Search Resource Platform — the "

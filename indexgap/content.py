@@ -254,10 +254,13 @@ PERCENT_WORD = lazy_re(
 # в данных — была единственным, о чём проверка молчала.
 CURRENCY_CODES = ("USD|EUR|GBP|JPY|CNY|INR|AUD|CAD|CHF|SGD|AED|RUB|BRL|MXN|KRW|TRY|"
                   "PLN|SEK|NOK|DKK|HKD|NZD|ZAR|THB|IDR|MYR|PHP|VND|SAR|QAR|KZT|UAH|"
-                  "CZK|HUF|BGN|EGP|PKR|KES|NGN|TWD|CLP")
-# Коды, совпадающие со словами («ron» — ром, «ils» — «они», «cop»), — только
+                  "CZK|HUF|BGN|EGP|PKR|KES|NGN|TWD|CLP|"
+                  # Арабские страны: динары, риалы, ливанский фунт (марокканский
+                  # дирхам `MAD` — только заглавными, см. ниже).
+                  "KWD|BHD|OMR|JOD|IQD|DZD|TND|LBP|LYD|YER|SYP")
+# Коды, совпадающие со словами («ron» — ром, «ils» — «они», «cop», «mad»), — только
 # заглавными.
-_CASED_CODES = "RON|ILS|NIS|COP|ARS"
+_CASED_CODES = "RON|ILS|NIS|COP|ARS|MAD"
 _ALL_CODES = frozenset((CURRENCY_CODES + "|" + _CASED_CODES).split("|"))
 # Доллар с буквой страны и местные сокращения: `S$35`, `HK$200`, `R$ 90`,
 # `RM 35`, `Rp 350.000`. Раньше такие цены не находились вовсе.
@@ -283,7 +286,10 @@ CURRENCY_WORDS = (
     "доллар(?:ов|а|ы)?|евро|фунт(?:ов|а)?|"
     "francs?|lira|lire|zł|złotych|kronor|kroner|kč|lei|"
     "руб(?:л[а-яё]*)?|грн|гривен[а-яё]*|гривн[а-яё]*|тенге|сум|сомов|лари|"
-    "دولار[ًا]?|دولارات|يورو|ريال|ريالات|درهم|دراهم|دينار|جنيه|ليرة|تومان|ریال|"
+    "دولار[ًا]?|دولارات|يورو|ريال(?:اً|ًا|ا)?|ريالات|درهم(?:اً|ًا|ا)?|دراهم|"
+    "دينار(?:اً|ًا|ا)?|دنانير|جنيه(?:اً|ًا|ا)?|جنيهات|ليرة|ليرات|تومان|ریال|"
+    # Сокращения арабских валют: дирхам ОАЭ, риалы, динары, фунты, ливанская лира.
+    "ج\\.م|د\\.ك|د\\.ب|ر\\.ع|ر\\.ق|د\\.أ|د\\.ا|د\\.م|د\\.ج|د\\.ت|ل\\.ل|د\\.ع|ل\\.د|"
     "שקל|שקלים|ש\"ח|"
     "रुपये|रुपया|रुपए|บาท|đồng|"
     "دلار|یورو|تومن|ڈالر|روپے|روپیہ|ডলার|টাকা|রুপি|डॉलर|डालर|यूरो|"
@@ -388,6 +394,22 @@ NON_UNITS |= {
     "اور", "یا", "میں", "سے", "مراحل", "مرحلے", "بار",
     "और", "या", "में", "से", "चरण", "बार", "तरीके", "सुझाव",
     "এবং", "বা", "ধাপ", "বার", "উপায়",
+    # Месяцы по-арабски — после числа это дата, а не мера: «15 مارس», «15 آذار»,
+    # «15 جانفي», «15 غشت». Для двусловных («كانون الثاني», «ذو الحجة») — первое
+    # слово. Месяцы хиджры и «هـ» после года хиджры: «15 رمضان 1447 هـ» —
+    # дата, а не «15 рамаданов» и «1447 чего-то».
+    "يناير", "فبراير", "مارس", "أبريل", "ابريل", "إبريل", "مايو", "يونيو", "يونيه",
+    "يوليو", "يوليه", "أغسطس", "اغسطس", "سبتمبر", "أكتوبر", "اكتوبر", "نوفمبر", "ديسمبر",
+    "كانون", "شباط", "آذار", "اذار", "نيسان", "أيار", "ايار", "حزيران", "تموز", "آب",
+    "اب", "أيلول", "ايلول", "تشرين",
+    "جانفي", "فيفري", "أفريل", "افريل", "ماي", "جوان", "جويلية", "أوت", "اوت",
+    "يوليوز", "غشت", "شتنبر", "نونبر", "دجنبر",
+    "محرم", "صفر", "ربيع", "جمادى", "جمادي", "رجب", "شعبان", "رمضان", "شوال", "ذو", "ذي",
+    "هـ",
+    # nl, cs (родительный падеж — так пишут дату)
+    "januari", "februari", "maart", "mei", "augustus",
+    "ledna", "února", "března", "dubna", "května", "června", "července", "srpna",
+    "září", "října", "listopadu", "prosince",
 }
 
 
@@ -991,6 +1013,22 @@ def _dates_in(text: str) -> list:
         year = match.group("ny") or match.group("my")
         if month and 1 <= int(day) <= 31:
             out.append((match.start(), match.end(), (year, month, str(int(day)))))
+    # Дата по-местному — «15 марта 2026», «15. März 2026», «15 مارس 2026»,
+    # «2026年3月15日». Страница такую дату читала (`_date_spans`), а ячейка —
+    # нет: её день и год становились числами строки.
+    for match in _LOCAL_DAY.finditer(text):
+        if any(s <= match.start() < e for s, e, _ in out):
+            continue
+        month = _local_month(match.group(2))
+        if month and 1 <= int(match.group(1)) <= 31 and 1900 <= int(match.group(3)) <= 2100:
+            out.append((match.start(), match.end(),
+                        (str(int(match.group(3))), month, str(int(match.group(1))))))
+    for match in _CJK_DAY.finditer(text):
+        if any(s <= match.start() < e for s, e, _ in out):
+            continue
+        year, month, day = (int(g) for g in match.groups())
+        if 1900 <= year <= 2100 and 1 <= month <= 12 and 1 <= day <= 31:
+            out.append((match.start(), match.end(), (str(year), str(month), str(day))))
     for match in _SHORT_DATE_IN_CELL.finditer(text):
         if any(s <= match.start() < e for s, e, _ in out):
             continue
@@ -1874,12 +1912,39 @@ _LOCAL_MONTHS = {
         ("ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül",
          "ekim", "kasım", "aralık"),
         ("stycznia", "lutego", "marca", "kwietnia", "maja", "czerwca", "lipca", "sierpnia",
-         "września", "października", "listopada", "grudnia"))
+         "września", "października", "listopada", "grudnia"),
+        # nl, cs
+        ("januari", "februari", "maart", "april", "mei", "juni", "juli", "augustus",
+         "september", "oktober", "november", "december"),
+        ("ledna", "února", "března", "dubna", "května", "června", "července", "srpna",
+         "září", "října", "listopadu", "prosince"),
+        # ar: Египет и Залив (с хамзой и без), Левант и Ирак, Алжир и Тунис,
+        # Марокко. Один и тот же месяц в арабских странах пишут разными
+        # наборами: «15 آذار 2026» в Бейруте — то же, что «15 مارس 2026» в Каире.
+        ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر",
+         "أكتوبر", "نوفمبر", "ديسمبر"),
+        ("يناير", "فبراير", "مارس", "ابريل", "مايو", "يونيه", "يوليه", "اغسطس", "سبتمبر",
+         "اكتوبر", "نوفمبر", "ديسمبر"),
+        ("كانون الثاني", "شباط", "آذار", "نيسان", "أيار", "حزيران", "تموز", "آب", "أيلول",
+         "تشرين الأول", "تشرين الثاني", "كانون الأول"),
+        ("كانون الثاني", "شباط", "اذار", "نيسان", "ايار", "حزيران", "تموز", "اب", "ايلول",
+         "تشرين الاول", "تشرين الثاني", "كانون الاول"),
+        ("جانفي", "فيفري", "مارس", "أفريل", "ماي", "جوان", "جويلية", "أوت", "سبتمبر",
+         "أكتوبر", "نوفمبر", "ديسمبر"),
+        ("يناير", "فبراير", "مارس", "أبريل", "ماي", "يونيو", "يوليوز", "غشت", "شتنبر",
+         "أكتوبر", "نونبر", "دجنبر"))
     for number, name in enumerate(names, 1)}
+# Двусловный месяц («كانون الثاني») пишут и с неразрывным пробелом.
 _LOCAL_DAY = lazy_re(
     r"(?<![\w.,])(\d{1,2})\.?" + _SP + r"+(?:de" + _SP + r"+)?("
-    + "|".join(sorted(_LOCAL_MONTHS, key=len, reverse=True)) + r")" + _SP
+    + "|".join(m.replace(" ", _SP + "+")
+               for m in sorted(_LOCAL_MONTHS, key=len, reverse=True)) + r")" + _SP
     + r"+(?:de" + _SP + r"+)?(\d{4})(?![\w.,]?\d)", re.I)
+
+
+def _local_month(name: str) -> str:
+    """Номер месяца по его местному имени или пусто. Пробелы внутри имени — один."""
+    return _LOCAL_MONTHS.get(" ".join((name or "").split()).lower(), "")
 # Двоеточие фразу не обрывает: «Deadline: 2027-02-28» — подпись и её дата.
 _CLAUSE_END = lazy_re(r"[.!?;\n。！？；|\u061f\u06d4\u0964\u0965\u104b\u1362\u17d4](?!\d)")
 _CONTEXT_WORD = lazy_re(r"[^\W\d_]+")
@@ -1912,7 +1977,7 @@ def _date_spans(text: str) -> list:
         add(m.start(), m.end(), (m.group(3), m.group(2), m.group(1)))
     for m in _LOCAL_DAY.finditer(text):
         # «MAYIS» совпадает с «mayıs» без учёта регистра, а `lower()` даёт «mayis».
-        month = _LOCAL_MONTHS.get(m.group(2).lower())
+        month = _local_month(m.group(2))
         if month:
             add(m.start(), m.end(), (m.group(3), month, m.group(1)))
     for m in _NAMED_DATE_IN_CELL.finditer(text):

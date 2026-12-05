@@ -193,4 +193,16 @@ MESSAGES = {
     "у языка «{a0}» нет кода ISO 639-1, а Google в hreflang принимает только ISO 639-1 — такую разметку он может пропустить":
         "“{a0}” has no ISO 639-1 code, and Google accepts only ISO 639-1 in hreflang — it "
         "may skip this annotation",
+    "«{a0}» — трёхбуквенный код страны, а hreflang ждёт двухбуквенный ISO 3166-1: `{a1}`":
+        "“{a0}” is a three-letter country code, and hreflang expects two-letter ISO "
+        "3166-1: `{a1}`",
+    "`{a0}` нацеливает версию на страну {a1} ({a2}): язык, повторённый как страна, — это локаль Facebook, а не hreflang. Для всех читателей языка нужен `{a3}`, для одной страны — `{a3}-` и код этой страны":
+        "`{a0}` targets the version at the country {a1} ({a2}): a language repeated as a "
+        "country is a Facebook locale, not hreflang. For all readers of the language use "
+        "`{a3}`, for one country `{a3}-` plus that country's code",
+    "`{a0}` и `{a1}` ведут на разные страницы, а читатели у них одни: `no` — норвежский вообще, а пишут почти все на букмоле (`nb`); письмо в `zh-Hant-TW` и так следует из страны. Оставь один код или убедись, что версии действительно разные":
+        "`{a0}` and `{a1}` point at different pages, yet they address the same readers: "
+        "`no` is Norwegian in general and almost everyone writes Bokmål (`nb`); the script "
+        "in `zh-Hant-TW` already follows from the country. Keep one code or make sure the "
+        "versions really differ",
 }

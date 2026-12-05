@@ -30,11 +30,11 @@ description: >
    Есть копия того, что на проде, — `indexgap diff ./prod-build ./out --strict`: пропавшие
    и закрывшиеся страницы, правки шаблона. Critical там — показать человеку до деплоя.
 3. Деплой. Убедись, что живы `https://сайт/<ключ>.txt` и одна изменённая страница.
-4. `indexgap notify` пробным прогоном → показать человеку → `--send` после явного согласия.
+4. `indexgap indexnow push --source manifest` пробным прогоном → показать человеку → `--send` после явного согласия.
 
-`notify` отмечает адреса отправленными по хешу локального текста. Отправка
+`indexnow push` отмечает адреса отправленными по хешу локального текста. Отправка
 до деплоя — поисковик обойдёт старую версию, а изменение больше не уйдёт.
-Очередь собирается и при открытых critical: `notify` только предупреждает,
+Очередь собирается и при открытых critical: `indexnow push` только предупреждает,
 если в `indexgap-check.json` текущего каталога они есть у отправляемых страниц.
 
 ## Sitemap
@@ -66,14 +66,14 @@ sitemap — живёт в `.indexgap-manifest.json` рядом с `indexgap.json
 ## IndexNow
 
 ```bash
-indexgap notify ./out --site https://example.com --key <свой-ключ>
+indexgap indexnow push ./out --source manifest --site https://example.com --key <свой-ключ>
 ```
 
 Ключ: 8–128 символов латиницы, цифр и дефиса (подойдёт uuid без скобок).
 Он же становится файлом `<ключ>.txt` в **корне сайта**:
 
 ```bash
-indexgap notify ./out --site https://example.com --key <свой-ключ> \
+indexgap indexnow push ./out --source manifest --site https://example.com --key <свой-ключ> \
     --write-key --key-dir ./out
 ```
 

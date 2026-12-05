@@ -98,7 +98,7 @@ font-size:.85rem;color:var(--ink3)}
 <h1>indexgap notify</h1>
 <div class="meta"><span class="tag acc">command</span></div>
 <p class="lede">Push new and changed URLs to IndexNow.</p>
-<p>Submits only what changed since the last run, using the manifest, so a thousand-page site does not resubmit itself daily. One request goes to the global endpoint api.indexnow.org, which shares it with every participant, in batches of up to 10,000 URLs (the protocol's limit). The participants (Bing, Yandex, Naver, Seznam, Yep, Amazon and the Internet Archive) are read from the indexnow.org registry, with the list in indexgap/data/indexnow.json as the fallback when the registry cannot be reached. Google does not take part in IndexNow: for Google there is the sitemap and Search Console. Google's Indexing API is allowed only for pages with JobPosting or BroadcastEvent (in a VideoObject) markup, and spreading submissions over several accounts to get around its quota is against its terms, so indexgap does not send ordinary pages there. Baidu is not an IndexNow participant either. Paid “indexers” are not supported and not recommended. --yandex-recrawl, with --send, also puts the changed URLs into the Yandex Webmaster recrawl queue (OAuth token in YANDEX_WEBMASTER_TOKEN); the daily quota is read from the API each time, URLs over the quota are left to IndexNow, and the call is free. On Vercel, send the queue once the deploy is live, not during the build: run indexgap notify --send from a job that a successful deployment triggers (GitHub Actions on deployment_status, or a Vercel webhook for deployment.succeeded). A Deploy Hook only starts a build, so a site rebuilt by a Deploy Hook sends from that follow-up job too. A postbuild script should only write the key file (--write-key --key-dir public) and print the dry run: the new pages are not online yet at that point. Keep .indexgap-manifest.json committed so a clean build does not see every page as new.</p>
+<p>Submits only what changed since the last run, using the manifest, so a thousand-page site does not resubmit itself daily. One request goes to the global endpoint api.indexnow.org, which shares it with every participant, in batches of up to 10,000 URLs (the protocol's limit). The participants (Bing, Yandex, Naver, Seznam, Yep, Amazon and the Internet Archive) are read from the indexnow.org registry, with the list in indexgap/data/indexnow.json as the fallback when the registry cannot be reached. Google does not take part in IndexNow: for Google there is the sitemap and Search Console. Google's Indexing API is allowed only for pages with JobPosting or BroadcastEvent (in a VideoObject) markup, and spreading submissions over several accounts to get around its quota is against its terms, so indexgap does not send ordinary pages there. Baidu is not an IndexNow participant either. Paid “indexers” are not supported and not recommended. --yandex-recrawl, with --send, also puts the changed URLs into the Yandex Webmaster recrawl queue (OAuth token in YANDEX_WEBMASTER_TOKEN); the daily quota is read from the API each time, URLs over the quota are left to IndexNow, and the call is free. On Vercel, send the queue once the deploy is live, not during the build: run indexgap indexnow push --source manifest --send from a job that a successful deployment triggers (GitHub Actions on deployment_status, or a Vercel webhook for deployment.succeeded). A Deploy Hook only starts a build, so a site rebuilt by a Deploy Hook sends from that follow-up job too. A postbuild script should only write the key file (--write-key --key-dir public) and print the dry run: the new pages are not online yet at that point. Keep .indexgap-manifest.json committed so a clean build does not see every page as new.</p>
 <h2>Usage</h2>
 <pre><code>usage: indexgap notify [-h] [--site SITE] [--home HOME] [--config CONFIG]
                        [--profile PROFILE] [--key KEY]
@@ -107,20 +107,15 @@ font-size:.85rem;color:var(--ink3)}
                        [--manifest MANIFEST] [--offline] [--yandex-recrawl]
                        [root]
 
-Every day:
+[deprecated, removed in 3.0] tell IndexNow which pages changed; same as
+indexnow push --source manifest
 
-Indexing:
-
-AI visibility:
-
-Setup:
-
-One-off:
+positional arguments:
+  root                  directory of pages; taken from indexgap.json by
+                        default
 
 options:
   -h, --help            show this help message and exit
-  root                  directory of pages; taken from indexgap.json by
-                        default
   --site SITE           the full site address; taken from indexgap.json by
                         default
   --home HOME           URL of the home page; defaults to --site itself
@@ -155,8 +150,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.2.0.</p>
-  <p>indexgap 2.2.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.3.0.</p>
+  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

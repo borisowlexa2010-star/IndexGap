@@ -1,5 +1,7 @@
 # indexgap
 
+IndexGap находит, что мешает страницам попасть в индексы поисковиков и ИИ, — и говорит, что именно исправить.
+
 [![tests](https://img.shields.io/github/actions/workflow/status/borisowlexa2010-star/IndexGap/tests.yml?branch=main&label=tests)](https://github.com/borisowlexa2010-star/IndexGap/actions/workflows/tests.yml)
 [![pypi](https://img.shields.io/pypi/v/indexgap)](https://pypi.org/project/indexgap/)
 [![python](https://img.shields.io/pypi/pyversions/indexgap)](https://pypi.org/project/indexgap/)
@@ -8,49 +10,46 @@
 
 > [English README](README.md) · [Полное руководство](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html) · [Команды](https://borisowlexa2010-star.github.io/IndexGap/commands/index.html) · [Проверки](https://borisowlexa2010-star.github.io/IndexGap/checks/index.html)
 
-Контроль качества programmatic-конвейера: сотни однотипных страниц из данных,
-которые должны попасть в индекс и привести трафик.
-
-Отвечает на вопрос, ради которого всё и затевается: **конвейер отработал,
-страницы лежат, а трафика нет — почему.**
-
-Только стандартная библиотека Python 3.9+. Ни зависимостей, ни API-ключей,
-ни платных подписок. Ничего не отправляется наружу без явного флага.
-
----
-
-## Зачем
-
-Инструментов, проверяющих одну страницу, много. Конвейер ломается иначе —
-системно и незаметно:
-
-* страница есть в sitemap, но на неё не ведёт ни одна внутренняя ссылка,
-  и краулер до неё не доходит;
-* триста страниц отличаются пятью словами, и поисковик оставляет в индексе одну;
-* агент написал «12 лет на рынке» и «3500 заказов» — цифр нет ни в одной строке
-  данных, но выглядит убедительно;
-* `lastmod` у всех страниц равен дате сборки, поэтому ничего не значит;
-* два ключа с одним смыслом дали две конкурирующие страницы;
-* половина страниц глубже четырёх кликов от главной.
-
-Глазами это не поймать: каждая страница по отдельности выглядит нормально.
+IndexGap читает собранный сайт (или скачивает живой), выгрузки консолей и логи
+сервера и находит разрывы: страницы, до которых не ведёт ни одна ссылка,
+почти-дубли, числа, которых нет в данных, страницы, закрытые по ошибке,
+индексы и ИИ-краулеры, которые вас не видят. К каждой находке — что сделать и
+какой командой проверить результат. Тексты за вас он не пишет: он показывает,
+где страницы слабые, чтобы вы сделали их сильнее.
 
 ## Установка
 
 ```bash
-pipx install indexgap
+pipx install indexgap        # или без установки: uvx indexgap …
 ```
 
-`pipx` держит инструмент в отдельном окружении и всё равно кладёт `indexgap`
-в PATH (если pipx нет: `python3 -m pip install --user pipx`). `uvx indexgap …`
-запускает без установки. Ветка `main`: `git clone` репозитория и
-`pipx install -e .` в нём. На Windows, если `python3` открывает магазин
-приложений, используйте `py -3`.
+Python 3.9+, только стандартная библиотека, никаких зависимостей. Ветка
+`main`: `git clone` репозитория и `pipx install -e .` в нём. На Windows, если
+`python3` открывает магазин приложений, используйте `py -3`.
 
-## Посмотреть за минуту
+## Быстрый старт
 
-В репозитории лежит демо из десяти страниц, в каждую подложена одна типичная
-поломка:
+```bash
+cd ~/projects/my-site
+indexgap init                     # один раз: страницы, адрес, тип контента, датасет → indexgap.json
+npm run build                     # сборка сайта как обычно
+indexgap check                    # все локальные проверки и HTML-отчёт
+indexgap brief --write            # находки как наряды на починку в indexgap-briefs/
+# … правите шаблон, данные или генератор, пересобираете …
+indexgap diff ./prod-build ./out  # перед деплоем: что сломает новая сборка
+indexgap sitemap --out-dir ./public          # sitemap с шардированием и честным lastmod
+indexgap indexnow push --changed --send      # сообщить IndexNow, что действительно изменилось
+indexgap doctor --indexed gsc.csv --indexed yandex.csv --logs access.log
+                                  # воронка: сгенерировано → sitemap → каждый индекс → ИИ
+```
+
+`indexgap` без команды показывает, где проект сейчас и что запускать дальше.
+Сборки нет? `indexgap fetch https://example.com --out-dir ./live` скачает
+страницы из sitemap, и `check ./live` прочитает их как сборку. Вывод по
+умолчанию английский, по-русски — с `--lang ru`.
+
+Посмотреть, как это работает, можно на демо из десяти страниц, в каждую из
+которых подложена одна типичная поломка:
 
 ```bash
 git clone https://github.com/borisowlexa2010-star/IndexGap && cd IndexGap/examples/demo-site
@@ -58,111 +57,66 @@ indexgap check . --site https://demo.example \
   --dataset cities.csv --sitemap sitemap.xml --robots robots.txt
 ```
 
-Он найдёт цену, которой нет в данных (`$1,900` при `$1,600` в строке), две
-страницы, совпадающие на 89%, страницу, на которую не ведёт ни одна ссылка,
-страницу под `noindex`, тонкую страницу, ИИ-краулер, закрытый в robots.txt, —
-и воронку: 10 сгенерировано, 9 индексируемых, 7 в sitemap.
+## Что он находит
 
-## С чего начать
+**1. Разрывы в страницах и контенте — основа.** Числа на странице, которых нет
+в строке данных, из которой она собрана; почти-дубли (группами, а не
+поштучно); тонкие страницы и сироты; битые внутренние ссылки; глубина клика;
+незаполненные места шаблона; `noindex` и чужой canonical, поставленные по
+ошибке; JSON-LD, который расходится с видимым текстом; кластеры hreflang;
+машинная читаемость для ИИ-поиска. `--profile saas` (а также `ecommerce`,
+`local`, `media` и другие) называет типы страниц, которые такому бизнесу
+нужны, а их нет. Находка на большинстве страниц одного шаблона становится
+одним нарядом на этот шаблон.
 
-Три команды, в таком порядке:
+**2. Покрытие индексами.** `doctor` строит воронку по выгрузкам, которые у вас
+уже есть, — панели Google, Яндекса, Bing, Naver и Seznam или Ahrefs, Semrush,
+Screaming Frog, GA4 и другие — и честно говорит, что доказывает каждый
+источник. Каждая потеря раскладывается по разделам сайта, так что у разрыва
+есть адрес. `engines` красит каждый индекс в зелёный, жёлтый или красный и
+называет одно действие на сегодня.
 
-```bash
-cd ~/projects/my-site
-indexgap init     # один раз: где страницы, адрес сайта, тип контента, датасет
-indexgap          # где проект сейчас и что запускать дальше — без сети, ничего не пишет
-indexgap check    # ежедневная проверка, без путей и флагов
-```
+**3. Отправка.** `sitemap` пишет sitemap с шардированием, где `lastmod`
+меняется, только когда изменился текст. `indexnow` держит свой ключ у каждого
+проекта и отправляет изменившиеся адреса; `bing submit` — через URL Submission
+API Bing, а `doctor --market CN --send` отправляет китайские страницы в Baidu.
+Без `--send` наружу не уходит ничего.
 
-`init` читает проект и записывает в `indexgap.json` то, чем он отличается от
-других. Он кладёт скиллы в `.claude/skills/`, чтобы агент подхватил их сам, и
-дописывает рабочие файлы в `.gitignore`. Между проектами ничего не
-переносится. **Особенно ключ IndexNow:** он привязан к домену файлом в корне
-сайта, чужой даёт 403; новый выдаёт `indexgap init --key`.
+**4. Боты и логи.** `doctor --logs` и `crawlers` показывают, какие краулеры
+на самом деле забирали какие страницы — поисковые, обучающие, ИИ-поиск и
+агенты по запросу человека, — и какие разделы они обходят стороной. По тем же
+логам видны браузеры посетителей и поисковики, в которых эти браузеры ищут по
+умолчанию.
 
-`indexgap` без команды (то же, что `indexgap status`) показывает, что нашёл:
-сводку `check` в одну строку, у каких шагов уже есть данные — `sitemap.xml`
-сборки, выгрузки консолей рядом с конфигом, рынки, подключённые ключи — и до
-трёх следующих команд. Идите по его подсказкам; остальное скажет `--help`
-команды и её [страница в документации](https://borisowlexa2010-star.github.io/IndexGap/commands/index.html).
+**5. Видимость в ИИ.** `cite` меряет, называют ли вас ответы ИИ, рекомендуют
+ли и цитируют ли — по ответам, вставленным из приложений, или через API с
+`--send`, — долей прогонов и с размером выборки. `prompts` проверяет набор
+вопросов покупателя и собирает пакет для ручного сбора ответов.
 
-Значения по умолчанию берутся из проекта, так что флаги нужны редко:
-`--sitemap` — это `sitemap.xml` сборки, `--brand` — `"brand"` из
-`indexgap.json` или `brand.json` рядом с ним.
+**6. Спрос без страницы.** `ctr-gap` находит сниппеты ниже собственной кривой
+CTR и намерения запросов (цена, «X vs Y», альтернативы), у которых есть показы,
+но нет страницы. `plan` разбирает семантику до того, как сгенерирована хоть
+одна страница; оба читают выгрузки трекеров позиций через `--positions`.
 
-Сборки нет? `indexgap fetch https://example.com --out-dir ./live` скачает
-страницы из sitemap, и `check ./live` прочитает их как сборку.
+## Поисковики, ИИ и рынки
 
-Вывод по умолчанию на английском, по-русски — с `--lang ru` (или
-`INDEXGAP_LANG=ru`, или по локали системы): HTML-отчёт, каждая находка,
-`--help` и скиллы.
+* **Индексы:** Google, Bing, Яндекс, Baidu, Naver, Seznam, Cốc Cốc, Petal,
+  Sogou, 360 Search, Shenma, Daum, Brave и независимые Mojeek и Yep (в списке,
+  но не обязательны). `markets --countries` по долям StatCounter говорит, какие
+  консоли нужны вашим странам.
+* **ИИ-ассистенты и ИИ-браузеры:** краулеры и рефереры ChatGPT, Perplexity,
+  Claude, Gemini, Copilot, DeepSeek, Алисы AI и других; облачные браузерные
+  агенты, которые называют или подписывают себя; Comet, Dia, Opera Neon и
+  другие ИИ-браузеры — с тем, что у каждого можно измерить, а что нельзя.
+* **Обычные браузеры:** около шестидесяти, с поиском по умолчанию по регионам
+  (Яндекс Браузер → Яндекс, Edge → Bing, Whale → Naver), и встроенные браузеры
+  приложений, из-за которых визиты становятся «прямыми заходами».
+* **Арабоязычные рынки:** SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ и LB,
+  группами `--countries ARAB` и `--countries GCC`; страницы с письмом справа
+  налево без `dir="rtl"` (`rtl-no-dir`); арабские даты и валюты на страницах;
+  коды hreflang вроде `ar-KSA` и `ar-AR` — находки.
 
-**Не каталог?** Выбери тип бизнеса: `indexgap check --profile saas` (а также
-`ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`) раскладывает
-страницы по типам и называет те, что такому бизнесу нужны, а их нет: цены, сравнения,
-интеграции, документация и другие. Другие источники трафика (Discover, Shopping,
-магазины приложений, форумы) — на странице
-[откуда ещё приходит трафик](https://borisowlexa2010-star.github.io/IndexGap/guide-traffic-gaps.html).
-
-## Команды
-
-`indexgap --help` показывает их теми же группами. Имя ведёт на страницу команды.
-
-**Каждый день**
-
-| Команда | Что делает |
-|---|---|
-| [`status`](https://borisowlexa2010-star.github.io/IndexGap/commands/status.html) | где проект и что запускать дальше; то же, что просто `indexgap` |
-| [`init`](https://borisowlexa2010-star.github.io/IndexGap/commands/init.html) | установка в проект: скиллы для агента и конфиг |
-| [`check`](https://borisowlexa2010-star.github.io/IndexGap/commands/check.html) | все локальные проверки — текст, структура, машинная читаемость — и отчёт |
-| [`diff`](https://borisowlexa2010-star.github.io/IndexGap/commands/diff.html) | две сборки перед деплоем: что сломает новая |
-| [`brief`](https://borisowlexa2010-star.github.io/IndexGap/commands/brief.html) | находки как наряды на починку в `indexgap-briefs/` |
-| [`sitemap`](https://borisowlexa2010-star.github.io/IndexGap/commands/sitemap.html) | sitemap с шардированием и честным `lastmod` |
-| [`notify`](https://borisowlexa2010-star.github.io/IndexGap/commands/notify.html) | сообщить IndexNow, что действительно изменилось |
-| [`indexnow`](https://borisowlexa2010-star.github.io/IndexGap/commands/indexnow.html) | ключи и отправка IndexNow для проекта или всего портфеля |
-
-**Индексация**
-
-| Команда | Что делает |
-|---|---|
-| [`doctor`](https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html) | воронка: сгенерировано → sitemap → индекс каждого поисковика, ИИ-боты в логах |
-| [`engines`](https://borisowlexa2010-star.github.io/IndexGap/commands/engines.html) | какие индексы зелёные, жёлтые и красные и что сделать сегодня; `--map` — карта рынков |
-| [`markets`](https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html) | какие поисковики и консоли нужны странам проекта |
-| [`bing`](https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html) | Bing Webmaster API: запросы, страницы и ошибки обхода в CSV |
-| [`crawlers`](https://borisowlexa2010-star.github.io/IndexGap/commands/crawlers.html) | визиты ботов по индексам из Cloudflare Logpush, Ahrefs или лога |
-| [`ctr-gap`](https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html) | сниппеты ниже собственной кривой CTR → `ctr_targets.csv`; `--positions` — выгрузка трекера позиций |
-| [`timeline`](https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html) | какой контент сработал — рядом с датой публикации и правками |
-| [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | какие карточки на картах нужны рынкам, NAP, выгрузка Business Profile; `--stats` — выгрузки Яндекс Бизнеса, Apple Business Connect и 2ГИС |
-
-**Видимость в ИИ**
-
-| Команда | Что делает |
-|---|---|
-| [`cite`](https://borisowlexa2010-star.github.io/IndexGap/commands/cite.html) | называет ли ИИ вас, рекомендует ли и цитирует ли — по вставленным ответам или API с `--send` |
-| [`prompts`](https://borisowlexa2010-star.github.io/IndexGap/commands/prompts.html) | проверка набора промптов покупателя и пакет для ручного сбора |
-| [`analytics`](https://borisowlexa2010-star.github.io/IndexGap/commands/analytics.html) | канал GA4, сегмент Метрики и поле формы для визитов из ИИ |
-| [`entity`](https://borisowlexa2010-star.github.io/IndexGap/commands/entity.html) | сходятся ли факты в Crunchbase, Wikidata, отзывах и картах; `--common-crawl` |
-| [`listings`](https://borisowlexa2010-star.github.io/IndexGap/commands/listings.html) | короткий список каталогов, где стоит завести карточку |
-
-**Настройка**
-
-| Команда | Что делает |
-|---|---|
-| [`integrations`](https://borisowlexa2010-star.github.io/IndexGap/commands/integrations.html) | какие ключи заданы и где взять остальные; `setup` их сохраняет |
-| [`skills`](https://borisowlexa2010-star.github.io/IndexGap/commands/skills.html) | скиллы для любого агента без клона репозитория |
-| [`mcp`](https://borisowlexa2010-star.github.io/IndexGap/commands/mcp.html) | те же команды как инструменты MCP по stdio |
-| [`profiles`](https://borisowlexa2010-star.github.io/IndexGap/commands/profiles.html) | что меняют профили типов контента |
-
-**Разовые**
-
-| Команда | Что делает |
-|---|---|
-| [`plan`](https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html) | разобрать семантику до того, как сгенерирована хоть одна страница; `--positions` — выгрузка трекера позиций |
-| [`fetch`](https://borisowlexa2010-star.github.io/IndexGap/commands/fetch.html) | сборки нет — скачать живой сайт для `check` |
-| [`portfolio`](https://borisowlexa2010-star.github.io/IndexGap/commands/portfolio.html) | все свои сайты за один прогон |
-| [`domain-check`](https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html) | история домена в Wayback Machine перед покупкой |
-
-## В CI
+## В CI и для агентов
 
 Базовая линия позволяет включить `--strict` на сайте со старыми находками:
 сборка падает только на новых.
@@ -173,12 +127,12 @@ indexgap check --baseline indexgap-baseline.json --strict
 ```
 
 В GitHub это один шаг: сводка появляется на странице прогона, HTML-отчёт
-сохраняется артефактом. С `old-root` тот же шаг запускает и `diff` против
+сохраняется артефактом, а с `old-root` тот же шаг запускает и `diff` против
 предыдущей сборки.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.2.0
+- uses: borisowlexa2010-star/IndexGap@v2.3.0
   with:
     root: out
     site: https://example.com
@@ -189,22 +143,92 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.2.0
+  rev: v2.3.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
 ```
 
 Коды выхода: `0` — прогон завершён; `1` — `--strict` и есть критичные
-находки; `2` — неверный ввод; `130` — прервано. Принятые находки, шаг `diff`,
-риск по шаблонам и схема JSON — в разделе
-[«В CI»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#в-ci) руководства.
+находки; `2` — неверный ввод; `130` — прервано. Принятые находки и риск по
+шаблонам — в разделе [«В CI»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#в-ci) руководства.
 
-## Ключи и коннекторы
+Скиллы для агентов и MCP-сервер, без клона репозитория:
 
-Почти всё работает без ключей. Исключения — `cite --send` к API ИИ, Brave
-Search, API Яндекс Вебмастера и Bing Webmaster, Baidu link push, Cloudflare,
-IndexNow — берут ключи из окружения.
+```bash
+uvx indexgap skills install --global            # Claude Code: ~/.claude/skills/
+uvx indexgap skills install --project . --agent codex,cursor,gemini
+claude mcp add --scope user indexgap -- uvx indexgap mcp
+```
+
+Как плагин Claude Code: `/plugin marketplace add borisowlexa2010-star/IndexGap`,
+затем `/plugin install indexgap@indexgap`. Другие агенты, ZIP для claude.ai и
+настройки MCP для Desktop, Cursor и VS Code — в разделе
+[«Скиллы и MCP без клона»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#скиллы-и-mcp-без-клона).
+
+## Команды
+
+`indexgap --help` показывает их все; имя ведёт на страницу команды.
+
+| Команда | Что делает |
+|---|---|
+| [`status`](https://borisowlexa2010-star.github.io/IndexGap/commands/status.html) | где проект и что запускать дальше; то же, что просто `indexgap` |
+| [`init`](https://borisowlexa2010-star.github.io/IndexGap/commands/init.html) | установка в проект: скиллы для агента и конфиг |
+| [`check`](https://borisowlexa2010-star.github.io/IndexGap/commands/check.html) | все локальные проверки — текст, структура, машинная читаемость — и отчёт |
+| [`brief`](https://borisowlexa2010-star.github.io/IndexGap/commands/brief.html) | находки как наряды на починку в `indexgap-briefs/` |
+| [`diff`](https://borisowlexa2010-star.github.io/IndexGap/commands/diff.html) | две сборки перед деплоем: что сломает новая |
+| [`sitemap`](https://borisowlexa2010-star.github.io/IndexGap/commands/sitemap.html) | sitemap с шардированием и честным `lastmod` |
+| [`indexnow`](https://borisowlexa2010-star.github.io/IndexGap/commands/indexnow.html) | ключи и отправка IndexNow для проекта или всего портфеля |
+| [`bing`](https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html) | Bing Webmaster API: запросы, страницы и ошибки обхода; отправка адресов |
+| [`doctor`](https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html) | воронка по выгрузкам и логам: каждый индекс, ИИ-боты, браузеры посетителей |
+| [`engines`](https://borisowlexa2010-star.github.io/IndexGap/commands/engines.html) | какие индексы зелёные, жёлтые и красные и что сделать сегодня |
+| [`markets`](https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html) | какие поисковики и консоли нужны странам проекта |
+| [`crawlers`](https://borisowlexa2010-star.github.io/IndexGap/commands/crawlers.html) | визиты ботов по индексам из Cloudflare Logpush, Ahrefs или лога |
+| [`cite`](https://borisowlexa2010-star.github.io/IndexGap/commands/cite.html) | называет ли ИИ вас, рекомендует ли и цитирует ли |
+| [`prompts`](https://borisowlexa2010-star.github.io/IndexGap/commands/prompts.html) | проверка набора вопросов покупателя и пакет для ручного сбора |
+| [`ctr-gap`](https://borisowlexa2010-star.github.io/IndexGap/commands/ctr-gap.html) | сниппеты ниже собственной кривой CTR; спрос без страницы |
+| [`plan`](https://borisowlexa2010-star.github.io/IndexGap/commands/plan.html) | разобрать семантику до того, как сгенерирована хоть одна страница |
+| [`fetch`](https://borisowlexa2010-star.github.io/IndexGap/commands/fetch.html) | сборки нет — скачать живой сайт для `check` |
+| [`portfolio`](https://borisowlexa2010-star.github.io/IndexGap/commands/portfolio.html) | все свои сайты за один прогон |
+| [`profiles`](https://borisowlexa2010-star.github.io/IndexGap/commands/profiles.html) | что меняют профили типов контента и бизнеса |
+| [`integrations`](https://borisowlexa2010-star.github.io/IndexGap/commands/integrations.html) | какие ключи заданы и где взять остальные; `setup` их сохраняет |
+| [`skills`](https://borisowlexa2010-star.github.io/IndexGap/commands/skills.html) | скиллы для любого агента без клона репозитория |
+| [`mcp`](https://borisowlexa2010-star.github.io/IndexGap/commands/mcp.html) | те же команды как инструменты MCP по stdio |
+
+**Экспериментальные** — вывод и флаги ещё могут измениться:
+
+| Команда | Что делает |
+|---|---|
+| [`domain-check`](https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html) | история домена в Wayback Machine перед покупкой |
+| [`analytics`](https://borisowlexa2010-star.github.io/IndexGap/commands/analytics.html) | канал GA4, сегмент Метрики и поле формы для визитов из ИИ |
+| [`listings`](https://borisowlexa2010-star.github.io/IndexGap/commands/listings.html) | короткий список каталогов, где стоит завести карточку |
+| [`entity`](https://borisowlexa2010-star.github.io/IndexGap/commands/entity.html) | сходятся ли факты в Crunchbase, Wikidata, отзывах и картах |
+| [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | какие карточки на картах нужны рынкам, NAP, статистика карточек |
+| [`timeline`](https://borisowlexa2010-star.github.io/IndexGap/commands/timeline.html) | какой контент сработал — рядом с датой публикации и правками |
+
+**Устарела:** [`notify`](https://borisowlexa2010-star.github.io/IndexGap/commands/notify.html)
+— вместо неё `indexgap indexnow push --source manifest`.
+
+## Стабильность
+
+IndexGap следует семантическому версионированию. В пределах 2.x стабильные
+команды, их флаги, ключи JSON в отчётах и коды находок не ломаются;
+экспериментальные команды могут меняться между минорными релизами; устаревшие
+работают с предупреждением до 3.0. Подробности — в [STABILITY.md](STABILITY.md).
+
+## Чего он не делает
+
+* **Не пишет контент.** `brief` формулирует задачу и останавливается. Главная
+  проверка сверяет числа на странице с вашими данными; если бы числа подставлял
+  сам пакет, он проверял бы самого себя.
+* **Не обещает позиций и цитирований в ИИ.** Машинная читаемость — необходимое
+  условие, а попадание в ответы решается работой за пределами ваших файлов.
+  `cite` даёт долю прогонов, а не «да/нет». Ни проверки позиций, ни генератора
+  `llms.txt`, и Search Console он не заменяет — он ведёт туда.
+* **Работает без сети.** Ничего не уходит наружу без сетевого флага (`--send`,
+  `--fetch`, `--live` и подобных).
+* **Ключи остаются у вас.** Немногие команды, которым нужен ключ, берут его из
+  окружения или из личного хранилища на вашей машине; значения не печатаются.
 
 ```bash
 indexgap integrations               # что задано (без значений) и где взять остальное
@@ -213,56 +237,15 @@ indexgap integrations --connectors  # официальные MCP-серверы 
 ```
 
 IndexGap не ставит и не вызывает MCP-серверы; он читает файлы, которые агент
-выгрузил через них (Ahrefs `gsc-pages` → `ctr-gap`, Logpush → `crawlers`,
-выгрузка ключей → `plan`). В CI ключи кладутся в секреты репозитория.
-Подробно — в разделе
-[«Про ИИ-поиск — честно»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#про-ии-поиск--честно).
+выгрузил через них. Подробно — в разделе
+[«Ключи и коннекторы»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#ключи-и-коннекторы).
 
-## Скиллы, MCP и плагин
+## Ссылки
 
-```bash
-uvx indexgap skills install --global            # Claude Code: ~/.claude/skills/
-uvx indexgap skills install --project . --agent codex,cursor,gemini
-claude mcp add --scope user indexgap -- uvx indexgap mcp
-```
-
-`SKILL.md` в корне — обзор для агента (`SKILL.en.md` — по-английски);
-в `indexgap/skills/` семь скиллов стадий, которые `indexgap init` копирует в
-проект. Как плагин Claude Code:
-`/plugin marketplace add borisowlexa2010-star/IndexGap`, затем
-`/plugin install indexgap@indexgap`. Другие агенты, ZIP для claude.ai и
-настройки MCP для Desktop, Cursor и VS Code — в разделе
-[«Скиллы и MCP без клона»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#скиллы-и-mcp-без-клона).
-
-## Чего он не обещает
-
-Он не обещает цитирования в ИИ-поиске и говорит это в выводе. Машинная
-читаемость — необходимое условие и работа этого инструмента; цитирование
-решается работой за пределами ваших файлов. `cite` меряет долю прогонов, а не
-«да/нет», и не пишет «ChatGPT вас цитирует», если мерил API. Ни генератора
-`llms.txt`, ни переписывания текста, ни проверки позиций. И он не заменяет
-Search Console, а ведёт туда. Если они расходятся — права Search Console.
-
-## Дальше
-
-[Руководство](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html) —
-полная версия этого README, без сокращений:
-
-* [проверки](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#что-именно-проверяется) и [от находок к нарядам](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#от-находок-к-нарядам);
-* [воронка](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#воронка), [поисковиков больше одного](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#поисковиков-больше-одного), [рынки](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#рынки-какие-консоли-обязательны);
-* [портфель](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#портфель-несколько-сайтов-за-один-прогон), [timeline](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#timeline-что-сработало--рядом-с-публикацией-и-правками), [профили типов контента](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#профили-типов-контента);
-* [ИИ-поиск честно](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#про-ии-поиск--честно) — cite, prompts, entity, карты, логи, Китай;
-* [настройка под свою нишу](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#настройка-под-свою-нишу), [служебные файлы](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#служебные-файлы);
-* [калибровка на живых сайтах](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#откалибровано-на-живых-сайтах-а-не-на-фикстурах) и [тесты](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#тесты).
-
-У каждой находки своя страница в
-[каталоге проверок](https://borisowlexa2010-star.github.io/IndexGap/checks/index.html),
-а [CHANGELOG.md](CHANGELOG.md) перечисляет изменения каждого релиза.
-
-```bash
-python3 -m unittest discover -s tests     # набор тестов
-```
-
----
-
-MIT.
+* [Полное руководство](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html)
+  (исходник — [tools/guide/ru.md](tools/guide/ru.md)): каждая команда подробно,
+  CI, воронка, многоязычные сайты, видимость в ИИ, калибровка.
+* [Справочник проверок](https://borisowlexa2010-star.github.io/IndexGap/checks/index.html)
+  — по странице на каждый код находки.
+* [CHANGELOG.md](CHANGELOG.md) — что изменилось в каждом релизе.
+* [LICENSE](LICENSE) — MIT.

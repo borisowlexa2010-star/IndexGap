@@ -18,7 +18,7 @@ import re
 from collections import Counter, defaultdict
 from urllib.parse import urlsplit
 
-from .core import ALWAYS_SKIP, _CODE_TAG, is_html_file, tokenize
+from .core import ALWAYS_SKIP, _CODE_TAG, fold_arabic, is_html_file, tokenize
 from .i18n import N_, tr
 from .settings import DENSE_SCRIPT
 from .subject import Said
@@ -173,7 +173,8 @@ _STOP = {"the", "and", "for", "with", "your", "you", "our", "from", "how", "what
 
 def _words(text: str) -> set:
     out = set()
-    for word in tokenize(text or ""):
+    # Огласовки в H1 и их отсутствие в title — те же слова.
+    for word in tokenize(fold_arabic(text or "")):
         word = word.lower()
         if len(word) < 3 or word in _STOP or word.isdigit():
             continue
@@ -484,6 +485,69 @@ def lang_script(pages: list) -> list:
             "страница объявляет lang=«{a0}», а {a1:.0%} букв её текста — {a2}. "
             "Поисковик и экранный диктор верят lang и прочтут страницу не на том языке",
             a0=page.lang.strip(), a1=share, a2=tr(SCRIPTS[script][0]))))
+    return issues
+
+
+# ── направление письма ───────────────────────────────────────────────────────
+
+# Языки и письма, которые пишутся справа налево.
+RTL_LANGS = {"ar", "fa", "ur", "he", "iw", "yi", "ps", "sd", "ug", "ckb", "dv", "syr", "nqo"}
+RTL_SCRIPTS = {"arabic", "hebrew", "thaana", "syriac", "nko"}
+_RTL_SUBTAGS = {"arab", "hebr", "thaa", "syrc", "nkoo"}
+# `dir="rtl"` (или `auto`) на корне или на блоке с основным текстом; CSS
+# `direction: rtl`; направление, которое ставит скрипт при загрузке.
+_DIR_RTL = re.compile(
+    r"<(?:html|body|main|article|section|div)\b[^<>]*?\sdir\s*=\s*[\"']?(?:rtl|auto)\b"
+    r"|direction\s*:\s*rtl|documentElement\.dir\b|setAttribute\(\s*[\"']dir[\"']", re.I)
+_HTML_LTR = re.compile(r"<html\b[^<>]*?\sdir\s*=\s*[\"']?ltr\b", re.I)
+
+
+def _rtl_declared(lang: str) -> bool:
+    parts = re.split(r"[-_]", (lang or "").strip().lower())
+    if any(len(p) == 4 and p in _RTL_SUBTAGS for p in parts[1:]):
+        return True
+    if any(len(p) == 4 and p.isalpha() for p in parts[1:]):
+        return False                       # `az-Latn`, `ku-Latn` — слева направо
+    return parts[0] in RTL_LANGS
+
+
+def rtl_direction(pages: list) -> list:
+    """
+    Страница на арабском, фарси, урду или иврите без `dir="rtl"`.
+
+    Без направления браузер выводит абзацы слева направо: точка и скобки уходят
+    не на тот край, число или латинское название в середине фразы переставляет
+    порядок слов, списки и таблицы прижаты влево. Поисковику направление не
+    нужно — оно нужно читателю, и сниппет страницы, которую неудобно читать, не
+    вернёт его из выдачи. Судим по объявленному lang или, если его нет, по
+    письму текста (двести букв, восемь из десяти — письмом справа налево).
+    """
+    issues = []
+    for page in sorted(pages, key=lambda p: p.url):
+        if not _is_html(page) or not page.raw:
+            continue
+        declared = _rtl_declared(page.lang)
+        if not declared:
+            if page.lang:
+                continue
+            script, share, letters = text_script("\n".join(page.paragraphs or ()))
+            if (script not in RTL_SCRIPTS or letters < LANG_SCRIPT_MIN_LETTERS
+                    or share < LANG_SCRIPT_SHARE):
+                continue
+        raw = (page.raw or "")[:400_000]
+        if _DIR_RTL.search(raw):
+            continue
+        if _HTML_LTR.search(raw):
+            issues.append(("warning", page.url, "rtl-no-dir", tr(
+                "страница на языке, который пишется справа налево ({a0}), а <html> "
+                "объявляет dir=\"ltr\": абзацы, знаки препинания и таблицы встанут "
+                "зеркально. Нужен dir=\"rtl\"", a0=page.lang or tr("по тексту"))))
+        else:
+            issues.append(("warning", page.url, "rtl-no-dir", tr(
+                "страница на языке, который пишется справа налево ({a0}), а dir=\"rtl\" "
+                "нет ни на <html>, ни на блоке с текстом: браузер выведет абзацы слева "
+                "направо, точки и скобки уйдут не на тот край, а число или латинское "
+                "название переставит слова во фразе", a0=page.lang or tr("по тексту"))))
     return issues
 
 

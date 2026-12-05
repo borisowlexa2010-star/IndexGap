@@ -122,7 +122,7 @@ Search Resource Platform, hreflang on Chinese pages, Baiduspider in robots.txt.<
 no zh-* pages gets the site-level checks and a plain note that there are no Chinese pages to
 check.</p>
 <h2>Sending pages to Baidu</h2>
-<p>Baidu does not take part in IndexNow, so <code>indexgap notify</code> never reaches it.
+<p>Baidu does not take part in IndexNow, so <code>indexgap indexnow push</code> never reaches it.
 <code>doctor --market CN</code> prints how many Chinese pages would go to Baidu's link push
 API; <code>--send</code> sends them (plain text, one URL per line, up to 2,000 per request)
 with the key from <code>BAIDU_PUSH_TOKEN</code>. The push is free; Baidu returns the site's
@@ -130,12 +130,9 @@ remaining daily quota, and the run stops when it reaches zero. Pages closed to B
 robots.txt are not sent.</p>
 <h2>Check the demand first</h2>
 <p>--market CN starts with a question the package cannot answer for you: do people in China
-actually look for what the site sells? Travel makes the point well. Citizens of the PRC
-enter Singapore visa-free for 30 days (since 9 February 2024) and Thailand visa-free, and
-the UAE gives them a free visa on arrival — a page selling visa help for those trips has
-little paid demand to win. Paid demand from China does exist for visas to Australia
-(subclass 600) and Vietnam. Look at your own query data and your Baidu index report before
-translating anything.</p>
+actually look for what the site offers, in Chinese? A topic that is big in English can
+have little Chinese demand, or demand that a local service already meets. Look at Baidu
+Index, Baidu's own suggestions and your own query data before translating anything.</p>
 
 <h2>AI browsers: what can and can't be measured</h2>
 <p>Agentic browsers that run on the person's own computer — Comet, Opera Neon, Dia, Edge with
@@ -207,20 +204,12 @@ closed on 2026-08-09 and is not supported. Data as of 2026-12-05, from <code>ind
                        [--out OUT]
                        [root]
 
-Every day:
-
-Indexing:
-
-AI visibility:
-
-Setup:
-
-One-off:
+positional arguments:
+  root                  directory of pages; taken from indexgap.json by
+                        default
 
 options:
   -h, --help            show this help message and exit
-  root                  directory of pages; taken from indexgap.json by
-                        default
   --site SITE           the full site address; taken from indexgap.json by
                         default
   --home HOME           URL of the home page; defaults to --site itself
@@ -281,8 +270,8 @@ options:
 
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.2.0.</p>
-  <p>indexgap 2.2.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.3.0.</p>
+  <p>indexgap 2.3.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -381,6 +381,10 @@ def apply(config: dict, name: str) -> dict:
     from .core import SourceError
 
     profile = get(name)
+    if (name or "").strip().lower() == "product":
+        # Профиль работает как раньше; замена названа в предупреждении (stderr).
+        from . import stability
+        stability.warn("profile-product")
     out = dict(config or {})
     for section in ("checks", "content", "aeo"):
         value = out.get(section)

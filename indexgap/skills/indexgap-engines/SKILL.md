@@ -42,7 +42,15 @@ indexgap engines --portfolio portfolio.json         # таблица по каж
 Глобальные — всегда: Google, Bing, Brave, Perplexity, xAI, Apple, Meta.
 Региональные — если у них есть доля на рынках проекта (`"markets"` в
 indexgap.json или `--countries`): Яндекс (RU, KZ, BY, UZ, TR), Naver (KR),
-Seznam (CZ), Staan (FR, DE), Baidu (CN).
+Seznam (CZ), Staan (FR, DE), Baidu, 360 Search и Sogou (CN), Daum (KR), Petal
+Search (EG, IQ, JO). Индекс с долей меньше 10% — info. У китайских, корейского
+и Petal есть консоль вебмастера, но её выгрузку indexgap пока не читает: она
+названа ссылкой. Shenma доли в данных не имеет и только перечислен. Независимые индексы (Mojeek, Yep) перечислены и не требуются никогда;
+Yep ходит ботом AhrefsBot, и запрет AhrefsBot убирает сайт и из Yep.
+
+Арабские рынки (SA, AE, EG, QA, KW, BH, OM, JO, MA, DZ, TN, IQ, LB) задаются
+по одному или группами: `--countries ARAB` — все тринадцать, `--countries GCC`
+— страны Залива. На всех них Google — больше 90%, второй — Bing.
 
 ## Факты и цвет
 
@@ -89,7 +97,7 @@ Seznam (CZ), Staan (FR, DE), Baidu (CN).
 (строка или список путей) и `markets`. Находки покрытия попадают в портфель
 только у проектов, которым дали факты.
 
-**Ничего не отправляй сам.** IndexNow (`indexgap notify --send`), переобход
+**Ничего не отправляй сам.** IndexNow (`indexgap indexnow push --source manifest --send`), переобход
 Яндекса и Baidu push — только с ключом владельца и явным `--send`.
 
 ## Если есть коннекторы

@@ -82,7 +82,7 @@ _FAMILIES = (
   "template gets wrong in three different ways. These checks validate the "
   "cluster as a whole rather than the tag in isolation.",
   ["translations-parked", "hreflang-missing", "hreflang-no-self", "hreflang-no-return", "hreflang-bad-code",
-   "hreflang-unknown-target", "hreflang-lang-mismatch", "hreflang-conflict", "hreflang-relative", "lang-script-mismatch", "lang-text-mismatch", "fact-drift",
+   "hreflang-unknown-target", "hreflang-lang-mismatch", "hreflang-conflict", "hreflang-relative", "lang-script-mismatch", "lang-text-mismatch", "rtl-no-dir", "fact-drift",
    "hreflang-canonical-conflict",
    "hreflang-target-blocked", "hreflang-static-cluster", "hreflang-in-body"]),
 
