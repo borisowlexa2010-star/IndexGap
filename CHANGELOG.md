@@ -2,6 +2,15 @@
 
 ## 3.0.0 — unreleased
 
+The planned breaking release: everything 2.3 and 2.4 deprecated "for removal in 3.0" is gone.
+Nothing else changes. A removed name is not silently ignored: it stops with exit code 2 and
+an error that names its replacement, for example
+``indexgap markets: error: `--countries` was removed in 3.0: use `--market` ``.
+The table of removed names lives in `indexgap/stability.py` (`REMOVED_COMMANDS`,
+`REMOVED_FLAGS`, `REMOVED_PROFILES`, `REMOVED_MCP_ARGS`), next to the deprecation mechanism,
+which stays for future renames. `INDEXGAP_NO_DEPRECATION` is still accepted; with nothing
+deprecated it has no effect.
+
 ### Changed
 
 * **Vendor pages re-read directly.** Entries that had been checked only through search
@@ -33,6 +42,47 @@
 * `tools/vendor_watch.json` watches the Applebot, DuckDuckBot, DuckAssistBot, MojeekBot and
   360 spider pages, and the Google common-crawlers and Yandex robots pages now list
   `bots.json`.
+
+### Removed
+
+* **`indexgap notify`** → `indexgap indexnow push --source manifest` (same flags, same output;
+  the pages directory goes right after `push`). Its docs page `commands/notify.html` is gone.
+* **`check --gsc FILE`, `doctor --gsc FILE`** → `--indexed google=FILE`.
+* **`integrations --no-check`** → nothing: it had no effect (without `--send` keys are not
+  checked). Drop it.
+* **The `product` profile** → `saas` (the same thresholds plus the page-type check), or `app`
+  for a mobile app's site. `--profile product` or `"profile": "product"` in indexgap.json or a
+  portfolio now fails with an error naming `saas`.
+* **`engines --map`** → `indexgap markets`.
+* **`--countries`** (`markets`, `engines`, `maps`) → `--market`.
+* **`maps --perf FILE`** → `maps --gbp-performance FILE`.
+* **`timeline --perf FILE`** → `timeline --search-performance FILE`.
+* **`cite --import DIR`** → `cite --import-answers DIR`.
+* **`crawlers --import FORMAT`** → `crawlers --import-format FORMAT`.
+* **`crawlers --json FILE`, `plan --json FILE`** → `--json-out FILE`. (An exact old name is
+  matched before argparse's prefix matching, so `plan --json FILE` errors instead of quietly
+  becoming `--json-out`.)
+* **`domain-check --offline FILE`** → `domain-check --cdx-file FILE`.
+* **`init --key`** → `init --new-key`.
+* **MCP arguments**: `countries` of the `markets` tool → `market`; `import` of the
+  `cite_import` tool → `import_answers`. The old name returns a tool error naming the new one.
+* `api.commands()` no longer lists `notify`; no command is `deprecated` in 3.0.
+
+### Upgrading from 2.x
+
+1. Run your scripts with 2.4 first: every item above printed a warning naming its
+   replacement on stderr (unless `INDEXGAP_NO_DEPRECATION=1` hid it).
+2. Replace `indexgap notify DIR …` with `indexgap indexnow push DIR --source manifest …`.
+3. Rename the flags: `--countries` → `--market`, `--gsc F` → `--indexed google=F`,
+   `maps --perf` → `--gbp-performance`, `timeline --perf` → `--search-performance`,
+   `cite --import` → `--import-answers`, `crawlers --import` → `--import-format`,
+   `plan`/`crawlers --json FILE` → `--json-out FILE`, `domain-check --offline` →
+   `--cdx-file`, `init --key` → `--new-key`; drop `integrations --no-check`; use
+   `indexgap markets` instead of `engines --map`.
+4. Change `"profile": "product"` to `"saas"` (or `"app"`) in indexgap.json and portfolio
+   files.
+5. MCP clients: pass `market` and `import_answers` instead of `countries` and `import`.
+
 
 ## 2.4.0 — 2026-12-05
 

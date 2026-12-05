@@ -32,7 +32,7 @@ directly only when they are the source themselves: Markdown written from
 1. `indexgap init` in the project root writes `indexgap.json`; after that plain `indexgap check` is enough.
 2. Show the person what `init` guessed: pages directory, site address, profile, dataset. Ask them to confirm.
 3. The pages directory is the one the site serves as `/`. Getting it wrong produces "every page is an orphan".
-4. The profile (`catalog`, `events`, `ugc`, `product`) changes thresholds and switches checks off — the person confirms it too. For a business site with a blog and landing pages choose the business profile instead (`saas`, `ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`): `check --profile saas` also reports the page types the business is expected to have and does not (`pagetype-missing`). `init` does not guess these; ask.
+4. The profile (`catalog`, `events`, `ugc`) changes thresholds and switches checks off — the person confirms it too. For a business site with a blog and landing pages choose the business profile instead (`saas`, `ecommerce`, `local`, `media`, `marketplace`, `app`, `devtools`, `ymyl`): `check --profile saas` also reports the page types the business is expected to have and does not (`pagetype-missing`). `init` does not guess these; ask.
 5. No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv), or install it once with `pipx install indexgap`; from a checkout, `PYTHONPATH=<path> python3 -m indexgap`.
 
 ## Running it

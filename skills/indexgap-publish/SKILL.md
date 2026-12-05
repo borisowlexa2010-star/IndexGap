@@ -19,7 +19,7 @@ description: >
 1. `indexgap init` in the project root writes `indexgap.json`; after that the commands need no paths or flags.
 2. Show the person what `init` guessed: pages directory, site address, profile, dataset. Ask them to confirm.
 3. The pages directory is the one the site serves as `/`; sitemap and IndexNow addresses are built from it.
-4. Each domain has its own IndexNow key: `indexgap init --key` mints a new one; someone else's gives a 403.
+4. Each domain has its own IndexNow key: `indexgap init --new-key` mints a new one; someone else's gives a 403.
 5. No `indexgap` command: run it without installing as `uvx indexgap …` (needs uv), or install it once with `pipx install indexgap`; from a checkout, `PYTHONPATH=<path> python3 -m indexgap`.
 
 ## Order

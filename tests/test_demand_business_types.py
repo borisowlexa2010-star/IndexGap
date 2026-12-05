@@ -26,7 +26,7 @@ import language  # noqa: F401  — закрепляет русский язык 
 import nonetwork  # noqa: F401
 
 from indexgap import cli, findings, i18n, pagetypes, profiles, refdata, repair, report
-from indexgap.core import Page
+from indexgap.core import Page, SourceError
 
 SITE = "https://lumenly.example"
 FILL = " ".join(["Lumenly helps teams read their product data every day with clear "
@@ -156,18 +156,23 @@ class TestReference(unittest.TestCase):
                 self.assertEqual(applied["_config_notes"], [])
 
     def test_old_profiles_unchanged_and_without_page_types(self):
-        for name in ("catalog", "events", "ugc", "product"):
+        for name in ("catalog", "events", "ugc"):
             with self.subTest(profile=name):
                 self.assertNotIn("page_types", profiles.get(name))
                 self.assertEqual(profiles.apply({}, name)["_page_types"], {})
         self.assertEqual(profiles.get("catalog")["checks"]["thin_words"], 250)
-        self.assertEqual(profiles.get("product")["checks"]["thin_words"], 300)
 
-    def test_saas_is_the_richer_product(self):
-        saas, product = profiles.get("saas"), profiles.get("product")
-        for section in ("checks", "content", "aeo"):
-            self.assertEqual(saas[section], product[section])
+    def test_saas_replaces_the_removed_product_profile(self):
+        # 3.0: `product` удалён; `saas` — те же пороги (как были у product) и типы страниц.
+        saas = profiles.get("saas")
+        self.assertEqual(saas["checks"]["thin_words"], 300)
+        self.assertEqual(saas["aeo"], {"answer_min": 60, "answer_max": 280,
+                                       "question_share": 0.35})
         self.assertEqual(saas["page_types"]["pricing"], "warning")
+        self.assertNotIn("product", profiles.PROFILES)
+        with self.assertRaises(SourceError) as caught:
+            profiles.get("product")
+        self.assertIn("saas", str(caught.exception))
 
     def test_every_new_code_is_registered(self):
         for code in pagetypes.CODES:

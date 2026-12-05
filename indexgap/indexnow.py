@@ -2,7 +2,7 @@
 """
 IndexNow по всему портфелю: `indexgap indexnow setup` и `indexgap indexnow push`.
 
-`indexnow push --source manifest` (он же `notify`) сообщает об изменениях
+`indexnow push --source manifest` (до 3.0 — `notify`) сообщает об изменениях
 одного проекта по манифесту содержимого; этот режим живёт в cli.py, потому что
 читает страницы. Здесь — то же для проектов, у которых манифеста нет или он не
 нужен:
@@ -13,7 +13,7 @@ IndexNow по всему портфелю: `indexgap indexnow setup` и `indexga
     чужой даёт 403. Уже настроенный проект не трогается.
   * `push --changed` — изменившиеся адреса из `lastmod` sitemap (или из
     `git diff` каталога страниц) уходят на api.indexnow.org тем же кодом, что
-    у `notify` (`publish.submit_indexnow`). Без `--send` сеть не трогается.
+    у `push --source manifest` (`publish.submit_indexnow`). Без `--send` сеть не трогается.
     Ответ каждой отправки дописывается в журнал рядом с indexgap.json, и
     следующий прогон берёт дату оттуда.
 

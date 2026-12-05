@@ -510,7 +510,7 @@ class TestDoctorFlag(unittest.TestCase):
 #   дата сверки; непроверенное помечено, xAI не узнаётся, пока своей страницы нет.
 # * `doctor --probe-bots` — все боты с документированным User-Agent; отказ
 #   только боту — находка `bot-blocked-cdn`.
-# * `indexgap crawlers --import cloudflare|ahrefs-bot|raw` — общие строки
+# * `indexgap crawlers --import-format cloudflare|ahrefs-bot|raw` — общие строки
 #   date, bot, url, status; визиты по индексам за 30 дней; `ai-never-crawled`.
 #
 # Сеть в тестах выключена (`nonetwork`), ответы сайта подменены.
@@ -907,8 +907,8 @@ class TestCommand(ImportCase):
         sitemap = self.sitemap("/", "/pricing/", "/about/")
         out = os.path.join(self.dir, "rows.csv")
         report_json = os.path.join(self.dir, "crawlers.json")
-        code, printed = run("crawlers", "--import", "cloudflare", path, "--sitemap", sitemap,
-                            "--out", out, "--json", report_json)
+        code, printed = run("crawlers", "--import-format", "cloudflare", path, "--sitemap", sitemap,
+                            "--out", out, "--json-out", report_json)
         self.assertEqual(code, 0, printed)
         self.assertIn("Визиты по индексам за 30 дн.: 2026-11-01 — 2026-11-30", printed)
         self.assertRegex(printed, r"perplexity\s+1 визит")
@@ -925,7 +925,7 @@ class TestCommand(ImportCase):
 
     def test_build_root_needs_site(self):
         path = self.write("cf.json", cf("2026-11-30T08:00:00Z", "/", UA_BOTS133["google"]) + "\n")
-        code, _ = run("crawlers", "--import", "cloudflare", path, "--root", self.dir)
+        code, _ = run("crawlers", "--import-format", "cloudflare", path, "--root", self.dir)
         self.assertNotEqual(code, 0)
 
     def test_build_root_pages(self):
@@ -936,7 +936,7 @@ class TestCommand(ImportCase):
                 fh.write("<!doctype html><html lang=en><head><title>Lumenly</title></head>"
                          "<body><h1>Lumenly</h1><p>Text.</p></body></html>")
         path = self.write("cf.json", cf("2026-11-30T08:00:00Z", "/a/", UA_BOTS133["chatgpt"]) + "\n")
-        code, printed = run("crawlers", "--import", "cloudflare", path, "--root", site,
+        code, printed = run("crawlers", "--import-format", "cloudflare", path, "--root", site,
                             "--site", SITE_BOTS133)
         self.assertEqual(code, 0, printed)
         self.assertIn("1 из 2 страниц (сборка)", printed)
@@ -944,7 +944,7 @@ class TestCommand(ImportCase):
 
     def test_ahrefs_note_and_no_pages(self):
         path = self.write("ahrefs.json", json.dumps(AHREFS))
-        code, printed = run("crawlers", "--import", "ahrefs-bot", path)
+        code, printed = run("crawlers", "--import-format", "ahrefs-bot", path)
         self.assertEqual(code, 0)
         self.assertIn("spoofed", printed)
         self.assertIn("кода ответа в ней нет", printed)
@@ -952,14 +952,14 @@ class TestCommand(ImportCase):
 
     def test_bad_days(self):
         path = self.write("cf.json", cf("2026-11-30T08:00:00Z", "/", UA_BOTS133["google"]) + "\n")
-        code, _ = run("crawlers", "--import", "cloudflare", path, "--days", "0")
+        code, _ = run("crawlers", "--import-format", "cloudflare", path, "--days", "0")
         self.assertNotEqual(code, 0)
 
     def test_english_output_has_no_cyrillic(self):
         path = self.write("cf.json", cf("2026-11-30T08:00:00Z", "/", UA_BOTS133["perplexity"]) + "\n")
         sitemap = self.sitemap("/", "/about/")
         try:
-            code, printed = run("--lang", "en", "crawlers", "--import", "cloudflare", path,
+            code, printed = run("--lang", "en", "crawlers", "--import-format", "cloudflare", path,
                                 "--sitemap", sitemap)
         finally:
             os.environ["INDEXGAP_LANG"] = "ru"

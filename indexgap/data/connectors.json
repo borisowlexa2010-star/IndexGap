@@ -50,7 +50,7 @@
         },
         {
           "step": "crawlers",
-          "command": "indexgap crawlers --import ahrefs-bot",
+          "command": "indexgap crawlers --import-format ahrefs-bot",
           "format": {
             "ru": "JSON bot-analytics-crawled-pages-by-crawler (`{\"stats\": […]}`)",
             "en": "bot-analytics-crawled-pages-by-crawler JSON (`{\"stats\": […]}`)"
@@ -210,7 +210,7 @@
       "feeds": [
         {
           "step": "crawlers",
-          "command": "indexgap crawlers --import cloudflare",
+          "command": "indexgap crawlers --import-format cloudflare",
           "format": {
             "ru": "файлы Logpush набора http_requests (JSON-строки) — их пишет задание Logpush в хранилище, а не коннектор",
             "en": "Logpush http_requests files (JSON lines) — written to storage by a Logpush job, not by the connector"

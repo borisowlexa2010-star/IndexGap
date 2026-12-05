@@ -586,7 +586,7 @@ class TestGenerate(Fixture):
         self.write("k.csv", "keyword\nчай\nчай\n")
         out = os.path.join(self.dir, "plan.json")
         with contextlib.redirect_stdout(io.StringIO()):
-            self.assertEqual(cli.main(["plan", os.path.join(self.dir, "k.csv"), "--json", out]), 0)
+            self.assertEqual(cli.main(["plan", os.path.join(self.dir, "k.csv"), "--json-out", out]), 0)
         rejected = json.loads(pathlib.Path(out).read_text(encoding="utf-8"))["rejected"]
         self.assertEqual([(r["code"], r["reason"]) for r in rejected],
                          [("exact-duplicate", "точный дубль ключа")])

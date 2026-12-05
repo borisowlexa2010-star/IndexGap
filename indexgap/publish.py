@@ -49,7 +49,7 @@ INDEXNOW_BATCH = min(int(refdata.load("indexnow.json")["batch_limit"]), 10000)
 INDEXNOW_ENDPOINT = refdata.load("indexnow.json")["endpoint"]
 
 KEY_RE = re.compile(r"^[A-Za-z0-9-]{8,128}$")
-# Переменная, из которой `notify` берёт ключ без --key (через `keys.get`).
+# Переменная, из которой `indexnow push --source manifest` берёт ключ без --key (через `keys.get`).
 KEY_ENV = "INDEXNOW_KEY"
 
 
@@ -267,7 +267,7 @@ def upgrade_hashes(manifest: dict, pages: list) -> tuple:
     Копия манифеста, где совпадающие хэши версии 1 переведены на версию 2.
 
     Не совпавший старый хэш остаётся как есть: страница действительно
-    изменилась, и это должны увидеть sitemap и notify. Возвращает манифест
+    изменилась, и это должны увидеть sitemap и indexnow push. Возвращает манифест
     и число обновлённых записей.
     """
     manifest = _rekeyed(manifest, pages)
@@ -349,7 +349,7 @@ def build_sitemap(pages: list, out_dir: str, base_url: str,
     на корень, файлы лежат в подпапке, и ни один URL не доезжает.
 
     Манифест дополняется, а не переписывается: поле `notified` принадлежит
-    команде notify и не должно исчезать при сборке sitemap.
+    команде indexnow push и не должно исчезать при сборке sitemap.
 
     `base_dir` — каталог манифеста: относительно него записывается, в какой
     каталог легли файлы.
@@ -386,7 +386,7 @@ def build_sitemap(pages: list, out_dir: str, base_url: str,
             lastmod = today
         entry = dict(prev)
         # Совпавшая по старому правилу отметка об отправке переходит на новый
-        # хэш: notify не должен считать страницу изменившейся из-за версии.
+        # хэш: indexnow push не должен считать страницу изменившейся из-за версии.
         _upgrade_entry(entry, p)
         # Вернувшаяся страница забывает дату исчезновения. Раньше она её
         # хранила, и при следующем исчезновении запись удалялась сразу —

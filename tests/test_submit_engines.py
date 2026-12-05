@@ -450,43 +450,42 @@ class TestPush(Project):
 
     def test_notify_takes_the_key_from_indexgap_json(self):
         with mock.patch.object(publish, "_open") as opened:
-            code, out = run("notify", "--offline")
+            code, out = run("indexnow", "push", "--source", "manifest", "--offline")
         opened.assert_not_called()
         self.assertEqual(code, 0, out)
         self.assertIn("--send", out)
 
     def test_notify_without_any_key_explains(self):
         self.write_config({"site": SITE, "pages": "public"})
-        code, out = run("notify", "--offline")
+        code, out = run("indexnow", "push", "--source", "manifest", "--offline")
         self.assertEqual(code, 2)
         self.assertIn("indexgap indexnow setup", out)
 
     def test_notify_explicit_key_still_works(self):
         self.write_config({"site": SITE, "pages": "public"})
-        code, out = run("notify", "--offline", "--key", KEY)
+        code, out = run("indexnow", "push", "--source", "manifest", "--offline", "--key", KEY)
         self.assertEqual(code, 0, out)
 
-    def test_notify_is_indexnow_push_from_the_manifest(self):
-        """2.1: `notify` — псевдоним, вывод и код совпадают до символа.
+    def test_notify_was_removed_for_indexnow_push_from_the_manifest(self):
+        """2.1: `notify` — псевдоним; 2.3 — устарела; 3.0 — удалена.
 
-        2.3: `notify` устарела и пишет предупреждение в stderr; здесь оно
-        выключено, сравнивается сама работа команды."""
-        self.assertIs(cli.build_parser().parse_args(["notify"]).func, cli.cmd_indexnow)
-        with mock.patch.object(publish, "_open") as opened, \
-                mock.patch.dict(os.environ, {"INDEXGAP_NO_DEPRECATION": "1"}):
+        Старое имя — ошибка разбора с заменой; сама замена работает."""
+        with mock.patch.object(publish, "_open") as opened:
             old = run("notify", "--offline")
             new = run("indexnow", "push", "--source", "manifest", "--offline")
         opened.assert_not_called()
-        self.assertEqual(old, new)
-        self.assertEqual(old[0], 0, old[1])
+        self.assertEqual(old[0], 2)
+        self.assertIn("`notify` удалён в 3.0: используй "
+                      "`indexgap indexnow push --source manifest`", old[1])
+        self.assertEqual(new[0], 0, new[1])
 
     def test_manifest_source_is_one_project(self):
         code, out = run("indexnow", "push", "--source", "manifest", "--portfolio", "p.json")
         self.assertEqual(code, 2)
         self.assertIn("--source manifest", out)
 
-    def test_notify_keeps_its_flags(self):
-        _, out = run("notify", "--help")
+    def test_manifest_push_keeps_the_notify_flags(self):
+        _, out = run("indexnow", "--help")
         for flag in ("--key", "--key-location", "--out-dir", "--key-dir", "--write-key",
                      "--send", "--first", "--manifest", "--offline", "--yandex-recrawl"):
             self.assertIn(flag, out)
@@ -910,7 +909,7 @@ class TestNotifyRecrawl(unittest.TestCase):
         with mock.patch.object(engines, "cache_dir", return_value=self.cache), \
                 mock.patch.dict(os.environ, env or {}), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
-            code = cli.main(["notify", self.site, "--site", SITE_YANDEX133, "--key", "k" * 32,
+            code = cli.main(["indexnow", "push", self.site, "--source", "manifest", "--site", SITE_YANDEX133, "--key", "k" * 32,
                              "--offline",
                              "--manifest", os.path.join(self.dir, "m.json"), *extra])
         return code, out.getvalue()
@@ -1043,7 +1042,7 @@ class TestIndexNowData(unittest.TestCase):
 
     @needs_repo_files("docs")
     def test_docs_say_google_is_not_in_indexnow(self):
-        with open(os.path.join(ROOT, "docs", "commands", "notify.html"), encoding="utf-8") as fh:
+        with open(os.path.join(ROOT, "docs", "commands", "indexnow.html"), encoding="utf-8") as fh:
             text = fh.read()
         self.assertIn("Google does not take part in IndexNow", text)
         self.assertIn("JobPosting", text)
@@ -1105,7 +1104,7 @@ class DryRun(unittest.TestCase):
                 mock.patch("urllib.request.urlopen",
                            side_effect=AssertionError("пробный прогон вышел в сеть")), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(io.StringIO()):
-            code = cli.main(["notify", self.site, "--site", SITE_NOTIFYORDER, "--key", "k" * 32,
+            code = cli.main(["indexnow", "push", self.site, "--source", "manifest", "--site", SITE_NOTIFYORDER, "--key", "k" * 32,
                              "--manifest", os.path.join(self.dir, "m.json"), *extra])
         return code, out.getvalue()
 

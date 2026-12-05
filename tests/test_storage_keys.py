@@ -288,11 +288,11 @@ class TestConsumers(Base):
         os.makedirs(pages)
         with open(os.path.join(pages, "a.md"), "w", encoding="utf-8") as fh:
             fh.write("---\ntitle: A\n---\nText about Lumenly.\n")
-        code, out = self.run_cli(["notify", pages, "--site", "https://lumenly.example"])
+        code, out = self.run_cli(["indexnow", "push", pages, "--source", "manifest", "--site", "https://lumenly.example"])
         self.assertEqual(code, 2)
         self.assertIn("INDEXNOW_KEY", out)
         keys.write("INDEXNOW_KEY", "lumenly-key-0123")
-        code, out = self.run_cli(["notify", pages, "--site", "https://lumenly.example"])
+        code, out = self.run_cli(["indexnow", "push", pages, "--source", "manifest", "--site", "https://lumenly.example"])
         self.assertEqual(code, 0, out)
 
 
@@ -381,7 +381,7 @@ class TestCommands(Base):
         self.assertEqual(stored, {"YANDEX_WEBMASTER_TOKEN": SECRET})
 
     def test_setup_no_check_and_interrupt(self):
-        code, out = self.run_cli(["integrations", "setup", "--group", "cdn", "--no-check"],
+        code, out = self.run_cli(["integrations", "setup", "--group", "cdn"],
                                  stdin=TTY(""), getpass_answers=[SECRET])
         self.assertEqual(code, 0, out)
         self.assertEqual(keys.read_file(self.store)["CLOUDFLARE_API_TOKEN"], SECRET)
