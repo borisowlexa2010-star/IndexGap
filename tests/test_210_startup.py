@@ -35,9 +35,13 @@ def lazy_patterns(module):
 
 
 def python(code: str, **env) -> str:
-    done = subprocess.run([sys.executable, "-c", code], cwd=ROOT, capture_output=True,
-                          text=True, timeout=60,
-                          env=dict(os.environ, PYTHONPATH=ROOT, **env))
+    # Кодировку задаём явно: на Windows и в локали C вывод по-русски иначе не
+    # декодируется, и stdout приходит пустым. Код — через stdin: в аргументах
+    # командной строки кириллица в локали C не проходит.
+    done = subprocess.run([sys.executable, "-"], input=code, cwd=ROOT, capture_output=True,
+                          encoding="utf-8", errors="replace", timeout=60,
+                          env=dict(os.environ, PYTHONPATH=ROOT, PYTHONIOENCODING="utf-8",
+                                   **env))
     if done.returncode:
         raise AssertionError(done.stderr)
     return done.stdout.strip()
