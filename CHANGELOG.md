@@ -1,5 +1,32 @@
 # Changelog
 
+## 2.2.0 — 2026-12-05
+
+### Added
+
+* **Mainstream browsers with AI in the AI-browser registry.** `indexgap/data/ai_browsers.json`
+  gains eight entries, each with sources, the date the pages were read (2026-12-05) and how
+  they were checked: Firefox (sidebar chatbot that is the provider's own site, Link
+  Previews, Smart Window searching through Exa, Perplexity as a search option), Yandex
+  Browser with Alice AI (summaries and page questions; Yandex index, `YandexAdditional` in
+  robots.txt, `cite --provider yandex`; read from Yandex's own help pages), Safari with
+  Apple Intelligence (Reader summaries; Applebot and Applebot-Extended), Samsung Internet
+  with Browsing Assist (Perplexity APIs), Opera One / GX with Opera AI (formerly Aria; Opera
+  Neon stays separate), the DuckDuckGo browser with Duck.ai (DuckAssistBot, Bing links),
+  Kagi Orion, and Vivaldi, recorded with status `no-ai` because it decided against an AI
+  surface. Pages that could only be read through a search index are marked
+  `checked: official-page-search` with a note naming the hosts. New fields: `kind:
+  assistant` for a browser whose AI answers about the open page or searches and does not
+  browse on its own (such browsers are left out of the "indistinguishable from a person"
+  line of `doctor --logs`), and `bots`, the crawlers in `bots.json` behind an entry's
+  answers. The doctor documentation table shows them next to the index.
+* **`duck.ai` referrer.** Clicks from Duck.ai count as AI visits in logs, the GA4 regex and
+  the Yandex Metrica segment (from analytics guides; DuckDuckGo does not document it).
+* **Answer folders `aria`, `duckai` and `kagi`** for Opera AI, Duck.ai and Kagi Assistant;
+  `yandex-browser` and `yabrowser` fold into `alice`.
+* **Vendor watch:** Yandex Browser summaries, Yandex Webmaster's Alice AI opt-out, Firefox AI
+  chatbot and Duck.ai help pages.
+
 ## 2.1.0 — 2026-12-05
 
 Map and rank-tracker imports, new structured-data checks (jobs, video, news sitemap,

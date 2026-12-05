@@ -95,6 +95,12 @@ ENGINES = {
     "leo": ("Brave Leo", N_("ассистент ИИ-браузера; индекс Brave Search")),
     "genspark": ("Genspark", N_("ассистент ИИ-браузера")),
     "fellou": ("Fellou", N_("ассистент ИИ-браузера")),
+    # Ассистенты обычных браузеров (там же, kind: assistant). Алиса AI в
+    # Яндекс Браузере — папка `alice`, чат-бот Firefox — папка его провайдера.
+    "aria": ("Opera AI (Aria)", N_("ассистент ИИ-браузера")),
+    "duckai": ("Duck.ai (DuckDuckGo)", N_("ассистент браузера DuckDuckGo; модели OpenAI, "
+                                         "Anthropic и других")),
+    "kagi": ("Kagi Assistant", N_("ассистент браузера Orion; результаты поиска Kagi")),
 }
 ENGINE_ALIASES = {
     "tongyi": "qwen", "tongyiqianwen": "qwen", "qianwen": "qwen",
@@ -110,6 +116,10 @@ ENGINE_ALIASES = {
     "gensparkbrowser": "genspark", "gensparkai": "genspark",
     "edgecopilot": "copilot", "copilotmode": "copilot", "browsewithcopilot": "copilot",
     "geminiinchrome": "gemini", "chromegemini": "gemini",
+    "operaai": "aria", "operaaria": "aria", "operaone": "aria", "operagx": "aria",
+    "yandexbrowser": "alice", "yabrowser": "alice", "aliceinbrowser": "alice",
+    "duckduckgoai": "duckai", "duckaichat": "duckai", "duckduckgobrowser": "duckai",
+    "kagiassistant": "kagi", "orion": "kagi", "kagiorion": "kagi",
 }
 
 
@@ -433,9 +443,11 @@ def pack(prompts: dict, engines=DEFAULT_ENGINES) -> str:
         tr("Reddit Answers отвечает по веткам самого Reddit, и ссылки ведут на них, а не на "
            "сайты. По нему меряется, называют ли бренд в ответе, и ссылки на ветки, где о вас "
            "говорят: открой процитированные ветки и посмотри, есть ли там вы и конкуренты."),
-        tr("Ассистенты ИИ-браузеров (Comet, Neon, Dia, Leo, Genspark, Fellou) спрашивай в новой "
-           "пустой вкладке: с открытой страницей ассистент отвечает по ней, а не ищет. Copilot "
-           "в Edge клади в `copilot`, Gemini в Chrome — в `gemini`."),
+        tr("Ассистенты ИИ-браузеров (Comet, Neon, Dia, Leo, Genspark, Fellou, Opera AI, Duck.ai, "
+           "Kagi Assistant) спрашивай в новой пустой вкладке: с открытой страницей ассистент "
+           "отвечает по ней, а не ищет. Copilot в Edge клади в `copilot`, Gemini в Chrome — в "
+           "`gemini`, Алису AI в Яндекс Браузере — в `alice`, чат-бот Firefox — в папку его "
+           "провайдера (`claude`, `chatgpt`…)."),
         "",
     ]
     if repeat:

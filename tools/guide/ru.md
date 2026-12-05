@@ -273,7 +273,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -297,7 +297,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -1158,6 +1158,41 @@ brave-answers`** (Brave Answers API, ключ `BRAVE_ANSWERS_API_KEY`, 4 $ за 
 `genspark` и `fellou` из `prompts pack`. Список браузеров, индекс за каждым и
 источники — в `indexgap/data/ai_browsers.json`.
 
+**Обычные браузеры с ИИ.** Их ассистенты отвечают по уже открытой странице или
+ищут за человека; своих визитов в логе у них нет, и `doctor --logs` не
+перечисляет их среди неотличимых агентов.
+
+- **Firefox** — чат-бот в боковой панели (Claude, ChatGPT, Copilot, Gemini,
+  Le Chat) — это сайт самого провайдера, переходы из него несут его реферер;
+  Link Previews пересказывает страницу по ссылке на устройстве; Smart Window
+  (бета) ищет через Exa; Perplexity — одна из поисковых систем. Своих
+  настроек для сайтов нет.
+- **Яндекс Браузер с Алисой AI** — пересказ страницы, документа и видео и
+  вопросы к странице; если ответа на странице нет, Алиса AI отвечает из
+  индекса Яндекса со ссылками. Запрет для `YandexAdditional` (или
+  `YandexAdditionalBot`) в robots.txt убирает страницу из ответов Алисы AI;
+  распространяется ли он на пересказ в Браузере, справка не говорит. Ближайший
+  API — `cite --provider yandex`; ответы руками — в папку `alice`.
+- **Safari с Apple Intelligence** — Reader → Summarize работает по открытой
+  странице; Siri, Spotlight и подсказки Safari берут страницы Applebot, а
+  Applebot-Extended управляет только обучением моделей.
+- **Samsung Internet** — Browsing Assist отвечает через API Perplexity (США и
+  Корея); Samsung называет его агентным, работает он в браузере человека с
+  обычным User-Agent. Ближайший API — Sonar.
+- **Opera One / GX с Opera AI** (бывшая Aria; Opera Neon — отдельно) — контекст
+  из открытой вкладки; поисковых партнёров Opera не называет. Папка `aria`.
+- **Браузер DuckDuckGo с Duck.ai** — обычные ссылки в основном из Bing,
+  страницы для Search Assist берёт DuckAssistBot (соблюдает robots.txt).
+  Переходы из Duck.ai приходят с реферером `duck.ai` и считаются переходами из
+  ИИ (по руководствам по аналитике, не по DuckDuckGo). Папка `duckai`.
+- **Kagi Orion** — в ядре нет ИИ-кода; Universal Summarizer и Kagi Assistant по
+  запросу. Папка `kagi`.
+- **Vivaldi** — решил не встраивать чат-бот на LLM и пересказ; записан со
+  статусом `no-ai`.
+
+Записи, чьи страницы производителей удалось прочитать только через поисковый
+индекс, это указывают (`checked: official-page-search` и `notes`).
+
 **Переходы из ИИ в аналитике.** `indexgap analytics` без сети печатает
 регулярное выражение для своей группы каналов «AI» в GA4 (ставить выше
 Referral; встроенный канал AI Assistant не включает Perplexity), условие
@@ -1435,7 +1470,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.1.0
+  rev: v2.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

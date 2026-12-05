@@ -217,7 +217,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -233,7 +233,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -437,6 +437,9 @@ indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json</co
 <p><code>--probe-robots</code> читает robots.txt сайта по сети и показывает, чем он отличается от файла в сборке: блок, который управляемый robots.txt Cloudflare ставит перед файлом, и строки <code>Content-Signal</code>. <code>check</code> читает эти строки и в сборке: <code>ai-input=no</code> просит не брать сайт в ответы ИИ, <code>search=no</code> — не показывать в поиске, и это находки; <code>ai-train=no</code> — решение про обучение и только заметка. Если сайт за Cloudflare и обучение запрещено, doctor предупреждает, что действие Cloudflare для Training касается и краулеров смешанного назначения.</p>
 <p>По тем же логам видны <b>люди</b>, пришедшие из ассистента: заходы браузера на страницы с реферером (или <code>utm_source</code>) ChatGPT, Perplexity, Gemini, Copilot, Claude, DeepSeek, Алисы AI и остальных доменов из <code>indexgap/data/ai_referrers.json</code>. Это нижняя граница: переходы из приложения ChatGPT и из Алисы чаще всего приходят вовсе без referrer.</p>
 <p><b>ИИ-браузеры: что можно измерить, а что нет.</b> Comet, Opera Neon, Dia, Edge с Copilot, Chrome с Gemini, Brave с Leo, Genspark, Fellou и Sigma работают на компьютере человека и шлют обычный User-Agent своего браузера; ни один не подписывает запросы. В логе их визит не отличить от визита человека, и <code>doctor --logs</code> так и пишет, а не угадывает. Что он узнаёт — отдельной группой <b>«Агенты ИИ-браузеров»</b> (не краулеры и не люди): облачные браузеры, которые сами себя называют, — токены <code>Google-Agent</code> и <code>Claude-Agent</code>, — и запросы с подписью Web Bot Auth по заголовку <code>Signature-Agent</code> (<code>"https://chatgpt.com"</code> у облачного браузера ChatGPT, <code>g="https://agent.bot.goog"</code> у части запросов Google-Agent; незнакомый подписант назван по хосту). Заголовок читается, только если лог пишет заголовки запроса: Caddy (<code>request.headers</code>), Cloudflare Logpush с пользовательскими полями (<code>RequestHeaders</code>), JSON-формат nginx с <code>$http_signature_agent</code>; в combined-логе его нет. Саму подпись пакет не проверяет (это делает CDN). Страницы, открытые агентами, идут в «открыто ИИ». Рефереры <code>edgeservices.bing.com</code> (Copilot в боковой панели Edge, не всегда) и <code>genspark.ai</code> считаются переходами из ИИ. Публичного API ответов нет ни у одного из этих браузеров; ближе всего API индекса, из которого они отвечают: Sonar Perplexity для Comet, Gemini API для Chrome и <b><code>cite --provider brave-answers</code></b> (Brave Answers API, ключ <code>BRAVE_ANSWERS_API_KEY</code>, 4 $ за 1000 поисков и 5 $ за миллион токенов) для индекса Brave, из которого отвечает Leo. Ответы их ассистентов собираются руками в папки <code>comet</code>, <code>neon</code>, <code>dia</code>, <code>leo</code>, <code>genspark</code> и <code>fellou</code> из <code>prompts pack</code>. Список браузеров, индекс за каждым и источники — в <code>indexgap/data/ai_browsers.json</code>.</p>
+<p><b>Обычные браузеры с ИИ.</b> Их ассистенты отвечают по уже открытой странице или ищут за человека; своих визитов в логе у них нет, и <code>doctor --logs</code> не перечисляет их среди неотличимых агентов.</p>
+<ul><li><b>Firefox</b> — чат-бот в боковой панели (Claude, ChatGPT, Copilot, Gemini, Le Chat) — это сайт самого провайдера, переходы из него несут его реферер; Link Previews пересказывает страницу по ссылке на устройстве; Smart Window (бета) ищет через Exa; Perplexity — одна из поисковых систем. Своих настроек для сайтов нет.</li><li><b>Яндекс Браузер с Алисой AI</b> — пересказ страницы, документа и видео и вопросы к странице; если ответа на странице нет, Алиса AI отвечает из индекса Яндекса со ссылками. Запрет для <code>YandexAdditional</code> (или <code>YandexAdditionalBot</code>) в robots.txt убирает страницу из ответов Алисы AI; распространяется ли он на пересказ в Браузере, справка не говорит. Ближайший API — <code>cite --provider yandex</code>; ответы руками — в папку <code>alice</code>.</li><li><b>Safari с Apple Intelligence</b> — Reader → Summarize работает по открытой странице; Siri, Spotlight и подсказки Safari берут страницы Applebot, а Applebot-Extended управляет только обучением моделей.</li><li><b>Samsung Internet</b> — Browsing Assist отвечает через API Perplexity (США и Корея); Samsung называет его агентным, работает он в браузере человека с обычным User-Agent. Ближайший API — Sonar.</li><li><b>Opera One / GX с Opera AI</b> (бывшая Aria; Opera Neon — отдельно) — контекст из открытой вкладки; поисковых партнёров Opera не называет. Папка <code>aria</code>.</li><li><b>Браузер DuckDuckGo с Duck.ai</b> — обычные ссылки в основном из Bing, страницы для Search Assist берёт DuckAssistBot (соблюдает robots.txt). Переходы из Duck.ai приходят с реферером <code>duck.ai</code> и считаются переходами из ИИ (по руководствам по аналитике, не по DuckDuckGo). Папка <code>duckai</code>.</li><li><b>Kagi Orion</b> — в ядре нет ИИ-кода; Universal Summarizer и Kagi Assistant по запросу. Папка <code>kagi</code>.</li><li><b>Vivaldi</b> — решил не встраивать чат-бот на LLM и пересказ; записан со статусом <code>no-ai</code>.</li></ul>
+<p>Записи, чьи страницы производителей удалось прочитать только через поисковый индекс, это указывают (<code>checked: official-page-search</code> и <code>notes</code>).</p>
 <p><b>Переходы из ИИ в аналитике.</b> <code>indexgap analytics</code> без сети печатает регулярное выражение для своей группы каналов «AI» в GA4 (ставить выше Referral; встроенный канал AI Assistant не включает Perplexity), условие сегмента Яндекс Метрики по реферу и необязательное поле формы «Откуда вы о нас узнали?». <code>check --forms</code> находит формы заявки без такого поля (<code>no-source-field</code>, заметка); формы поиска, подписки, входа и комментариев не трогает.</p>
 <p><code>--verify-bots</code> сверяет адрес каждого бота с диапазонами, которые публикуют OpenAI, Perplexity, Google и Bing (и с DNS, где оператор так предписывает), и исключает поддельные запросы; ходит в сеть, поэтому только по флагу. Логи Vercel (log drain) читаются как есть — как и Cloudflare Logpush, Fastly, nginx/Apache. Baiduspider узнаётся в логах и проверяется по обратному DNS (<code>*.baidu.com</code>, <code>*.baidu.jp</code>).</p>
 <p>На Vercel правило файрвола для ИИ-ботов ставьте в режим <code>log</code>, а не <code>deny</code>: <code>deny</code> не пустит и OAI-SearchBot, ChatGPT-User, Claude-SearchBot — тех, кто забирает страницы для ответов. Защита от ботов Vercel за Cloudflare не работает: там решают настройки ботов самого Cloudflare.</p>
@@ -508,14 +511,14 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.1.0
+  rev: v2.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 2.1.0.</p>
-  <p>indexgap 2.1.0 — quality control for programmatic SEO pipelines.
+  for indexgap 2.2.0.</p>
+  <p>indexgap 2.2.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

@@ -284,7 +284,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -308,7 +308,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -1063,6 +1063,40 @@ Leo's Brave index. Their assistants' answers are collected by hand into the
 The browser list, the index behind each one and the sources are in
 `indexgap/data/ai_browsers.json`.
 
+**Mainstream browsers with AI.** These answer about the page already open or
+search for the person; they add no visits of their own to a log, so `doctor
+--logs` does not list them among the indistinguishable agents.
+
+- **Firefox** — the sidebar chatbot (Claude, ChatGPT, Copilot, Gemini, Le Chat)
+  is the provider's own site, so its clicks carry that provider's referrer;
+  Link Previews summarises a linked page on the device; Smart Window (beta)
+  searches through Exa; Perplexity is a search option. No controls of its own.
+- **Yandex Browser with Alice AI** — page, document and video summaries and
+  page questions; when the page has no answer, Alice AI answers from Yandex's
+  index with links. A `YandexAdditional` (or `YandexAdditionalBot`) disallow in
+  robots.txt keeps a page out of Alice AI answers; the help pages do not say it
+  covers the Browser summary. Nearest API: `cite --provider yandex`; manual
+  answers go into `alice`.
+- **Safari with Apple Intelligence** — Reader → Summarize works on the open
+  page; Siri, Spotlight and Safari suggestions use Applebot, and
+  Applebot-Extended controls model training only.
+- **Samsung Internet** — Browsing Assist answers through Perplexity's APIs
+  (US and Korea); Samsung calls it agentic, and it runs in the person's browser
+  with an ordinary User-Agent. Nearest API: Sonar.
+- **Opera One / GX with Opera AI** (formerly Aria; Opera Neon is separate) — the
+  open tab as context; Opera does not name its search partners. Folder `aria`.
+- **DuckDuckGo browser with Duck.ai** — traditional links largely from Bing,
+  Search Assist pages fetched by DuckAssistBot (follows robots.txt). Clicks from
+  Duck.ai arrive with the `duck.ai` referrer and count as AI visits (analytics
+  guides, not DuckDuckGo). Folder `duckai`.
+- **Kagi Orion** — no AI code in the core; Universal Summarizer and Kagi
+  Assistant on request. Folder `kagi`.
+- **Vivaldi** — decided against an LLM chatbot or summaries; recorded with
+  status `no-ai`.
+
+Entries whose vendor pages could only be read through a search index say so
+(`checked: official-page-search` and `notes`).
+
 **Counting AI visits in analytics.** `indexgap analytics` prints, without
 touching the network, a regular expression for your own "AI" channel group in
 GA4 (put it above Referral; the built-in AI Assistant channel leaves out
@@ -1277,7 +1311,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.1.0
+  rev: v2.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

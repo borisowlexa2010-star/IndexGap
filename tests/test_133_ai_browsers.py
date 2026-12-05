@@ -71,7 +71,7 @@ class TestData(unittest.TestCase):
         for entry in ai_browsers.entries(include_closed=True):
             self.assertTrue(entry.get("sources"), entry["id"])
             self.assertTrue(entry.get("date"), entry["id"])
-            self.assertIn(entry["kind"], ("browser", "hosted-agent"))
+            self.assertIn(entry["kind"], ("browser", "hosted-agent", "assistant"))
             self.assertIn("ua_tokens", entry["detection"])
             if entry.get("index"):
                 self.assertIn(entry["index"], known_indexes, entry["id"])

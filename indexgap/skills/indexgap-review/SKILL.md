@@ -186,7 +186,7 @@ indexgap check --out indexgap-baseline.json                # один раз; ф
 indexgap check --baseline indexgap-baseline.json --strict  # падает только на новых critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v2.1.0` с `root`, `site`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v2.2.0` с `root`, `site`,
 необязательными `baseline` и `args`.
 
 ## Перед деплоем

@@ -176,7 +176,7 @@ previous build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v2.1.0
+- uses: borisowlexa2010-star/IndexGap@v2.2.0
   with:
     root: out
     site: https://example.com
@@ -187,7 +187,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v2.1.0
+  rev: v2.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
