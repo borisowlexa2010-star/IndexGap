@@ -19,6 +19,14 @@ sys.argv; строки хода работы уходят в приёмник `i
     indexnow  — indexgap indexnow
     markets   — indexgap markets
     engines   — indexgap engines
+    diff      — indexgap diff                      (с 3.1)
+    ctr_gap   — indexgap ctr-gap
+    cite      — indexgap cite
+    crawlers  — indexgap crawlers
+    portfolio — indexgap portfolio
+    status    — indexgap status (и indexgap без команды)
+    prompts   — indexgap prompts
+    fetch     — indexgap fetch
 
 Командная строка (`indexgap.cli`) — тонкий слой над ними: разбор
 аргументов, вызов функции, отрисовка текста, HTML и JSON и код возврата.

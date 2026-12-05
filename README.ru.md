@@ -132,7 +132,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -143,7 +143,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.1
+  rev: v3.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -165,6 +165,13 @@ claude mcp add --scope user indexgap -- uvx indexgap mcp
 затем `/plugin install indexgap@indexgap`. Другие агенты, ZIP для claude.ai и
 настройки MCP для Desktop, Cursor и VS Code — в разделе
 [«Скиллы и MCP без клона»](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#скиллы-и-mcp-без-клона).
+
+Из Python `indexgap.api` запускает команды как функции: они ничего не печатают и
+возвращают JSON команды словарём, плюс `exit_code` и `output`. Это `check`,
+`doctor`, `brief`, `plan`, `sitemap`, `indexnow`, `markets`, `engines` и, с 3.1,
+`diff`, `ctr_gap`, `cite`, `crawlers`, `portfolio`, `status`, `prompts`, `fetch`
+(`api.diff("prod", "out", site="https://lumenly.example")`). Флаги — именованные
+аргументы; подробнее — раздел [Python API](https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html#python-api) руководства.
 
 ## Команды
 

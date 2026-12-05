@@ -17,9 +17,10 @@
     api.version()                                # "3.0.0"
 
 Функции команд (`check`, `doctor`, `brief`, `plan`, `sitemap`, `indexnow`,
-`markets`, `engines`) с 3.0 вызывают библиотечные функции
-`indexgap.commands` напрямую: без командной строки, без argv и без перехвата
-stdout. Они ничего не печатают — ни в stdout, ни в stderr — и возвращают
+`markets`, `engines` с 3.0; `diff`, `ctr_gap`, `cite`, `crawlers`,
+`portfolio`, `status`, `prompts`, `fetch` с 3.1) вызывают библиотечные
+функции `indexgap.commands` напрямую: без командной строки, без argv и без
+перехвата stdout. Они ничего не печатают — ни в stdout, ни в stderr — и возвращают
 словарь: те же данные, что команда пишет в JSON (для `check` и `doctor` —
 по схеме `api.schema(...)`, поле `schema` — версия формата), плюс
 `exit_code` — код возврата командной строки — и `output` — строки хода
@@ -47,8 +48,17 @@ from . import messages as _messages
 from .findings import Finding
 
 __all__ = ["version", "check", "doctor", "brief", "plan", "sitemap", "indexnow", "markets",
-           "engines", "findings", "finding", "families", "commands", "schema", "Finding",
+           "engines", "diff", "ctr_gap", "cite", "crawlers", "portfolio", "status", "prompts",
+           "fetch", "findings", "finding", "families", "commands", "schema", "Finding",
            "IndexgapError"]
+
+# Команда командной строки → функция этого модуля, которая её выполняет.
+LIBRARY_FUNCTIONS = {
+    "check": "check", "doctor": "doctor", "brief": "brief", "plan": "plan",
+    "sitemap": "sitemap", "indexnow": "indexnow", "markets": "markets", "engines": "engines",
+    "diff": "diff", "ctr-gap": "ctr_gap", "cite": "cite", "crawlers": "crawlers",
+    "portfolio": "portfolio", "status": "status", "prompts": "prompts", "fetch": "fetch",
+}
 
 
 class IndexgapError(RuntimeError):
@@ -85,13 +95,16 @@ def commands() -> List[Dict[str, Optional[str]]]:
     Команды командной строки и их стабильность.
 
     Каждая запись: `name`, `stability` ("stable", "experimental" или
-    "deprecated") и `replacement` — чем заменить устаревшую команду (иначе None).
-    Правила — STABILITY.md.
+    "deprecated"), `replacement` — чем заменить устаревшую команду (иначе
+    None) — и (с 3.1) `function` — имя функции этого модуля, которая
+    выполняет команду без командной строки (`"ctr_gap"` для `ctr-gap`), или
+    None, если такой функции нет. Правила — STABILITY.md.
     """
     from . import cli, stability
     names = list(cli.build_parser()._subparsers_map)
     return [{"name": name, "stability": stability.of(name),
-             "replacement": stability.DEPRECATED_COMMANDS.get(name)} for name in names]
+             "replacement": stability.DEPRECATED_COMMANDS.get(name),
+             "function": LIBRARY_FUNCTIONS.get(name)} for name in names]
 
 
 _SCHEMAS = ("check", "doctor", "brief")
@@ -176,9 +189,21 @@ def _flags(command: str, positional: list, args: Iterable[str], sink) -> dict:
             and k not in ("cmd", "func")}
 
 
+# Флаг, чьё имя в разборщике (dest) не совпадает с аргументом функции команды.
+_DESTS = {"crawlers": {"fmt": "import_format"}, "cite": {"import_": "import_answers"}}
+
+
 def _run(command: str, module: str, positional: dict, args: Iterable[str],
-         options: dict, out: Optional[str] = None) -> dict:
-    """Библиотечная функция команды: сообщения — в `output`, ошибка — IndexgapError."""
+         options: dict, out: Optional[str] = None, saves: Iterable = (),
+         argv: Optional[list] = None) -> dict:
+    """
+    Библиотечная функция команды: сообщения — в `output`, ошибка — IndexgapError.
+
+    `out` — записать файлы отчёта функцией `save` модуля команды; `saves` —
+    ещё пары (имя функции записи, путь), по порядку. `argv` — позиционная
+    часть командной строки для разбора `args`, если она не выводится из
+    `positional`.
+    """
     import importlib
     import inspect
 
@@ -198,8 +223,13 @@ def _run(command: str, module: str, positional: dict, args: Iterable[str],
     if args:
         # Позиционные аргументы команды (каталог, датасет, действие) — в том
         # же порядке, что в командной строке; адрес сайта — флаг --site.
-        cli_positional = [os.fspath(v) for k, v in positional.items() if k != "site" and v]
-        kwargs.update(_flags(command, cli_positional, args, collector))
+        cli_positional = (argv if argv is not None else
+                          [os.fspath(v) for k, v in positional.items() if k != "site" and v])
+        flags = _flags(command, cli_positional, args, collector)
+        for old, new in _DESTS.get(command, {}).items():
+            if old in flags:
+                flags[new] = flags.pop(old)
+        kwargs.update(flags)
     for name, value in positional.items():
         if value or name not in kwargs:
             kwargs[name] = value
@@ -218,6 +248,9 @@ def _run(command: str, module: str, positional: dict, args: Iterable[str],
             result = lib.run(**kwargs, on_message=collector)
             if out:
                 lib.save(result, out)
+            for saver, path in saves:
+                if path:
+                    getattr(lib, saver)(result, path)
     except SourceError as exc:
         text = keys.mask(exc)
         raise IndexgapError(text, 2, collector.text + f"\n{text}\n")
@@ -325,3 +358,123 @@ def engines(*, args: Iterable[str] = (), **options) -> dict:
     `date` и `projects`. Только файлы, сеть не нужна.
     """
     return _run("engines", "engines", {}, args, options)
+
+
+def diff(old: str, new: str, *, args: Iterable[str] = (), out: Optional[str] = None,
+         **options) -> dict:
+    """
+    Две сборки до деплоя — то же, что `indexgap diff OLD NEW`.
+
+    `old` — сборка, которая сейчас на проде, `new` — новая. Остальное —
+    флаги: `site=`, `config=`, `profile=`, `dataset=`, `no_checks=True`,
+    `strict=True`. Возвращает данные — как JSON рядом с отчётом `diff`
+    (`summary`, `items`, `removed`, `closed`, `template_changes`, `added`,
+    `findings`, …) — плюс `exit_code` и `output`. `out` — записать ещё
+    HTML-отчёт и JSON, как `--out`; без него файлов нет.
+    """
+    return _run("diff", "diff", {"old": old, "new": new}, args, options, out)
+
+
+def ctr_gap(exports, *, args: Iterable[str] = (), out: Optional[str] = None,
+            targets: Optional[str] = None, **options) -> dict:
+    """
+    CTR ниже кривой сайта — то же, что `indexgap ctr-gap`. Без сети.
+
+    `exports` — выгрузка показов (Search Console, Ahrefs) или их список.
+    Флаги: `dir=` и `site=` — сборка для текущих title и description,
+    `serp=`, `positions=`, `compare="2026-11-03"`, `window=`,
+    `min_impressions=`, `min_rows=`. Возвращает то, что пишет `--out`
+    (`curve`, `targets`, `issues`, `compare`, `demand_without_page`,
+    `positions`, …). `out` — записать этот JSON, `targets` — цели в CSV
+    (`ctr_targets.csv`); без них файлов нет.
+    """
+    exports = [exports] if isinstance(exports, (str, os.PathLike)) else list(exports)
+    return _run("ctr-gap", "ctr_gap", {"exports": exports}, args, options,
+                saves=[("save_targets", targets), ("save", out)],
+                argv=[os.fspath(e) for e in exports])
+
+
+def cite(*, args: Iterable[str] = (), **options) -> dict:
+    """
+    Замер цитируемости в ИИ-поиске — то же, что `indexgap cite`.
+
+    Без `send=True` — пробный прогон: ничего не отправляется, возвращается,
+    кого и о чём спросили бы (`send`: False, `calls`). С `send=True` —
+    платные вызовы на свои ключи; результат пишется в `out` (по умолчанию
+    indexgap-cite.json), как у команды. `import_answers=["answers/"]` с
+    `prompts="prompts.csv"` и `brand="brand.json"` — разбор готовых ответов
+    без ключей и сети: пишет `out` и отчёт .md рядом. `against=` с
+    `baseline=` — сравнение двух замеров. Нет нужного ключа — `exit_code` 2.
+    """
+    return _run("cite", "cite", {}, args, options)
+
+
+def crawlers(import_format: str, files, *, args: Iterable[str] = (),
+             out: Optional[str] = None, json_out: Optional[str] = None, **options) -> dict:
+    """
+    Визиты ботов по индексам — то же, что `indexgap crawlers --import-format`.
+
+    `import_format` — "cloudflare", "ahrefs-bot" или "raw"; `files` — файл
+    выгрузки или их список. Флаги: `sitemap=` или `root=` с `site=` —
+    список страниц для `ai-never-crawled`, `days=`. Возвращает то, что
+    пишет `--json-out` (`indexes`, `ai_never_crawled`, `issues`, …).
+    `json_out` — записать этот JSON, `out` — общие строки в CSV, как флаги
+    команды; без них файлов нет.
+    """
+    files = [files] if isinstance(files, (str, os.PathLike)) else list(files)
+    return _run("crawlers", "crawlers", {"import_format": import_format, "files": files},
+                args, options, saves=[("save_rows", out), ("save", json_out)],
+                argv=["--import-format", import_format] + [os.fspath(f) for f in files])
+
+
+def portfolio(portfolio: str, *, args: Iterable[str] = (), out: Optional[str] = None,
+              **options) -> dict:
+    """
+    Один прогон по нескольким проектам — то же, что `indexgap portfolio`.
+
+    `portfolio` — JSON с описанием проектов. `reports=` — каталог для отчётов
+    по каждому проекту, `strict=True` — код 1 при критичных находках.
+    Возвращает то, что пишет команда в JSON (`projects`, `patterns`,
+    `unique`); `exit_code` — 2, если не проверен ни один проект. `out` —
+    записать ещё сводный HTML-отчёт и JSON, как `--out`.
+    """
+    return _run("portfolio", "portfolio", {"portfolio": portfolio}, args, options, out)
+
+
+def status(*, args: Iterable[str] = (), **options) -> dict:
+    """
+    Состояние проекта — то же, что `indexgap status` (и `indexgap` без
+    команды). Без сети и без записи файлов.
+
+    `config=`, `root=`, `site=` — по умолчанию из indexgap.json. Возвращает
+    `config` (None — проект не настроен), `site`, `root`, `check` (сводка
+    или None и `check_error`), `sitemap`, `exports`, `markets`,
+    `integrations` и `next` — следующие команды (`command`, `why`).
+    """
+    return _run("status", "status", {}, args, options)
+
+
+def prompts(action: str, csv: str, *, args: Iterable[str] = (), **options) -> dict:
+    """
+    Набор вопросов — то же, что `indexgap prompts lint|pack prompts.csv`.
+
+    lint: `brand=`, `category_words=`, `strict=True`; возвращает `issues`,
+    `prompts`, `discovery`, `branded`. pack: пишет памятку в `out` (по
+    умолчанию paste-pack.md) для `engines=`; возвращает `out` и `prompts`.
+    """
+    if action not in ("lint", "pack"):
+        raise ValueError(f"action must be 'lint' or 'pack', not {action!r}")
+    return _run("prompts", "prompts", {"action": action, "csv": csv}, args, options)
+
+
+def fetch(site: str, out_dir: str, *, args: Iterable[str] = (), **options) -> dict:
+    """
+    Скачать живой сайт в каталог для `check` — то же, что `indexgap fetch`.
+
+    Ходит в сеть: это единственная задача функции. `out_dir` — новый или
+    пустой каталог; туда ложатся страницы и манифест fetch.json — его же
+    функция и возвращает (`pages`, `sitemap_urls`, …). Флаги: `sitemap=`,
+    `limit=`, `all=True`, `delay=`, `jobs=`, `crawl=True`, `render=True`.
+    """
+    return _run("fetch", "fetch", {"site": site, "out_dir": out_dir}, args, options,
+                argv=[os.fspath(site), "--out-dir", os.fspath(out_dir)])

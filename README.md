@@ -128,7 +128,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -139,7 +139,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.1
+  rev: v3.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -161,6 +161,13 @@ As a Claude Code plugin: `/plugin marketplace add borisowlexa2010-star/IndexGap`
 then `/plugin install indexgap@indexgap`. Other agents, claude.ai ZIPs and MCP
 configs for Desktop, Cursor and VS Code:
 [Install as skills / MCP](https://borisowlexa2010-star.github.io/IndexGap/guide.html#install-as-skills--mcp).
+
+From Python, `indexgap.api` runs the commands as functions that print nothing and
+return the command's JSON as a dict, plus `exit_code` and `output`: `check`, `doctor`,
+`brief`, `plan`, `sitemap`, `indexnow`, `markets`, `engines` and, since 3.1, `diff`,
+`ctr_gap`, `cite`, `crawlers`, `portfolio`, `status`, `prompts`, `fetch`
+(`api.diff("prod", "out", site="https://lumenly.example")`). Flags are keyword arguments;
+see the guide's [Python API](https://borisowlexa2010-star.github.io/IndexGap/guide.html#python-api).
 
 ## Commands
 

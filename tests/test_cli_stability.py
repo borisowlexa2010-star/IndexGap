@@ -124,8 +124,14 @@ class TestLabels(Base):
             self.assertEqual(listed[name]["stability"], "experimental")
         self.assertNotIn("notify", listed)
         self.assertFalse([c for c in listed.values() if c["stability"] == "deprecated"])
+        # 3.1 добавил `function` — имя функции api, которая выполняет команду.
         self.assertEqual(listed["check"], {"name": "check", "stability": "stable",
-                                           "replacement": None})
+                                           "replacement": None, "function": "check"})
+        self.assertEqual(listed["ctr-gap"]["function"], "ctr_gap")
+        self.assertIsNone(listed["init"]["function"])
+        for entry in listed.values():
+            if entry["function"]:
+                self.assertTrue(callable(getattr(api, entry["function"])), entry)
 
     def test_mcp_tools_carry_the_stability(self):
         tools = {t["name"]: t for t in mcp_server.tool_definitions()}
