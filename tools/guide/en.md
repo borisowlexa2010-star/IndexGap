@@ -518,7 +518,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -542,7 +542,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -1406,7 +1406,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.1
+  rev: v3.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -1435,3 +1435,21 @@ Flags become keyword arguments (`--no-aeo` → `no_aeo=True`); the 2.x form
 `args=["--dataset", "rows.csv"]` still works. Also: `brief`, `plan`, `sitemap`,
 `indexnow`, `engines`, and `findings()`, `finding(code)`, `commands()`, `schema(name)`.
 What is stable is in STABILITY.md, "Python API".
+
+Since 3.1 the remaining content-gap commands are functions too:
+
+```python
+api.diff("prod", "out", site="https://lumenly.example")["summary"]      # diff, as the report JSON
+api.ctr_gap("gsc.csv", dir="public", site="https://lumenly.example", targets="ctr_targets.csv")
+api.cite(import_answers=["answers/"], prompts="prompts.csv", brand="brand.json")
+api.crawlers("cloudflare", "logpush.json", sitemap="public/sitemap.xml")["ai_never_crawled"]
+api.portfolio("portfolio.json", strict=True)["patterns"]
+api.status()["next"]                                  # what to run next
+api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
+api.fetch("https://lumenly.example", "live")              # reads the network: that is its job
+```
+
+`diff`, `ctr_gap`, `crawlers` and `portfolio` write files only when given `out=` (plus
+`targets=` for `ctr_gap`, and `json_out=` for the JSON and `out=` for the CSV in
+`crawlers`). `cite` sends nothing without `send=True`; `api.commands()` names the
+function that runs each command (`function`).

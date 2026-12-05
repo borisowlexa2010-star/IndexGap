@@ -41,6 +41,9 @@ def say(*parts, sep: str = " ", end: str = "\n", file=None, flush: bool = False)
     if sink is None:
         return
     sink(sep.join(str(p) for p in parts) + end, file is not None)
+    if flush and sink is stdout:
+        # Строка прогресса (`end="\r"`) видна сразу, как у print(flush=True).
+        sys.stdout.flush()
 
 
 def active() -> bool:

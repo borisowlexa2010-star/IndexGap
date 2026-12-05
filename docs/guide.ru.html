@@ -267,7 +267,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -283,7 +283,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -546,7 +546,7 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.1
+  rev: v3.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -562,10 +562,20 @@ funnel = api.doctor("public", site="https://example.com", sitemap=["public/sitem
                     indexed=["google=gsc.csv"], out="indexgap-doctor.html")["funnel"]
 api.markets("RU,KZ")["markets"]</code></pre>
 <p>Флаги становятся именованными аргументами (<code>--no-aeo</code> → <code>no_aeo=True</code>); прежняя форма 2.x — <code>args=["--dataset", "rows.csv"]</code> — работает. Ещё: <code>brief</code>, <code>plan</code>, <code>sitemap</code>, <code>indexnow</code>, <code>engines</code>, а также <code>findings()</code>, <code>finding(code)</code>, <code>commands()</code>, <code>schema(name)</code>. Что стабильно — в STABILITY.md, раздел «Python API».</p>
+<p>С 3.1 так же вызываются и остальные команды разрыва контента:</p>
+<pre><code>api.diff("prod", "out", site="https://lumenly.example")["summary"]      # diff, как JSON отчёта
+api.ctr_gap("gsc.csv", dir="public", site="https://lumenly.example", targets="ctr_targets.csv")
+api.cite(import_answers=["answers/"], prompts="prompts.csv", brand="brand.json")
+api.crawlers("cloudflare", "logpush.json", sitemap="public/sitemap.xml")["ai_never_crawled"]
+api.portfolio("portfolio.json", strict=True)["patterns"]
+api.status()["next"]                                  # что запустить дальше
+api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
+api.fetch("https://lumenly.example", "live")              # ходит в сеть: это его задача</code></pre>
+<p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> и <code>portfolio</code> пишут файлы только по <code>out=</code> (у <code>ctr_gap</code> ещё <code>targets=</code>, у <code>crawlers</code> — <code>json_out=</code> для JSON и <code>out=</code> для CSV). <code>cite</code> без <code>send=True</code> ничего не отправляет; <code>api.commands()</code> у каждой команды называет функцию, которая её выполняет (<code>function</code>).</p>
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 3.0.1.</p>
-  <p>indexgap 3.0.1 — quality control for programmatic SEO pipelines.
+  for indexgap 3.1.0.</p>
+  <p>indexgap 3.1.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

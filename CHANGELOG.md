@@ -1,5 +1,37 @@
 # Changelog
 
+## 3.1.0 — 2026-12-05
+
+### Added
+
+* **The content-gap commands are library functions too.** As `check`, `doctor` and the
+  other 3.0 commands, they live in `indexgap/commands/<name>.py` with a `run(...)` that
+  returns a dict, and `indexgap.api` exposes them. They print nothing (progress goes to
+  `output`), return the command's JSON plus `exit_code` and `output`, and raise
+  `IndexgapError` on an input error:
+  * `api.diff(old, new, site=…)` — the data `diff` writes next to its report;
+    `out=` writes the HTML report and JSON pair;
+  * `api.ctr_gap(exports, dir=…, site=…)` — the `ctr-gap --out` JSON; `out=` writes it,
+    `targets=` writes `ctr_targets.csv`;
+  * `api.cite(...)` — dry run without `send=True`; `import_answers=` parses collected
+    answers into the same JSON (and .md) as the command; `against=` with `baseline=`
+    compares two runs;
+  * `api.crawlers(import_format, files, sitemap=… | root=…, site=…)` — the
+    `crawlers --json-out` JSON; `json_out=` and `out=` (CSV rows) write the files;
+  * `api.portfolio(portfolio_json, reports=…, strict=…)` — the portfolio JSON; `out=`
+    writes the summary report;
+  * `api.status()` — the project state `indexgap status` prints: config, check summary,
+    exports, markets, integrations and the next commands;
+  * `api.prompts("lint" | "pack", prompts_csv, …)` — prompt-set findings, or the paste
+    pack written to `out`;
+  * `api.fetch(site, out_dir, …)` — downloads the live site and returns its `fetch.json`
+    manifest.
+* **`api.commands()` names the function behind each command** in a new `function` key
+  (`"ctr_gap"` for `ctr-gap`, None when a command has no function).
+
+The command line is unchanged: the same output byte for byte, the same exit codes and
+the same files; the old `cli.*` helper names still work.
+
 ## 3.0.1 — 2026-12-05
 
 ### Fixed

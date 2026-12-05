@@ -62,8 +62,8 @@ id между файлами молча промахивалось. Реестр
   * вне реестра: aeo._SEARCH_ENGINES и doctor._SEARCH_BOTS (токены
     User-Agent ботов), maps_import._short (метки карт), listings.NOTES
     (ключ заметки), agent_skills (Gemini CLI — агент для кода);
-  * cli._EXPORT_HINTS (gsc/google, bing, yandex, webmaster) — в cli.py,
-    который этот выпуск не трогает.
+  * commands.status.EXPORT_HINTS (gsc/google, bing, yandex, webmaster; до 3.1 —
+    cli._EXPORT_HINTS), который этот выпуск не трогает.
 
 Где id расходились (и к чему сведены)
 ─────────────────────────────────────

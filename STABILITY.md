@@ -76,7 +76,11 @@ Nothing is deprecated: renames become aliases.
 
 `indexgap.api` is the public Python interface. Everything in `api.__all__` is stable: `version`, `findings`, `finding`, `families`, `commands`, `schema`,
 `Finding`, `IndexgapError` and the command functions `check`, `doctor`, `brief`,
-`plan`, `sitemap`, `indexnow`, `markets` and `engines`. Other modules of the package
+`plan`, `sitemap`, `indexnow`, `markets` and `engines`, and since 3.1 `diff`, `ctr_gap`,
+`cite`, `crawlers`, `portfolio`, `status`, `prompts` and `fetch`. Each entry of
+`api.commands()` names the function that runs the command in `function` (None when
+there is none). A function keeps its command's stability: an experimental command's
+function, if one is added, stays experimental. Other modules of the package
 (`indexgap.cli`, `indexgap.commands`, `indexgap.core`, …) are internal and change with
 the commands.
 
@@ -86,7 +90,9 @@ the commands.
   `api.schema("doctor")`, and each brief in `brief()["briefs"]` follows
   `api.schema("brief")`. Two keys are added: `exit_code` (the code the command line
   would exit with, for example 1 under `strict=True` with critical findings) and
-  `output` (the progress lines the command line prints before its summary).
+  `output` (the progress lines the command line prints before its summary). `cite`
+  prints its report as it goes, so its `output` is the command's whole text. `status`
+  and `prompts`, which write no JSON, return the data their text is built from.
 * **They do not print.** Nothing goes to stdout or stderr, warnings included: they land
   in `output`. No argv is read, no subprocess is started, `sys.exit` is not called. An
   input error raises `IndexgapError` with `code` 2 and the error text in `output`.
@@ -98,11 +104,16 @@ the commands.
 * **The network only on request.** A function reads the network only when a reading
   argument is passed (`live`, `probe_bots`, `probe_robots`, `verify_bots`, `cite`,
   `fetch`, or `online=True` for all of them), and writes to an outside service only with
-  `send=True` — the same rules as the flags below.
+  `send=True` — the same rules as the flags below. `fetch()` reads the live site: that
+  is its only job.
 * **Files only on request.** `check(out="report.html")` and `doctor(out=…)` write the
   HTML report and the JSON next to it, exactly as `--out` does; without `out` nothing is
-  written. `brief(write=True)`, `plan(write=True)` and `sitemap()` write what their
-  commands write.
+  written. The same holds for `diff(out=…)` and `portfolio(out=…)`, for `ctr_gap`
+  (`out=` for the JSON, `targets=` for `ctr_targets.csv`) and for `crawlers`
+  (`json_out=` for the JSON, `out=` for the CSV rows). `brief(write=True)`,
+  `plan(write=True)`, `sitemap()`, `prompts("pack", …)` and `fetch()` write what their
+  commands write; `cite()` writes its `out` JSON (and the .md report for
+  `import_answers`) when it sends or parses answers, as the command does.
 
 The MCP server calls the same functions for its `check`, `doctor`, `markets` and
 `sitemap` tools.

@@ -1175,6 +1175,16 @@ def _config_data(path: str) -> dict:
 _project_config = _config_data
 
 
+def _cwd_cite_config() -> dict:
+    """Раздел `cite` из indexgap.json текущего каталога: адрес и регион провайдеров."""
+    for name in PROJECT_FILES:
+        data = _project_config(os.path.join(os.getcwd(), name))
+        if data:
+            cite_cfg = data.get("cite")
+            return cite_cfg if isinstance(cite_cfg, dict) else {}
+    return {}
+
+
 def _config_markets(args):
     """`markets` из indexgap.json: --config, затем текущий каталог и выше."""
     path = apply_project_defaults(args)

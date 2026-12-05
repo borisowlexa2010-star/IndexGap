@@ -39,17 +39,24 @@ from . import messages
 # Общая часть команд живёт в indexgap.commands._common; здесь — под прежними
 # именами для команд, которые ещё не вынесены, и для тестов.
 from .commands._common import (
-    _activate_env_file, AEO_CODES, _analyse, apply_project_defaults, _build_sitemap_urls,
+    _activate_env_file, AEO_CODES, _cwd_cite_config, _analyse, apply_project_defaults, _build_sitemap_urls,
     check_json_path, check_out_path, _check_report_pair, compare_baseline, _config_data,
     _config_markets, CONTENT_CODES, _default_brand, _DUP_CODES, FACT_CODES, FORMS_CODES,
     _given_files_exist, _guess_robots, _home_url, JSON_SCHEMA, _load, _project_config,
     PROJECT_FILES, _read_rows, _read_url_list, REPORT_MARK, report_pair, _serialize_issues,
     _single_project, _sitemaps, _SUBJECT_CODES, _write_json)
 from .commands import _common
+from .commands.diff import DIFF_SAID as _DIFF_SAID
+from .commands.status import EXPORT_EXT as _EXPORT_EXT, EXPORT_HINTS as _EXPORT_HINTS
 
-# Прежние имена cli.*, на которые опираются тесты и внешний код 2.x.
+# Прежние имена cli.*, на которые опираются тесты и внешний код 2.x. Логика
+# команд, вынесенных в 3.1 (diff, ctr-gap, cite, crawlers, portfolio, status,
+# prompts, fetch), живёт в indexgap.commands; имена здесь остаются.
 _REEXPORTED = (AEO_CODES, CONTENT_CODES, FORMS_CODES, JSON_SCHEMA, REPORT_MARK, _DUP_CODES,
-               _SUBJECT_CODES, _build_sitemap_urls, _guess_robots, _home_url)
+               _SUBJECT_CODES, _build_sitemap_urls, _guess_robots, _home_url, _DIFF_SAID,
+               check_site_url, default_jobs, load_pages, read_json_object, _analyse,
+               check_out_path, compare_baseline, _config_data, _project_config, PROJECT_FILES,
+               _read_rows, report_pair, _serialize_issues, _EXPORT_EXT, _EXPORT_HINTS)
 
 
 def _echo(fn):
@@ -676,15 +683,10 @@ def _print_robots_probe(probe) -> None:
 
 
 def cmd_fetch(args):
-    """Живой сайт → каталог для `check`, когда сборки нет."""
-    def progress(done, total):
-        print(tr("  скачано {a0} из {a1}…", a0=done, a1=total), flush=True)
-
-    manifest = fetch.run(args.site, args.out_dir, sitemaps=args.sitemap, limit=args.limit,
-                         all_pages=args.all, delay=args.delay, jobs=args.jobs,
-                         progress=progress, follow=args.crawl, render_pages=args.render,
-                         browser=args.browser, no_sandbox=args.browser_no_sandbox)
-    return fetch.print_summary(args.out_dir, manifest)
+    """Живой сайт → каталог для `check`, когда сборки нет. Логика — indexgap.commands.fetch."""
+    from .commands import fetch as command
+    result = _call(command.run, args)
+    return fetch.print_summary(args.out_dir, result)
 
 
 def _print_segments(result: dict, limit: int = 8) -> None:
@@ -1136,45 +1138,11 @@ def cmd_init(args):
 
 
 def cmd_portfolio(args):
+    """Логика — indexgap.commands.portfolio; здесь — общие грабли, файлы и итог."""
+    from .commands import portfolio as command
     _check_report_pair(args.out)
-    specs = portfolio.read_portfolio(args.portfolio)
-    print(tr("Проектов в портфеле: {a0}", a0=len(specs)))
-    results = []
-    # Файлы отчётов проектов проверяются до работы, как --out у `check`: путь
-    # из JSON портфеля затирал чужой файл, а «beta/x» и «beta x» давали одно
-    # имя в --reports, и второй отчёт молча заменял первый.
-    taken = {}
-    key_of = lambda out: os.path.normcase(os.path.abspath(report_pair(out)[0]))
-    for spec in specs:
-        if not spec.get("out") and args.reports:
-            stem, n = portfolio.report_name(spec["name"]), 1
-            path = os.path.join(args.reports, stem + ".html")
-            while key_of(path).lower() in {k.lower() for k in taken}:
-                n += 1
-                path = os.path.join(args.reports, f"{stem}-{n}.html")
-            spec["out"] = path
-        if spec.get("out"):
-            key = key_of(spec["out"])
-            if key in taken:
-                raise SourceError(tr("{a0}: один файл отчёта у двух проектов — «{a1}» и «{a2}»",
-                                     a0=spec["out"], a1=taken[key], a2=spec["name"]))
-            taken[key] = spec["name"]
-            _check_report_pair(spec["out"])
-    for spec in specs:
-        result = portfolio.run_one(spec)
-        results.append(result)
-        if result["error"]:
-            print(f"  ✗ {spec['name']}: {result['error'].splitlines()[0]}")
-            continue
-        counts = result["counts"]
-        line = tr("  · {a0:<20} {a1:>6} стр.  критично {a2:>4}  внимание {a3:>4}  [{a4}]", a0=spec['name'], a1=result['pages'], a2=counts.get('critical', 0), a3=counts.get('warning', 0), a4=result['profile'])
-        if result.get("indexes"):
-            line += tr("  индексы {a0}", a0=engines_map.summary_cell(result["indexes"]))
-        print(line)
-
-    patterns = portfolio.common_patterns(results)
-    uniques = portfolio.unique_findings(results)
-
+    result = _call(command.run, args)
+    patterns = result.context["patterns"]
     page_patterns = [p for p in patterns if p.get("scope", "page") == "page"]
     site_patterns = [p for p in patterns if p.get("scope") == "site"]
     if page_patterns:
@@ -1196,25 +1164,11 @@ def cmd_portfolio(args):
         for p in site_patterns[:6]:
             print(f"  {p['code']:<24} {', '.join(p['projects'])}")
 
-    path = report.build_portfolio(results, patterns, uniques,
-                                  out_path=report_pair(args.out)[0])
-    json_path = report_pair(args.out)[1]
-    _write_json(json_path, {
-        # Название профиля хранится русским ключом словаря, как и в HTML.
-        "projects": [{k: (tr(v) if k == "profile_title" and v else v)
-                      for k, v in r.items() if k != "issues"} for r in results],
-        "patterns": patterns,
-        "unique": uniques,
-    })
+    path, json_path = command.save(result, args.out)
     print(tr("\nСводный отчёт: {a0}\nДанные: {a1}", a0=path, a1=json_path))
-    failed = [r for r in results if r["error"]]
-    if failed:
-        print(tr("Не проверено проектов: {a0}", a0=len(failed)))
-    total_critical = sum((r.get("counts") or {}).get("critical", 0) for r in results)
-    # Ни один проект не проверен — это ошибка, а не «всё хорошо», и без --strict.
-    if results and len(failed) == len(results):
-        return 2
-    return 1 if (args.strict and (failed or total_critical)) else 0
+    if result.context["failed"]:
+        print(tr("Не проверено проектов: {a0}", a0=len(result.context["failed"])))
+    return result.exit_code
 
 
 def cmd_cite(args):
@@ -1223,553 +1177,92 @@ def cmd_cite(args):
 
     Единственная команда пакета, которой нужны ключи и деньги. Поэтому она
     по умолчанию ничего не отправляет: сначала показывает, кого и о чём
-    спросит и сколько это будет стоить вызовов.
+    спросит и сколько это будет стоить вызовов. Логика и её строки —
+    indexgap.commands.cite.
     """
-    # Прогонов меньше одного не бывает: раньше `--runs -3` печаталось и
-    # сохранялось как есть, хотя спрашивали по разу, а `--limit 0` всё равно
-    # брал один вопрос.
-    if args.runs < 1:
-        raise SourceError(tr("--runs — число прогонов на вопрос, не меньше 1"))
-    if args.limit < 1:
-        raise SourceError(tr("--limit — сколько вопросов взять из семантики, не меньше 1"))
-    project = apply_project_defaults(args)
-    if getattr(args, "import_", None):
-        return _cite_import(args)
-    if getattr(args, "against", "") and getattr(args, "baseline", "") and \
-            _scored(args.against) + _scored(args.baseline):
-        return _cite_against(args)
-    if getattr(args, "brave_site", ""):
-        return _cite_brave_site(args)
-    if getattr(args, "common_crawl", None) is not None:
-        return _cite_common_crawl(args)
-    if getattr(args, "facts", False) or (getattr(args, "targets", "")
-                                         and "brave" not in (args.provider or ())):
-        raise SourceError(tr("--facts и --targets работают с ответами: добавь "
-                             "--import-answers answers/ (или --import-answers cite.json)"))
-    baseline = cite.load_result(args.baseline) if getattr(args, "baseline", "") else None
-    if getattr(args, "against", ""):
-        if baseline is None:
-            raise SourceError(tr("--against сравнивает с прошлым замером: добавь --baseline old.json"))
-        _print_cite_compare(cite.compare(cite.load_result(args.against), baseline))
-        return 0
-    domain = args.domain or ""
-    if not domain and getattr(args, "site", ""):
-        domain = re.sub(r"^https?://", "", args.site).split("/")[0]
-    if not domain:
-        raise SourceError(
-            tr("Не указан домен, по которому считать цитируемость.\n"
-               "    --domain example.com, либо `site` в indexgap.json."))
-
-    if args.prompts:
-        prompts = cite.read_prompts(args.prompts)
-    elif args.prompt:
-        prompts = list(args.prompt)
-    elif getattr(args, "dataset", ""):
-        rows = _read_rows(args)
-        prompts = cite.prompts_from_keywords(rows, args.keyword, args.limit)
-        if prompts:
-            print(tr("Вопросы взяты из семантики: {a0} шт.", a0=len(prompts)))
-    else:
-        prompts = []
-    if not prompts:
-        raise SourceError(
-            tr("Не заданы вопросы. Цитируют в ответе на вопрос пользователя, "
-               "а не на запрос о компании, поэтому вопросы нужны настоящие.\n"
-               "    --prompts questions.txt, или --prompt \"…\" несколько раз,\n"
-               "    или --dataset keywords.csv, чтобы взять их из семантики."))
-
-    # Brave — поисковая выдача, а не ИИ: спрашивается только по имени
-    # (`--provider brave`), а не «всеми, у кого есть ключ».
-    serp = "brave" in (args.provider or ())
-    every = "all" in (args.provider or ())
-    if every:
-        # `--provider all` — все ИИ-провайдеры, у кого есть ключ; остальные
-        # пропускаются одной строкой, а не ошибкой. Brave сюда не входит: это
-        # выдача, а не ответ ИИ, и спрашивается только по имени.
-        chosen = sorted(cite.PROVIDERS)
-    else:
-        chosen = [p for p in (args.provider or cite.available()) if p != "brave"]
-    unknown = [p for p in chosen if p not in cite.PROVIDERS]
-    if unknown:
-        raise SourceError(tr("Неизвестный провайдер: {a0}. Доступны: {a1}",
-                             a0=", ".join(unknown),
-                             a1=", ".join(sorted(cite.PROVIDERS))))
-    ready = [p for p in chosen if p in cite.available()]
-    if every and ready:
-        note = cite.skipped_note(chosen)
-        if note:
-            print(note)
-    if not ready and (chosen or not serp):
-        print(tr("Ни одного ключа не найдено. Нужен хотя бы один:"), file=sys.stderr)
-        for line in cite.missing_keys(chosen):
-            print(f"  {line}", file=sys.stderr)
-        print(tr("\n  Это единственная часть пакета, которой нужны ключи "
-                 "и деньги. Всё остальное работает без них."), file=sys.stderr)
-        print(tr("  Что подключено и где взять ключ: indexgap integrations"), file=sys.stderr)
-        if not serp:
-            return 2
-    if serp and not brave.key():
-        print(tr("Нет ключа Brave Search API: задай {a0}", a0=brave.ENV[0]), file=sys.stderr)
-        return 2
-
-    calls = len(prompts) * len(ready) * max(1, args.runs)
-    print(tr("Домен: {a0}", a0=domain))
-    if ready:
-        print(tr("Спросим: {a0}", a0=", ".join(cite.PROVIDERS[p]["title"] for p in ready)))
-        print(tr("Вопросов: {a0}   Прогонов на вопрос: {a1}   Всего вызовов: {a2}",
-                 a0=len(prompts), a1=args.runs, a2=calls))
-        for note in cite.notes_for(ready):
-            print(f"  ! {note}")
-    if serp:
-        meta = brave.info()
-        print(tr("Brave Search API: запросов {a0} (по одному на вопрос, топ-{a1}), около "
-                 "${a2:.3f} — {a3} $ за 1000 запросов, {a4} $ бесплатных кредитов в месяц "
-                 "(цена на {a5})", a0=len(prompts), a1=meta["max_count"],
-                 a2=brave.cost(len(prompts)), a3=meta["price_usd_per_1000"],
-                 a4=meta["monthly_credit_usd"], a5=meta["date"]))
-        print(tr("  ! Brave — поисковая выдача, а не ответ ИИ: в отчёте «позиция в Brave», "
-                 "отдельно от цитирований и рекомендаций."))
-
-    # Путь проверяется до платных вызовов: раньше деньги тратились, а потом
-    # результат выбрасывался, потому что файл «уже существует».
-    if args.send:
-        check_json_path(os.path.splitext(args.out)[0] + ".json")
-    if not args.send:
-        print(tr("\nЭто пробный прогон: ничего не отправлено. Чтобы спросить "
-                 "по-настоящему — добавь --send. Вызовы платные, счёт придёт "
-                 "на твои ключи."))
-        for prompt in prompts[:10]:
-            print(f"  · {prompt}")
-        if len(prompts) > 10:
-            print(tr("  … и ещё {a0}", a0=len(prompts) - 10))
-        return 0
-
-    done = {"n": 0}
-    total = calls + (len(prompts) if serp else 0)
-
-    def step(prompt, provider):
-        done["n"] += 1
-        print(f"  {done['n']}/{total}  {provider}", end="\r", flush=True)
-
-    brand_cfg = _cite_brand(args, domain)
-    if ready:
-        result = cite.measure(prompts, domain, brand_cfg["brand"] if args.brand else "",
-                              ready, args.runs,
-                              cfg=(_project_config(project) or {}).get("cite"),
-                              on_step=step)
-    else:
-        result = {"results": [], "errors": [], "domain": brand_cfg["domain"],
-                  "brand": args.brand, "providers": [], "runs": args.runs,
-                  "collected_via": "api", "answers": [], "notes": []}
-    serp_result = brave.measure(prompts, brand_cfg, on_step=step) if serp else None
-    print(" " * 40, end="\r")
-
-    if ready:
-        _print_cite_measure(result)
-        from . import aeo_hosts
-        result["host_types"] = aeo_hosts.breakdown(
-            [[cite._host(u) for u in a.get("urls") or ()] for a in result["answers"]], brand_cfg)
-        print("")
-        for line in aeo_hosts.lines(result["host_types"], "api"):
-            print(line)
-    if serp_result is not None:
-        result["brave"] = serp_result
-        print("")
-        for line in brave.report_lines(serp_result):
-            print(line)
-        if args.targets:
-            from . import aeo_facts
-            rows = aeo_facts.build_targets({"answers": brave.target_answers(serp_result)},
-                                           brand_cfg,
-                                           fetch=aeo_facts.fetch_page if args.fetch else None)
-            for row in rows:
-                row["source"] = "brave"
-            aeo_facts.write_targets(rows, args.targets)
-            serp_result["targets"] = {"path": args.targets, "count": len(rows)}
-            print(tr("Цели: {a0} страниц → {a1}", a0=len(rows), a1=args.targets))
-
-    if args.prompts and args.prompts.lower().endswith(".csv"):
-        result["prompts_sha256"] = prompts_mod.read_prompts(args.prompts)["sha256"]
-    if baseline is not None:
-        before = baseline.get("prompts_sha256")
-        if before and result.get("prompts_sha256") and before != result["prompts_sha256"]:
-            path = os.path.splitext(args.out)[0] + ".json"
-            _write_json(path, result)
-            raise SourceError(tr("Замеры не сравнимы: набор вопросов разный (хеш prompts.csv "
-                                 "{a0} → {a1}). Данные записаны в {a2}, сравнения нет.",
-                                 a0=before[:12], a1=result["prompts_sha256"][:12], a2=path))
-        result["baseline"] = dict(path=args.baseline, **cite.compare(result, baseline))
-        _print_cite_compare(result["baseline"])
-    path = os.path.splitext(args.out)[0] + ".json"
-    _write_json(path, result)
-    print(tr("\nДанные: {a0}", a0=path))
-    return 0
+    from .commands import cite as command
+    return _call(command.run, args, import_answers=args.import_).exit_code
 
 
-def _cite_brand(args, domain: str) -> dict:
-    """
-    Бренд для замера: brand.json (с конкурентами) или просто имя. Домен
-    из --domain дополняет brand.json, где его нет.
-    """
-    value = (args.brand or "").strip()
-    own = prompts_mod.host(re.sub(r"^[a-z][a-z0-9+.-]*://", "", domain or "", flags=re.I))
-    if value and (value.lower().endswith(".json") or os.path.isfile(value)):
-        brand_cfg = prompts_mod.load_brand(value)
-    else:
-        brand_cfg = prompts_mod.normalize_brand({"brand": value or own or "-"}, "--brand")
-    if own and not brand_cfg.get("domain"):
-        brand_cfg["domain"] = own
-    return brand_cfg
+def _cite_helper(name: str):
+    """Прежнее имя cli.* помощника cite: печатает, как раньше, в stdout."""
+    def call(*args, **kwargs):
+        from .commands import cite as command
+        with messages.to(messages.stdout):
+            return getattr(command, name)(*args, **kwargs)
+    call.__name__ = name
+    return call
 
 
-def _print_cite_measure(result: dict) -> None:
-    """Сводная таблица по провайдерам и вопросы, где не процитировали ни разу."""
-    table = result.get("summary_table") or cite.summary_table(result)
-    print(tr("\nДоля прогонов, где домен попал в источники:"))
-    print(f"  {tr('провайдер'):<18} {tr('способ'):<10} {tr('вопросов'):>9} "
-          f"{tr('цитируют'):>14} {tr('называют'):>14} {tr('ошибок'):>7}")
-    for row in table:
-        title = cite.PROVIDERS.get(row["provider"], {}).get("title", row["provider"])
-        cited = f"{row['cited']}/{row['runs']} ({row['cited_share']:.0%})"
-        named = f"{row['brand_mentions']}/{row['runs']} ({row['mention_share']:.0%})"
-        print(f"  {title:<18} {row['collected_via']:<10} {row['prompts']:>9} {cited:>14} "
-              f"{named:>14} {row['failed']:>7}")
-
-    weak = [r for r in result["results"] if r["cited"] == 0]
-    if weak:
-        print(tr("\nВопросы, где не процитировали ни разу: {a0} из {a1}",
-                 a0=len(weak), a1=len(result["results"])))
-        for row in weak[:8]:
-            rivals = ", ".join(h for h, _ in row["top_competitors"][:3])
-            print(f"  · [{row['provider']}] {row['prompt'][:60]}")
-            if rivals:
-                print(tr("      вместо вас: {a0}", a0=rivals))
-    for line in result["errors"][:5]:
-        print(f"  ! {line}")
+_print_cite_measure = _cite_helper("_print_cite_measure")
+_print_cite_compare = _cite_helper("_print_cite_compare")
+_print_scored_compare = _cite_helper("_print_scored_compare")
+_scored_data = _cite_helper("_scored_data")
+_scored = _cite_helper("_scored")
+_load_scored = _cite_helper("_load_scored")
+_cite_brand = _cite_helper("_cite_brand")
 
 
-def _cite_brave_site(args) -> int:
-    """`cite --brave-site домен`: сколько страниц сайта Brave отдаёт по site:."""
-    domain = prompts_mod.host(args.brave_site)
-    if not domain:
-        raise SourceError(tr("--brave-site: нужен домен, например example.com"))
-    meta = brave.info()
-    limit = int(meta["max_offset"]) + 1
-    print(tr("Brave, site:{a0}: до {a1} запросов по {a2} результатов, не больше ${a3:.3f} "
-             "({a4} $ за 1000 запросов, цена на {a5})", a0=domain, a1=limit,
-             a2=meta["max_count"], a3=brave.cost(limit), a4=meta["price_usd_per_1000"],
-             a5=meta["date"]))
-    if not brave.key():
-        print(tr("Нет ключа Brave Search API: задай {a0}", a0=brave.ENV[0]), file=sys.stderr)
-        return 2
-    path = os.path.splitext(args.out)[0] + ".json"
-    if not args.send:
-        print(tr("\nЭто пробный прогон: ничего не отправлено. Чтобы спросить "
-                 "по-настоящему — добавь --send. Вызовы платные, счёт придёт "
-                 "на твои ключи."))
-        return 0
-    check_json_path(path)
-    found = brave.site(domain)
-    for line in brave.site_lines(found):
-        print(line)
-    _write_json(path, {"results": [], "domain": domain, "brave_site": found})
-    print(tr("\nДанные: {a0}", a0=path))
-    return 0
+def _cite_code(name: str):
+    """Прежняя ветка cite (`cli._cite_import` …): печатает в stdout, возвращает код."""
+    helper = _cite_helper(name)
+
+    def call(args) -> int:
+        return helper(args).exit_code
+    call.__name__ = name
+    return call
 
 
-def _cite_common_crawl(args) -> int:
-    """`cite --common-crawl`: есть ли домен в последнем индексе Common Crawl."""
-    value = args.common_crawl or getattr(args, "domain", "") or getattr(args, "site", "") or ""
-    domain = prompts_mod.host(value)
-    if not domain:
-        raise SourceError(tr("--common-crawl: нужен домен — --common-crawl example.com, "
-                             "--domain или site в indexgap.json"))
-    from .aeo_facts import fetch_page
-    data = entity.load()
-    print(tr("Common Crawl: {a0} — бесплатные запросы к {a1} (список обходов и последний "
-             "индекс), без ключа", a0=domain, a1=urlsplit(data["common_crawl"]["collinfo"]).netloc))
-    found = entity.common_crawl(domain, fetch_page, data)
-    if found["index"]:
-        print(tr("  индекс: {a0}", a0=found["index"]))
-    if found["status"] == "found":
-        print(tr("  есть: {a0} снимков в выборке, например {a1}",
-                 a0=len(found["captures"]), a1=found["captures"][0]["url"]))
-    elif found["status"] == "?":
-        print(tr("  не проверено: {a0} — это не «нет в индексе», повтори позже "
-                 "(сервер индекса строго ограничивает частоту запросов)", a0=found["why"]))
-    for level, where, code, message in entity.common_crawl_issues(found):
-        print(f"  {level:<8} {code:<22} {where}  {message}")
-    return 0
-
-
-def _scored_data(path: str):
-    """Разбор `cite --import-answers` из файла — или None, если это замер через API."""
-    from .aeo_score import SCHEMA
-    data = read_json_object(path)
-    return data if data is not None and data.get("schema") == SCHEMA else None
-
-
-def _scored(path: str) -> int:
-    """1, если это разбор `cite --import-answers`, а не замер через API."""
-    return int(_scored_data(path) is not None)
-
-
-def _load_scored(path: str) -> dict:
-    data = _scored_data(path)
-    if data is None:
-        raise SourceError(tr("{a0}: это не разбор `indexgap cite --import-answers`. Разбор ответов "
-                             "сравнивается только с разбором, а замер через API — с замером.",
-                             a0=path))
-    return data
-
-
-def _cite_against(args) -> int:
-    from . import aeo_score
-    diff = aeo_score.compare(_load_scored(args.against), _load_scored(args.baseline))
-    _print_scored_compare(diff)
-    return 0
-
-
-def _print_scored_compare(diff: dict) -> None:
-    names = {"recommended": tr("рекомендуют"), "mention": tr("называют"),
-             "own_citation": tr("цитируют ваш сайт")}
-    print(tr("\nС прошлого разбора (тот же prompts.csv, тот же способ сбора):"))
-    if not diff["rows"]:
-        print(tr("  сравнивать нечего: в одном из разборов нет заполненных цифр"))
-    for row in diff["rows"]:
-        (a, n1), (b, n2) = row["before"], row["after"]
-        mark = (tr("заметно (p={a0:.2f})", a0=row["p"]) if row["notable"]
-                else tr("в пределах шума"))
-        print(tr("  [{a0}] {a1:<20} {a2}/{a3} → {a4}/{a5}  ({a6:+.0%})  {a7}",
-                 a0=row["collected_via"], a1=names.get(row["metric"], row["metric"]),
-                 a2=a, a3=n1, a4=b, a5=n2, a6=row["delta"], a7=mark))
-
-
-def _cite_import(args) -> int:
-    """
-    Разбор готовых ответов: ничего не отправляется, ключи не нужны.
-
-    Сеть трогается только с --fetch: для --targets, --facts на живом сайте
-    и для проверки первого предложения своей процитированной страницы.
-    """
-    from . import aeo_import, aeo_score, aeo_facts
-    if not args.prompts or not args.prompts.lower().endswith(".csv"):
-        raise SourceError(tr("Для разбора ответов нужен набор вопросов: --prompts prompts.csv "
-                             "(id, prompt, words, type, persona, country, branded). Без него "
-                             "не понять, какой ответ на какой вопрос."))
-    if not args.brand and not _default_brand(args, required=False):
-        raise SourceError(tr("Для разбора ответов нужен бренд: --brand brand.json (или имя)."))
-    brand = prompts_mod.load_brand(args.brand)
-    if args.domain and not brand.get("domain"):
-        brand["domain"] = prompts_mod.host(args.domain)
-    prompt_set = prompts_mod.read_prompts(args.prompts)
-    for problem in prompt_set["problems"]:
-        print(f"  ! {problem}")
-    raw = []
-    for path in args.import_:
-        loaded = aeo_import.load(path)
-        vias = Counter(a.get("collected_via") for a in loaded["answers"])
-        print(tr("{a0}: {a1}, ответов {a2}", a0=path, a1=loaded["format"],
-                 a2=len(loaded["answers"]))
-              + (tr("; способ сбора: {a0}", a0=", ".join(
-                  f"{via} {n}" for via, n in sorted(vias.items()))) if vias else ""))
-        for name in loaded["skipped"]:
-            print(tr("  ! {a0} лежит вне папки движка и пропущен: нужен answers/<engine>/<id>.md",
-                     a0=name))
-        raw += loaded["answers"]
-    out = os.path.splitext(args.out)[0] + ".json"
-    kept = aeo_score.kept_lists(out)
-    result = aeo_score.score(raw, prompt_set, brand, kept)
-
-    if args.fetch:
-        m = aeo_score.Matcher(brand)
-        fetched = {}
-        for r in result["answers"]:
-            if r["cited_own"] and m.me not in r["named"]:
-                for url in r["own_urls"][:3]:
-                    if url not in fetched:
-                        got = aeo_facts.fetch_page(url)
-                        if got.get("status") == 200:
-                            fetched[url] = ("named" if aeo_score.first_sentence_names(got["html"], m)
-                                            else "not-named")
-        if fetched:
-            result["findings"] = aeo_score.issue_dicts(
-                aeo_score.findings(result["answers"], m, fetched))
-
-    if args.facts:
-        if args.root:
-            if not args.site:
-                raise SourceError(tr("--facts с --root: нужен и --site https://…, чтобы у страниц "
-                                     "были адреса"))
-            pages = aeo_facts.pages_from_root(args.root, check_site_url(args.site))
-        elif args.dataset:
-            pages = aeo_facts.pages_from_rows(generate.read_dataset(args.dataset)["rows"])
-        elif args.fetch and args.site:
-            pages, errors = aeo_facts.pages_from_live(result, check_site_url(args.site))
-            for line in errors[:5]:
-                print(f"  ! {line}")
-        else:
-            raise SourceError(tr("--facts сверяет ответы с сайтом: укажи --root каталог сборки "
-                                 "и --site, или --dataset, или --fetch и --site для живого сайта."))
-        checked = aeo_facts.check_facts(result, pages, brand)
-        result["facts"] = checked["facts"]
-        result["findings"] += aeo_score.issue_dicts(checked["issues"])
-
-    if args.targets:
-        rows = aeo_facts.build_targets(result, brand,
-                                       fetch=aeo_facts.fetch_page if args.fetch else None)
-        aeo_facts.write_targets(rows, args.targets)
-        result["targets"] = {"path": args.targets, "count": len(rows),
-                             "groups": dict(Counter(r["group"] for r in rows))}
-
-    refusal = None
-    if args.baseline:
-        try:
-            result["baseline"] = dict(path=args.baseline,
-                                      **aeo_score.compare(result, _load_scored(args.baseline)))
-        except SourceError as exc:
-            refusal = exc
-
-    _write_json(out, result)
-    md = os.path.splitext(out)[0] + ".md"
-    write_file(md, aeo_score.markdown(result))
-
-    lines = aeo_score.report_lines(result)
-    print("")
-    for line in lines:
-        print(line)
-    if result["unmatched"]:
-        print(tr("\nНе привязаны к вопросам ({a0}): {a1}", a0=len(result["unmatched"]),
-                 a1=", ".join(result["unmatched"][:8])))
-    for line in result["bad_loss"]:
-        print(tr("  ! loss «{a0}» — не из списка {a1}", a0=line,
-                 a1=", ".join(aeo_score.LOSS)))
-    unfilled = sum(1 for r in result["answers"]
-                   if not r.get("branded") and r.get("recommended") is None)
-    if unfilled:
-        print(tr("\nСписки recommended не заполнены у {a0} ответов: прочитай ответ и впиши "
-                 "бренды, которые он рекомендует, по порядку ([] — никого), и loss, если вас "
-                 "среди них нет. Повторный запуск их сохранит.", a0=unfilled))
-    if result["findings"]:
-        print(tr("\nНаходки:"))
-        for f in result["findings"][:20]:
-            print(f"  {f['level']:<8} {f['code']:<22} {f['url']}  {f['message'][:160]}")
-    if result.get("facts"):
-        print(tr("\nФакты: неверных {a0}, совпало {a1}, нечем проверить {a2}",
-                 a0=len(result["facts"]["wrong"]), a1=result["facts"]["confirmed"],
-                 a2=len(result["facts"]["unverifiable"])))
-    if result.get("targets"):
-        print(tr("Цели: {a0} страниц → {a1}", a0=result["targets"]["count"], a1=args.targets))
-        if not args.fetch:
-            print(tr("  страницы не скачивались: добавь --fetch, чтобы узнать, есть ли на них вы "
-                     "и конкуренты"))
-    if result.get("baseline"):
-        _print_scored_compare(result["baseline"])
-    print(tr("\nДанные: {a0}\nОтчёт: {a1}", a0=out, a1=md))
-    if refusal is not None:
-        raise refusal
-    return 0
+# `entity --common-crawl` идёт той же веткой, что `cite --common-crawl`.
+_cite_common_crawl = _cite_code("_cite_common_crawl")
+_cite_brave_site = _cite_code("_cite_brave_site")
+_cite_against = _cite_code("_cite_against")
+_cite_import = _cite_code("_cite_import")
 
 
 def cmd_prompts(args) -> int:
-    """Проверка набора вопросов и памятка для ручного сбора ответов."""
-    prompt_set = prompts_mod.read_prompts(args.csv)
-    for problem in prompt_set["problems"]:
-        print(f"  ! {problem}")
-    if args.action == "pack":
-        engines = [e.strip() for e in args.engines.split(",") if e.strip()] \
-            or list(prompts_mod.DEFAULT_ENGINES)
-        text = prompts_mod.pack(prompt_set, engines)
-        write_file(args.out, text)
-        print(tr("Памятка: {a0} — вопросов {a1}", a0=args.out, a1=len(prompt_set["rows"])))
+    """
+    Проверка набора вопросов и памятка для ручного сбора ответов.
+
+    Логика — indexgap.commands.prompts; здесь — текст.
+    """
+    from .commands import prompts as command
+    result = _call(command.run, args)
+    if result["action"] == "pack":
+        print(tr("Памятка: {a0} — вопросов {a1}", a0=result["out"], a1=result["prompts"]))
         return 0
-    brand = prompts_mod.load_brand(args.brand) if args.brand else None
-    words = [w.strip() for w in args.category_words.split(",") if w.strip()]
-    issues = prompts_mod.lint(prompt_set, brand, words)
-    discovery = sum(1 for r in prompt_set["rows"] if not r["branded"])
     print(tr("Вопросов: {a0}, без бренда {a1}, с брендом {a2}",
-             a0=len(prompt_set["rows"]), a1=discovery, a2=len(prompt_set["rows"]) - discovery))
-    if not brand:
+             a0=result["prompts"], a1=result["discovery"], a2=result["branded"]))
+    if not result["brand_checked"]:
         print(tr("  ! без --brand не проверено, нет ли бренда в вопросах без бренда"))
-    if not words and not (brand or {}).get("category_words"):
+    if not result["category_words_checked"]:
         print(tr("  ! без --category-words не проверено, нет ли слов категории в вопросах "
                  "словами покупателя"))
+    issues = result.context["issues"]
     for level, where, code, message in issues:
         print(f"  {level:<8} {code:<28} {where}  {message}")
     if not issues:
         print(tr("Находок нет."))
-    critical = sum(1 for i in issues if i[0] == "critical")
-    return 1 if (args.strict and critical) else 0
-
-
-def _print_cite_compare(diff: dict, limit: int = 10) -> None:
-    """Сравнение с прошлым замером: заметное — отдельно от шума."""
-    print(tr("\nС прошлого замера:"))
-    if diff.get("domain_changed"):
-        print(tr("  ! домен в замерах разный — сравнение почти ничего не значит"))
-    if not diff["providers"]:
-        print(tr("  общих пар «вопрос × провайдер» нет — сравнивать нечего"))
-    for row in diff["providers"]:
-        (a, n1), (b, n2) = row["before"], row["after"]
-        mark = (tr("заметно (p={a0:.2f})", a0=row["p"]) if row["notable"]
-                else tr("в пределах шума"))
-        title = cite.PROVIDERS.get(row["provider"], {}).get("title", row["provider"])
-        print(tr("  {a0:<18} {a1}/{a2} → {a3}/{a4}  ({a5:+.0%})  {a6}",
-                 a0=title, a1=a, a2=n1, a3=b, a4=n2, a5=row["delta"], a6=mark))
-        if row["competitors_new"]:
-            print(tr("      новые среди источников: {a0}", a0=", ".join(row["competitors_new"][:5])))
-        if row["competitors_gone"]:
-            print(tr("      пропали из источников: {a0}", a0=", ".join(row["competitors_gone"][:5])))
-    notable = [r for r in diff["rows"] if r["notable"]]
-    if notable:
-        print(tr("  Вопросы с заметным сдвигом:"))
-        for r in sorted(notable, key=lambda r: -abs(r["delta"]))[:limit]:
-            print(f"    {r['delta']:+.0%}  [{r['provider']}] {r['prompt'][:60]}")
-    elif diff["rows"]:
-        print(tr("  Ни по одному вопросу сдвиг не выходит за шум: прогонов на вопрос мало. "
-                 "Больше --runs — меньше шума."))
-    if diff["only_now"] or diff["only_before"]:
-        print(tr("  Не сравнивались — есть только в одном замере: новых {a0}, убранных {a1}",
-                 a0=len(diff["only_now"]), a1=len(diff["only_before"])))
+    return result.exit_code
 
 
 def cmd_crawlers(args):
-    """Визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или лога: по индексам."""
-    from .publish import indexable
-    if args.days < 1:
-        raise SourceError(tr("--days — число дней окна, от 1."))
-    if args.root and not args.site:
-        raise SourceError(tr("Каталог сборки задан, а адреса сайта нет: добавь --site "
-                             "https://… — страницы сравниваются с выгрузкой по полным адресам."))
-    data = crawl_import.read(args.fmt, args.files, site=args.site or "")
-    pages, pages_from = None, ""
-    if args.sitemap:
-        sm = doctor.read_sitemaps(args.sitemap)
-        if not sm["urls"] and sm["errors"]:
-            raise SourceError(tr("sitemap не прочитан: {a0}", a0=sm["errors"][0]))
-        pages, pages_from = sm["urls"], "sitemap"
-    elif args.root:
-        site = check_site_url(args.site)
-        loaded, problems = load_pages(args.root, site, jobs=default_jobs())
-        for problem in problems:
-            print(f"  ! {problem}")
-        if not loaded:
-            raise SourceError(tr("В {a0} нет ни одной страницы (.html, .htm, .md, .markdown).",
-                                 a0=args.root))
-        pages, pages_from = [p.url for p in loaded if indexable(p)], "build"
-    result = crawl_import.report(data["rows"], pages, days=args.days)
-    _print_crawler_import(data, result, pages_from)
+    """
+    Визиты ботов из Cloudflare Logpush, Ahrefs Bot Analytics или лога: по индексам.
+
+    Логика — indexgap.commands.crawlers; здесь — сводка и файлы.
+    """
+    from .commands import crawlers as command
+    result = _call(command.run, args, import_format=args.fmt)
+    ctx = result.context
+    _print_crawler_import(ctx["data"], ctx["report"], ctx["pages_from"])
     if args.out:
-        crawl_import.write_csv(data["rows"], args.out)
+        command.save_rows(result, args.out)
         print(tr("Общие строки (date, bot, url, status): {a0}", a0=args.out))
     if args.json:
-        payload = {"format": data["format"], "files": data["files"],
-                   "spoofed": data["spoofed"], "pages_from": pages_from,
-                   **{k: v for k, v in result.items() if k != "issues"},
-                   "issues": _serialize_issues(result["issues"])}
-        _write_json(args.json, payload)
+        command.save(result, args.json)
         print(tr("Данные: {a0}", a0=args.json))
-    return 0
+    return result.exit_code
 
 
 def _print_crawler_import(data: dict, result: dict, pages_from: str) -> None:
@@ -2090,73 +1583,38 @@ def _print_domain(result: dict) -> None:
 
 
 def cmd_ctr_gap(args) -> int:
-    """CTR ниже кривой самого сайта. Без сети: только выгрузки и сборка."""
-    import datetime
-    when = None
-    if args.compare:
-        try:
-            when = datetime.date.fromisoformat(args.compare.strip())
-        except ValueError:
-            raise SourceError(tr("--compare {a0}: нужна дата вида 2026-11-03.", a0=args.compare))
+    """
+    CTR ниже кривой самого сайта. Без сети: только выгрузки и сборка.
+
+    Логика — indexgap.commands.ctr_gap; здесь — текст отчёта и файлы.
+    """
+    from .commands import ctr_gap as command
+    command.compare_date(args.compare)
     if args.out:
         check_json_path(args.out)       # до разбора, а не после него
-    loaded = gsc.load(args.exports)
-    if args.serp:
-        extra = gsc.load(args.serp)
-        for key, value in extra["serp"].items():
-            loaded["serp"][key] = loaded["serp"].get(key, False) or value
-        loaded["tables"] += extra["tables"]
-        loaded["notes"] += extra["notes"]
-    comparison = ctr_gap.compare(loaded["records"], when, args.window) if when else None
-
-    # Текущие title и description — из сборки, как у остальных команд:
-    # --dir и --site или indexgap.json.
-    args.root = args.dir or None
-    apply_project_defaults(args)
-    pages = {}
-    if args.root and os.path.isdir(args.root):
-        pages = {p.key: p for p in _load(args)}
-    elif args.dir:
-        raise SourceError(tr("Каталога {a0} нет. Проверь путь.", a0=args.dir))
-    result = ctr_gap.analyse(loaded, min_impressions=args.min_impressions,
-                             min_rows=args.min_rows, pages=pages, site=args.site or "")
-    for line in ctr_gap.render(result, loaded, comparison):
+    result = _call(command.run, args)
+    ctx = result.context
+    for line in ctr_gap.render(ctx["analysis"], ctx["loaded"], ctx["comparison"]):
         print(line)
-    demand = None
-    if pages:
-        # Спрос без страницы: намерения запросов против типов страниц сборки.
-        demand = pagetypes.demand_without_page(loaded["records"], list(pages.values()),
-                                               site=args.site or "")
-        for line in pagetypes.render_demand(demand):
+    if ctx["demand"] is not None:
+        for line in pagetypes.render_demand(ctx["demand"]):
             print(line)
-    position_gap = None
-    if args.positions:
+    if ctx["tracked"] is not None:
         from . import trackers
-        tracked = trackers.load(args.positions)
-        queries = {gsc.norm_query(r["query"]) for r in loaded["records"] if r["query"]}
-        position_gap = trackers.gap(tracked["rows"], pages=pages or None,
-                                    site=args.site or "", queries=queries or None)
-        for line in trackers.render(tracked, position_gap):
+        for line in trackers.render(ctx["tracked"], ctx["position_gap"]):
             print(line)
-        position_gap = {"files": tracked["files"], **position_gap}
-    if not pages:
+    if not ctx["pages"]:
         print(tr("\nСборка не передана: title и description в ctr_targets.csv пустые. "
                  "Добавь --dir ./public --site https://…"))
     if args.targets:
-        ctr_gap.write_targets(result["targets"], args.targets)
+        command.save_targets(result, args.targets)
         print(tr("Цели для правки сниппетов: {a0}", a0=args.targets))
     if args.out:
-        data = {"curve": result["levels"], "targets": result["targets"],
-                "issues": _serialize_issues(result["issues"]),
-                "curve_ref": result["curve_ref"], "compare": comparison,
-                "demand_without_page": demand, "positions": position_gap,
-                "min_impressions": result["min_impressions"], "min_rows": result["min_rows"],
-                "lost_clicks_note": "model: impressions * (bucket median CTR - CTR)"}
-        # Запросы из Search Console — данные владельца сайта: чужой файл не
-        # затирается, а запись атомарная, как у остальных отчётов.
-        _write_json(args.out, data)
+        command.save(result, args.out)
         print(tr("Записано: {a0}", a0=args.out))
-    return 0
+    return result.exit_code
+
+
 def cmd_entity(args) -> int:
     """Профили бренда вне сайта и сверка фактов. Сеть — только с --fetch."""
     if getattr(args, "common_crawl", None) is not None:
@@ -2423,16 +1881,6 @@ def cmd_integrations(args):
             print(f"  {tr(connectors.STEP_TITLES[step])}: {', '.join(block['steps'][step])}")
     print(tr("Как подключить каждый и что проверено: indexgap integrations --connectors."))
     return 0
-
-
-def _cwd_cite_config() -> dict:
-    """Раздел `cite` из indexgap.json текущего каталога: адрес и регион провайдеров."""
-    for name in PROJECT_FILES:
-        data = _project_config(os.path.join(os.getcwd(), name))
-        if data:
-            cite_cfg = data.get("cite")
-            return cite_cfg if isinstance(cite_cfg, dict) else {}
-    return {}
 
 
 def _integration_items():
@@ -2761,153 +2209,31 @@ def _print_timeline(result: dict, top: int) -> None:
     print(f"\n{result['disclaimer']}")
 
 
-# Находки, которые `diff` уже назвал своими словами: noindex на странице,
-# которая закрылась, — это `page-closed`, а не ещё и новая находка `noindex`.
-_DIFF_SAID = {"noindex", "canonical-elsewhere", "still-draft", "nosnippet"}
-
-
 def _build_findings(root: str, pages: list, site: str, args, config: str) -> list:
-    """
-    Находки `check` по одной сборке — тем же `_analyse`, что и у `check`,
-    иначе «новая находка» в diff значила бы не то же, что в базовой линии.
-    Вывод анализа глушится: обе сборки рассказали бы о себе по разу,
-    а нужна одна разница.
-    """
-    ns = argparse.Namespace(root=root, site=site, home=args.home, config=config,
-                            profile=args.profile, dataset=args.dataset or None,
-                            keyword=args.keyword,
-                            no_content=False, no_aeo=False, robots=None, sitemap=None)
-    import contextlib
-    import io
-    with contextlib.redirect_stdout(io.StringIO()):
-        got = _analyse(ns, pages=pages)
-    return got["analysis"]["issues"]
+    """Прежнее имя: находки `check` по одной сборке — indexgap.commands.diff."""
+    from .commands import diff as command
+    return command._build_findings(root, pages, site, args, config)
 
 
 def cmd_diff(args):
     """
     Две сборки одного сайта до деплоя: что этот деплой сломает.
 
-    Исчезнувшие страницы, закрывшиеся от индекса, правки шаблона на многих
-    страницах сразу, срезанный текст, новые страницы и — если не `--no-checks`
-    — новые находки `check` в NEW против OLD.
+    Логика — indexgap.commands.diff; здесь — файлы отчёта и сводка.
     """
+    from .commands import diff as command
     _check_report_pair(args.out)
-    for root in (args.old, args.new):
-        if not os.path.isdir(root):
-            raise SourceError(tr("Каталога {a0} нет. Проверь путь.", a0=root)
-                              if not os.path.exists(root) else
-                              tr("{a0} — это файл, а нужен каталог со страницами.", a0=root))
-    if os.path.realpath(args.old) == os.path.realpath(args.new):
-        raise SourceError(tr("OLD и NEW — один и тот же каталог {a0}: сравнивать нечего. "
-                             "Нужны две сборки — та, что на проде, и новая.", a0=args.old))
-    probe = argparse.Namespace(root=args.new, site=args.site, config=args.config,
-                               profile=args.profile, dataset=args.dataset)
-    config = apply_project_defaults(probe)
-    if not probe.site:
-        # Как у check: адрес часто лежит в файлах новой сборки.
-        from .install import detect_site
-        guessed = detect_site(args.new, ".")
-        if guessed:
-            probe.site = guessed
-            print(tr("Адрес сайта взят из файлов рядом со страницами: {a0} — если не так, "
-                     "укажи --site", a0=guessed))
-    if not probe.site:
-        raise SourceError(tr("Не указан адрес сайта: добавь --site https://… — или запиши "
-                             "`site` в indexgap.json."))
-    site = check_site_url(probe.site)
-    args.site = site
-    profile = args.profile or probe.profile
-    # Один датасет на обе сборки: так выдуманное число в NEW — новая находка.
-    # Читается здесь, вне заглушённого анализа: ошибка в пути и догадка
-    # о колонке с ключом должны быть видны.
-    args.dataset = probe.dataset or ""
-    if args.dataset and not args.no_checks:
-        rows = _read_rows(args)
-        print(tr("Датасет — {a0}: строк {a1}, сверяется с обеими сборками",
-                 a0=args.dataset, a1=len(rows)))
-
-    print(tr("Было — {a0}", a0=args.old))
-    old_pages = _load(argparse.Namespace(root=args.old, site=site))
-    print(tr("Стало — {a0}", a0=args.new))
-    new_pages = _load(argparse.Namespace(root=args.new, site=site))
-
-    rules, redirect_files = diffs.read_redirects(args.new, urlsplit(site).netloc)
-    if redirect_files:
-        print(tr("Редиректы новой сборки: {a0} — правил {a1}",
-                 a0=", ".join(redirect_files), a1=len(rules)))
-    else:
-        print(tr("Файлов редиректов (_redirects, netlify.toml, vercel.json) рядом с новой "
-                 "сборкой нет: исчезнувшая страница считается 404"))
-    result = diffs.compare(old_pages, new_pages, rules)
-    items = diffs.items(result)
-
-    findings = None
-    if not args.no_checks:
-        args.profile = profile
-        before = _build_findings(args.old, old_pages, site, args, config)
-        after = _build_findings(args.new, new_pages, site, args, config)
-        # Страница, уехавшая редиректом в новую сборку, уносит с собой и свои
-        # находки: в NEW они не новые.
-        delta = compare_baseline(after, diffs.moved_findings(
-            _serialize_issues(before), result, new_pages))
-        said = {i[1] for i in items if i[2] in ("page-closed", "nosnippet-added")}
-        shown = shown_warnings = 0
-        raised = set()
-        for item in delta["new"]:
-            if item["level"] not in ("critical", "warning"):
-                continue
-            if item["code"] in _DIFF_SAID and item["url"] in said:
-                # Строка diff уже названа, но уровень берётся у check: новый
-                # запрет сниппета там критичен, и --strict должен его видеть.
-                if item["code"] == "nosnippet":
-                    raised.add(item["url"])
-                continue
-            # Новые «внимание» тоже строки отчёта: битая ссылка на удалённую
-            # страницу — warning, и карточка «внимание» показывала ноль.
-            items.append((item["level"], item["url"], "new-finding",
-                          f"{item['code']} — {item['message']}"))
-            shown += item["level"] == "critical"
-            shown_warnings += item["level"] == "warning"
-        items = [("critical",) + tuple(i[1:]) if i[2] == "nosnippet-added" and i[1] in raised
-                 else i for i in items]
-        findings = {
-            "new": delta["new"], "fixed": delta["fixed"],
-            # Без тех, что уже названы как закрывшиеся страницы: счёт сходится
-            # с числом строк `new-finding` в отчёте.
-            "new_critical": shown,
-            "new_warning": shown_warnings,
-            "fixed_critical": sum(1 for i in delta["fixed"] if i.get("level") == "critical"),
-        }
-    items = checks.sort_issues(items)
-    counts = Counter(i[0] for i in items)
-    summary = {level: counts.get(level, 0) for level in ("critical", "warning", "info")}
-
-    html_path = report.build_diff(result, items, findings,
-                                  out_path=check_out_path(report_pair(args.out)[0]),
-                                  site=site, old_root=args.old, new_root=args.new,
-                                  redirect_files=redirect_files)
-    json_path = report_pair(args.out)[1]
-    _write_json(json_path, {
-        "site": site,
-        "old": {"root": args.old, "pages": result["old_pages"]},
-        "new": {"root": args.new, "pages": result["new_pages"]},
-        "redirects": redirect_files,
-        "dataset": (args.dataset or None) if findings is not None else None,
-        "summary": summary,
-        "items": _serialize_issues(items),
-        **{k: result[k] for k in ("removed", "closed", "opened", "nosnippet", "shrunk",
-                                  "template_changes", "added")},
-        "findings": findings,
-    })
-
+    result = _call(command.run, args)
+    html_path, json_path = command.save(result, args.out)
+    ctx = result.context
+    compared, findings, summary = ctx["compare"], ctx["findings"], ctx["summary"]
     print(tr("Страниц было {a0}, стало {a1}: исчезло {a2}, новых {a3}",
-             a0=result["old_pages"], a1=result["new_pages"], a2=len(result["removed"]),
-             a3=result["added"]["total"]))
-    if result["added"]["by_pattern"]:
+             a0=compared["old_pages"], a1=compared["new_pages"], a2=len(compared["removed"]),
+             a3=compared["added"]["total"]))
+    if compared["added"]["by_pattern"]:
         print(tr("  новые по шаблонам: {a0}", a0=", ".join(
-            f"{a['pattern']} {a['pages']}" for a in result["added"]["by_pattern"][:5])))
-    for change in result["template_changes"]:
+            f"{a['pattern']} {a['pages']}" for a in compared["added"]["by_pattern"][:5])))
+    for change in compared["template_changes"]:
         if change["template"]:
             example = change["examples"][0]
             print(tr("  правка шаблона {a0}: {a1} изменился на {a2} из {a3} — «{a4}» → «{a5}»",
@@ -2921,7 +2247,7 @@ def cmd_diff(args):
     print(tr("Критично: {a0}   Внимание: {a1}   К сведению: {a2}",
              a0=summary["critical"], a1=summary["warning"], a2=summary["info"]))
     grouped = defaultdict(list)
-    for level, url, code, _ in items:
+    for level, url, code, _ in ctx["items"]:
         if level != "info":
             grouped[(level, code)].append(url)
     for (level, code), urls in grouped.items():
@@ -2929,7 +2255,7 @@ def cmd_diff(args):
         label = tr(report.LEVEL_LABEL.get(level, ("", level))[1])
         print(f"  {label:<8} {code:<18} {len(urls):>5}  {', '.join(urls[:3])}{more}")
     print(tr("Отчёт: {a0}\nДанные: {a1}", a0=html_path, a1=json_path))
-    return 1 if (summary["critical"] and args.strict) else 0
+    return result.exit_code
 
 
 def cmd_skills(args) -> int:
@@ -2994,70 +2320,36 @@ def cmd_skills(args) -> int:
 
 # ── indexgap без команды: состояние проекта ──────────────────────────────────
 
-# Выгрузки консолей, которые узнаются по имени файла: движок для --indexed.
-_EXPORT_HINTS = (("gsc", "google"), ("search-console", "google"), ("searchconsole", "google"),
-                 ("google", "google"), ("bing", "bing"), ("yandex", "yandex"),
-                 ("webmaster", "yandex"))
-_EXPORT_EXT = (".csv", ".zip", ".xlsx")
-
-
 def _rel(path: str) -> str:
-    """Путь для команды, которую человек скопирует: относительный, если он короче."""
-    try:
-        rel = os.path.relpath(path)
-    except ValueError:                         # другой диск в Windows
-        return _posix(path)
-    return _posix(rel if len(rel) < len(path) else path)
+    """Прежнее имя: путь для печатной команды — indexgap.commands.status."""
+    from .commands import status as command
+    return command._rel(path)
 
 
 def _console_exports(base: str) -> list:
-    """[(движок, путь)] выгрузок консолей рядом с indexgap.json и в exports/."""
-    found = []
-    for folder in (base, os.path.join(base, "exports")):
-        try:
-            names = sorted(os.listdir(folder))
-        except OSError:
-            continue
-        for name in names:
-            low = name.lower()
-            if not low.endswith(_EXPORT_EXT) or not os.path.isfile(os.path.join(folder, name)):
-                continue
-            engine = next((e for hint, e in _EXPORT_HINTS if hint in low), "")
-            if engine:
-                found.append((engine, os.path.join(folder, name)))
-    return found
+    """Прежнее имя: выгрузки консолей рядом с indexgap.json — indexgap.commands.status."""
+    from .commands import status as command
+    return command._console_exports(base)
 
 
 def _status_check(args) -> tuple:
-    """(сводка находок или None, причина, если check не прошёл). Печать проглатывается."""
-    import contextlib
-    import io
-    argv = ["check", args.root, "--site", args.site or ""]
-    if args.config:
-        argv += ["--config", args.config]
-    ns = build_parser().parse_args(argv)
-    try:
-        with contextlib.redirect_stdout(io.StringIO()):
-            got = _analyse(ns)
-    except SourceError as exc:
-        return None, str(exc).strip().splitlines()[0]
-    levels = Counter(i[0] for i in got["analysis"]["issues"])
-    return {"pages": len(got["pages"]), "critical": levels.get("critical", 0),
-            "warning": levels.get("warning", 0)}, ""
+    """Прежнее имя: быстрая сводка check — indexgap.commands.status."""
+    from .commands import status as command
+    return command._status_check(args)
 
 
 def cmd_status(args) -> int:
     """
     `indexgap` без команды (и `indexgap status`): что уже есть у проекта,
     быстрая сводка check и две-три следующие команды с готовыми флагами.
-    Сеть не трогается.
+    Сеть не трогается. Логика — indexgap.commands.status; здесь — текст.
     """
-    args.root = getattr(args, "root", "") or ""
-    args.site = getattr(args, "site", "") or ""
-    args.config = getattr(args, "config", "") or ""
-    path = apply_project_defaults(args)
+    from .commands import status as command
+    result = command.run(root=getattr(args, "root", "") or "",
+                         site=getattr(args, "site", "") or "",
+                         config=getattr(args, "config", "") or "")
     print(tr("indexgap — состояние проекта (без сети)\n"))
-    if not path:
+    if not result["config"]:
         print(tr("indexgap.json не найден: проект ещё не настроен."))
         print(tr("\nДальше:"))
         print(tr("  indexgap init                      — в корне проекта: indexgap.json и "
@@ -3066,64 +2358,35 @@ def cmd_status(args) -> int:
                  "скачать живой сайт и проверить его"))
         print(tr("  indexgap --help                    — все команды по группам"))
         return 0
-    base = os.path.dirname(os.path.abspath(path))
-    data = _config_data(path)
-    print(tr("Проект: {a0}", a0=_rel(path)))
-    print(tr("  сайт: {a0}", a0=args.site or tr("не задан (\"site\" в indexgap.json)")))
-    print(tr("  страницы: {a0}", a0=_rel(args.root) if args.root
+    rel = command._rel
+    print(tr("Проект: {a0}", a0=rel(result["config"])))
+    print(tr("  сайт: {a0}", a0=result["site"] or tr("не задан (\"site\" в indexgap.json)")))
+    print(tr("  страницы: {a0}", a0=rel(result["root"]) if result["root"]
              else tr("не заданы (\"pages\" в indexgap.json)")))
-    nexts = []
-
-    # check — всегда: он локальный и дешёвый.
-    if args.root and os.path.isdir(args.root):
-        summary, why = _status_check(args)
-    else:
-        summary, why = None, tr("каталога страниц нет")
+    summary = result["check"]
     if summary:
         print(tr("\n  check         страниц {a0}: критичных {a1}, внимание {a2}",
                  a0=summary["pages"], a1=summary["critical"], a2=summary["warning"]))
-        nexts.append(("indexgap check", tr("полный отчёт и первые три правки")
-                      if summary["critical"] or summary["warning"]
-                      else tr("отчёт и JSON для CI")))
     else:
-        print(tr("\n  check         не запустился: {a0}", a0=why))
-        nexts.append(("indexgap check", tr("увидеть ошибку целиком")))
-
-    # doctor — когда есть с чем сверять: sitemap сборки или выгрузки консолей.
-    sitemap = os.path.join(args.root, "sitemap.xml") if args.root else ""
-    sitemap = sitemap if sitemap and os.path.isfile(sitemap) else ""
-    exports = _console_exports(base)
-    if sitemap or exports:
-        have = ([_rel(sitemap)] if sitemap else []) + [_rel(p) for _, p in exports]
+        print(tr("\n  check         не запустился: {a0}", a0=result["check_error"]))
+    if result["sitemap"] or result["exports"]:
+        have = (([rel(result["sitemap"])] if result["sitemap"] else [])
+                + [rel(e["path"]) for e in result["exports"]])
         print(tr("  doctor        есть данные: {a0}", a0=", ".join(have)))
-        command = "indexgap doctor" + "".join(
-            f" --indexed {engine}={shlex.quote(_rel(p))}" for engine, p in exports)
-        nexts.append((command, tr("где страницы теряются между sitemap и индексом")))
     else:
         print(tr("  doctor        нет данных: нужен sitemap.xml в сборке или выгрузка "
                  "консоли (gsc.csv, bing.csv) рядом с indexgap.json"))
-
-    # engines — когда заданы рынки.
-    codes, _bad = markets.parse(data.get("markets"))
-    if codes:
-        print(tr("  engines       рынки: {a0}", a0=", ".join(codes)))
-        nexts.append(("indexgap engines", tr("какие индексы рынков покрыты и что сделать "
-                                             "сегодня")))
+    if result["markets"]:
+        print(tr("  engines       рынки: {a0}", a0=", ".join(result["markets"])))
     else:
         print(tr("  engines       рынки не заданы: \"markets\": [\"US\"] в indexgap.json"))
-
-    # integrations — одна строка, без сети.
-    from . import integrations as integ
-    counted = integ.run(send=False, cite_cfg=_cwd_cite_config())
     print(tr("  integrations  подключено {a0} из {a1}",
-             a0=counted["configured"], a1=counted["total"]))
-    if not counted["configured"]:
-        nexts.append(("indexgap integrations", tr("какие ключи что открывают")))
-
+             a0=result["integrations"]["configured"], a1=result["integrations"]["total"]))
     print(tr("\nДальше:"))
-    width = max(len(c) for c, _ in nexts[:3])
-    for command, why in nexts[:3]:
-        print(f"  {command:<{width}}  — {why}")
+    nexts = result["next"]
+    width = max(len(n["command"]) for n in nexts)
+    for n in nexts:
+        print(f"  {n['command']:<{width}}  — {n['why']}")
     return 0
 
 

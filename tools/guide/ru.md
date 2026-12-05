@@ -545,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -569,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.0.1
+- uses: borisowlexa2010-star/IndexGap@v3.1.0
   with:
     root: out
     site: https://example.com
@@ -1594,7 +1594,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.0.1
+  rev: v3.1.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -1623,3 +1623,21 @@ api.markets("RU,KZ")["markets"]
 2.x — `args=["--dataset", "rows.csv"]` — работает. Ещё: `brief`, `plan`, `sitemap`,
 `indexnow`, `engines`, а также `findings()`, `finding(code)`, `commands()`, `schema(name)`.
 Что стабильно — в STABILITY.md, раздел «Python API».
+
+С 3.1 так же вызываются и остальные команды разрыва контента:
+
+```python
+api.diff("prod", "out", site="https://lumenly.example")["summary"]      # diff, как JSON отчёта
+api.ctr_gap("gsc.csv", dir="public", site="https://lumenly.example", targets="ctr_targets.csv")
+api.cite(import_answers=["answers/"], prompts="prompts.csv", brand="brand.json")
+api.crawlers("cloudflare", "logpush.json", sitemap="public/sitemap.xml")["ai_never_crawled"]
+api.portfolio("portfolio.json", strict=True)["patterns"]
+api.status()["next"]                                  # что запустить дальше
+api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
+api.fetch("https://lumenly.example", "live")              # ходит в сеть: это его задача
+```
+
+`diff`, `ctr_gap`, `crawlers` и `portfolio` пишут файлы только по `out=` (у
+`ctr_gap` ещё `targets=`, у `crawlers` — `json_out=` для JSON и `out=` для CSV).
+`cite` без `send=True` ничего не отправляет; `api.commands()` у каждой команды
+называет функцию, которая её выполняет (`function`).
