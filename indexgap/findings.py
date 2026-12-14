@@ -370,6 +370,34 @@ _TABLE = {
   why=("Without the right to a snippet, a page can rank and still lose every "
        "click to a competitor whose result shows text. It also removes the page "
        "from AI answers, which quote snippets rather than crawl.")),
+ "data-nosnippet-main": dict(
+  family="indexing", weight=5, scope="page", stability="stable",
+  help=N_("Больше половины основного текста стоит внутри data-nosnippet. Страница "
+          "в индексе, но цитировать этот текст в сниппете и в ответах ИИ-поиска "
+          "нельзя."),
+  fix=N_("Сними data-nosnippet с обёртки статьи и оставь его только на том, что "
+         "цитировать нельзя: цены партнёров, персональные данные, юридические "
+         "оговорки."),
+  why=("Google does not quote text inside an element with `data-nosnippet` "
+       "(on `<span>`, `<div>` or `<section>`) in a snippet or an AI answer. Put "
+       "on the wrapper of the article by a theme or a consent plugin, it works "
+       "like a page-wide `nosnippet` for the body text while the meta tags look "
+       "clean. Reported when more than half of the main text is inside such "
+       "elements; a warning, because the title and description can still show.")),
+ "noarchive": dict(
+  family="indexing", weight=7, scope="page", stability="stable",
+  help=N_("В robots стоит noarchive без nocache. Bing оставляет страницу в выдаче, "
+          "но не берёт её в ответы Copilot."),
+  fix=N_("Убери noarchive: кэш Google закрыт, и другого заметного действия у "
+         "директивы не осталось. Если копию страницы показывать нельзя (платный "
+         "доступ), добавь nocache — тогда Copilot покажет хотя бы адрес, "
+         "заголовок и сниппет."),
+  why=("Since September 2023 Bing keeps a page with NOARCHIVE (in `<meta "
+       "name=\"robots\">` or `<meta name=\"bingbot\">`) out of its chat answers, "
+       "now Copilot, while it stays in ordinary results; with NOCACHE only the "
+       "URL, title and snippet are used, and both together count as NOCACHE. "
+       "Google retired its cache, so on most sites `noarchive` is a leftover "
+       "whose only remaining effect is losing Copilot answers.")),
  "canonical-elsewhere": dict(
   family="indexing", weight=5, scope="page", stability="stable",
   help=N_("Canonical ведёт на другую страницу — эта отдаёт ей вес и сама из индекса "

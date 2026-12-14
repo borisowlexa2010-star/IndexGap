@@ -19,7 +19,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"\u0420\u0443\u043a\u043e\u0432\u043e\u0434\u0441\u0442\u0432\u043e indexgap \u2014 indexgap","description":"\u041f\u043e\u043b\u043d\u0430\u044f \u0432\u0435\u0440\u0441\u0438\u044f README indexgap: \u043a\u043e\u043c\u0430\u043d\u0434\u044b \u043f\u043e\u0434\u0440\u043e\u0431\u043d\u043e, CI, \u0432\u043e\u0440\u043e\u043d\u043a\u0430, \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u0438 \u0447\u0435\u0433\u043e \u043f\u0430\u043a\u0435\u0442 \u043d\u0435 \u043e\u0431\u0435\u0449\u0430\u0435\u0442.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html","inLanguage":"ru",
- "datePublished":"2026-08-29","dateModified":"2026-12-05",
+ "datePublished":"2026-08-29","dateModified":"2026-12-14",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -220,7 +220,7 @@ indexgap markets --market GCC,KZ        # группы ARAB и GCC, коды ч�
 <h2 id="что-именно-проверяется">Что именно проверяется</h2>
 <p><b>До генерации</b> — точные дубли ключей, коллизии slug и одинаковые интенты. Последнее важнее всего: два ключа с одним смыслом гарантированно дадут две почти одинаковые страницы. Одинаковым считается совпадение значимых слов после нормализации словоформ, поэтому «отель в сочи» и «сочи отель» — это одна страница, а «отель в сочи с бассейном» — уже другая. Каждый ключ ещё и помечается по намерению — покупка, выбор, информация, — чтобы первыми генерировать страницы, которые приводят клиентов.</p>
 <p><b>После генерации — текст:</b></p>
-<div class="scroll"><table><thead><tr><th>Что</th><th>Почему это важно</th></tr></thead><tbody><tr><td><b>Числа, которых нет в данных</b></td><td>сверяются с исходной строкой и со всем датасетом. Число с единицей проекта — критичная находка, число с любым другим словом («12 лет», «25 тонн») — предупреждение. Число, которого нет во всём датасете, не прощается никогда, сколько бы страниц его ни повторяло</td></tr><tr><td>Одинаковый скелет заголовков</td><td>текст разный, структура одна — для поисковика это штамповка</td></tr><tr><td>Одинаковое начало текста</td><td>второй признак того же</td></tr><tr><td>Незаполненные места шаблона</td><td><code>{{city}}</code>, <code>%CITY%</code>, <code>undefined</code>, <code>NaN</code>, «Сантехники в , TX», lorem ipsum, «Конечно! Вот…» от модели прямо в тексте</td></tr><tr><td>JSON-LD расходится со страницей</td><td>цена, рейтинг или число отзывов в разметке, которых нет в видимом тексте</td></tr><tr><td>Прошлый год в заголовке</td><td>«Лучшие сантехники 2024» в 2026-м: шаблон забыли обновить</td></tr><tr><td>Забытый бриф, <code>status: draft</code></td><td>страница не дописана. В sitemap и в IndexNow черновики не попадают вовсе</td></tr><tr><td>Анкоры «здесь», «подробнее»</td><td>ссылка есть, смысла в ней нет</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Что</th><th>Почему это важно</th></tr></thead><tbody><tr><td><b>Числа, которых нет в данных</b></td><td>сверяются с исходной строкой и со всем датасетом. Число с единицей проекта — критичная находка, число с любым другим словом («12 лет», «25 тонн») — предупреждение. Число, которого нет во всём датасете, не прощается никогда, сколько бы страниц его ни повторяло</td></tr><tr><td>Одинаковый скелет заголовков</td><td>текст разный, структура одна — для поисковика это штамповка</td></tr><tr><td>Одинаковое начало текста</td><td>второй признак того же</td></tr><tr><td>Незаполненные места шаблона</td><td><code>{{city}}</code>, <code>%CITY%</code>, <code>undefined</code>, <code>NaN</code>, «Сантехники в , TX», <code>lorem ipsum</code>, <code>Конечно! Вот…</code> от модели прямо в тексте</td></tr><tr><td>JSON-LD расходится со страницей</td><td>цена, рейтинг или число отзывов в разметке, которых нет в видимом тексте</td></tr><tr><td>Прошлый год в заголовке</td><td>«Лучшие сантехники 2024» в 2026-м: шаблон забыли обновить</td></tr><tr><td>Забытый бриф, <code>status: draft</code></td><td>страница не дописана. В sitemap и в IndexNow черновики не попадают вовсе</td></tr><tr><td>Анкоры «здесь», «подробнее»</td><td>ссылка есть, смысла в ней нет</td></tr></tbody></table></div>
 <p>Страница связывается со строкой датасета тремя способами: по <code>keyword</code> во фронтматтере, по совпадению slug, а для собранного HTML — по заголовку. Если подошли сразу две строки, сверка честно не делается: результат, зависящий от порядка строк в CSV, хуже отсутствия результата. Следите за строкой «Сверено с датасетом: N из M».</p>
 <p><b>После генерации — структура:</b></p>
 <div class="scroll"><table><thead><tr><th>Что</th><th>Почему это ломает трафик</th></tr></thead><tbody><tr><td>Почти-дубли и просто похожие страницы</td><td>поисковик оставляет в индексе одну из пары</td></tr><tr><td>Доля уникального текста</td><td>если шаблон вытеснил содержание, индексировать нечего</td></tr><tr><td>Тонкие страницы</td><td>меньше порога слов — кандидат на выбрасывание из индекса</td></tr><tr><td>Сироты и недостижимые</td><td>нет входящих ссылок → нет обхода → нет индексации</td></tr><tr><td>Битые внутренние ссылки</td><td>ссылка на страницу, которой в сборке нет, — на живом сайте 404</td></tr><tr><td>Раздел не ссылается на свои страницы</td><td>до них доходят только через sitemap, вес раздела до них не доходит</td></tr><tr><td>Страница закрыта robots.txt</td><td>Googlebot её не прочитает, хотя она в sitemap и в ссылках</td></tr><tr><td>Глубина клика</td><td>глубже трёх кликов краулер ходит редко</td></tr><tr><td><code>noindex</code>, <code>nosnippet</code>, чужой canonical</td><td>страница сама себя исключила, обычно по ошибке шаблона</td></tr><tr><td>Заголовки: нет H1, несколько H1</td><td>поисковику нечем определить тему</td></tr><tr><td>Дубли title и description</td><td>склейка в выдаче</td></tr><tr><td>title и H1 о разном</td><td>поисковик перепишет заголовок в выдаче</td></tr><tr><td>Нет viewport, нет og:title / og:image</td><td>страница не для телефона, ссылка в мессенджере без превью</td></tr><tr><td>HTML больше 2 МБ, картинки больше 1 МБ</td><td>Googlebot читает первые 2 МБ; тяжёлые картинки — большая часть веса на телефоне</td></tr></tbody></table></div>
@@ -267,7 +267,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -283,7 +283,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -546,7 +546,7 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.1.0
+  rev: v3.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -573,9 +573,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # ходит в сеть: это его задача</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> и <code>portfolio</code> пишут файлы только по <code>out=</code> (у <code>ctr_gap</code> ещё <code>targets=</code>, у <code>crawlers</code> — <code>json_out=</code> для JSON и <code>out=</code> для CSV). <code>cite</code> без <code>send=True</code> ничего не отправляет; <code>api.commands()</code> у каждой команды называет функцию, которая её выполняет (<code>function</code>).</p>
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 3.1.0.</p>
-  <p>indexgap 3.1.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-14">2026-12-14</time>,
+  for indexgap 3.2.0.</p>
+  <p>indexgap 3.2.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

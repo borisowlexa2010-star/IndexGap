@@ -275,7 +275,7 @@ Chromium в `/Applications`; свой путь — `--browser PATH`) с `--headl
 | **Числа, которых нет в данных** | сверяются с исходной строкой и со всем датасетом. Число с единицей проекта — критичная находка, число с любым другим словом («12 лет», «25 тонн») — предупреждение. Число, которого нет во всём датасете, не прощается никогда, сколько бы страниц его ни повторяло |
 | Одинаковый скелет заголовков | текст разный, структура одна — для поисковика это штамповка |
 | Одинаковое начало текста | второй признак того же |
-| Незаполненные места шаблона | `{{city}}`, `%CITY%`, `undefined`, `NaN`, «Сантехники в , TX», lorem ipsum, «Конечно! Вот…» от модели прямо в тексте |
+| Незаполненные места шаблона | `{{city}}`, `%CITY%`, `undefined`, `NaN`, «Сантехники в , TX», `lorem ipsum`, `Конечно! Вот…` от модели прямо в тексте |
 | JSON-LD расходится со страницей | цена, рейтинг или число отзывов в разметке, которых нет в видимом тексте |
 | Прошлый год в заголовке | «Лучшие сантехники 2024» в 2026-м: шаблон забыли обновить |
 | Забытый бриф, `status: draft` | страница не дописана. В sitemap и в IndexNow черновики не попадают вовсе |
@@ -545,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -569,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -1594,7 +1594,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.1.0
+  rev: v3.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

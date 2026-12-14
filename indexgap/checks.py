@@ -1812,6 +1812,29 @@ def _wide_note(text: str, width: int) -> str:
     return ""
 
 
+# Доля основного текста под `data-nosnippet`, с которой страница считается
+# закрытой для цитат: больше половины — это обёртка статьи, а не врезка.
+NOSNIPPET_MAIN_SHARE = 0.5
+
+
+def bing_noarchive(page) -> bool:
+    """
+    `noarchive` без `nocache` в `<meta name="robots">` или `<meta name="bingbot">`.
+
+    Bing с сентября 2023 года не берёт страницу с NOARCHIVE в ответы чата
+    (теперь Copilot); с NOCACHE берёт только адрес, заголовок и сниппет, а
+    оба вместе читает как NOCACHE. Кэш Google закрыт, и у `noarchive`
+    другого заметного действия не осталось. Источник: blogs.bing.com,
+    «Announcing new options for webmasters to control usage of their content
+    in Bing Chat», 2023-09.
+    """
+    value = page.__dict__.get("_bing_robots", "")
+    if not value:
+        return False
+    tokens = re.split(r"[,\s]+", value.lower())
+    return "noarchive" in tokens and "nocache" not in tokens
+
+
 def technical_issues(pages: list, cfg: dict = None, language: str = "",
                      shells: set = None) -> list:
     """Плоский список находок: (уровень, url, код, пояснение)."""
@@ -1876,6 +1899,19 @@ def technical_issues(pages: list, cfg: dict = None, language: str = "",
         if p.nosnippet:
             issues.append(("critical", p.url, "nosnippet",
                            tr("запрещён сниппет: страница может быть в индексе, но в ответы ИИ-поиска и в расширенную выдачу не попадёт")))
+        elif not p.noindex and p.__dict__.get("_nosnippet_share", 0) >= NOSNIPPET_MAIN_SHARE:
+            # `data-nosnippet` на обёртке статьи — тот же запрет сниппета, только
+            # для текста: Google и ИИ-ответы не цитируют то, что под ним.
+            # Предупреждение, а не критичная находка: заголовок и description
+            # в сниппет ещё идут.
+            issues.append(("warning", p.url, "data-nosnippet-main",
+                           tr("{a0}% основного текста стоит внутри data-nosnippet: цитировать "
+                              "его в сниппете и в ответах ИИ-поиска нельзя",
+                              a0=int(p.__dict__["_nosnippet_share"] * 100))))
+        if not p.noindex and bing_noarchive(p):
+            issues.append(("warning", p.url, "noarchive",
+                           tr("в robots стоит noarchive без nocache: Bing не берёт такую "
+                              "страницу в ответы Copilot, хотя в выдаче она остаётся")))
         # Title из одних невидимых знаков (U+200B, BOM, &shy;) не виден в выдаче.
         if not p.title or not display_width(p.title):
             issues.append(("critical", p.url, "no-title", tr("нет title")))

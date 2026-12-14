@@ -19,7 +19,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"The indexgap guide \u2014 indexgap","description":"The long form of the indexgap README: commands in detail, CI, the funnel, the checks and what the package does not claim.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-05",
+ "datePublished":"2026-08-29","dateModified":"2026-12-14",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -184,7 +184,7 @@ indexgap fetch https://example.com --out-dir ./live --render   # save what Chrom
 <h2 id="what-it-checks">What it checks</h2>
 <p><b>Before generating</b> — exact duplicate keys, slug collisions and <i>same-intent</i> keys. That last one matters most: two keywords meaning the same thing will produce two competing pages, and it is cheaper never to create the second. Each key is also labelled by intent — buying, choosing, learning — so the pages that bring customers can be generated first.</p>
 <p><b>After generating — the text</b></p>
-<div class="scroll"><table><thead><tr><th>Check</th><th>Why it matters</th></tr></thead><tbody><tr><td><b>Numbers absent from your data</b></td><td>prices, terms and counts are verified against the source row. A price, or a number with one of your project's units, that is not in the data is a critical finding; a number with any other word ("12 years", "3,500 orders") is listed for you to check by eye — and so is a number written out before one of your units ("twelve months" when the row says 6; English and Russian, 2 to 99). Neither is forgiven for being repeated on many pages</td></tr><tr><td>Identical heading skeletons</td><td>different words, same structure — a stamping tell</td></tr><tr><td>Identical opening sentences</td><td>the second tell</td></tr><tr><td>Unfilled template slots</td><td><code>{{city}}</code>, <code>%CITY%</code>, <code>undefined</code>, <code>NaN</code>, <code>Plumbers in , TX</code>, lorem ipsum, a model's "Certainly! Here is…" left in the text</td></tr><tr><td>JSON-LD that disagrees with the page</td><td>a price, rating or review count in the markup that the visible text does not show</td></tr><tr><td>A past year in the title</td><td>"Best plumbers 2024" in 2026: the template nobody updated</td></tr><tr><td>Leftover brief, <code>status: draft</code></td><td>unfinished pages never reach the sitemap or the IndexNow queue</td></tr><tr><td>"Click here" anchors</td><td>a link with no meaning in it</td></tr></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>Check</th><th>Why it matters</th></tr></thead><tbody><tr><td><b>Numbers absent from your data</b></td><td>prices, terms and counts are verified against the source row. A price, or a number with one of your project's units, that is not in the data is a critical finding; a number with any other word ("12 years", "3,500 orders") is listed for you to check by eye — and so is a number written out before one of your units ("twelve months" when the row says 6; English and Russian, 2 to 99). Neither is forgiven for being repeated on many pages</td></tr><tr><td>Identical heading skeletons</td><td>different words, same structure — a stamping tell</td></tr><tr><td>Identical opening sentences</td><td>the second tell</td></tr><tr><td>Unfilled template slots</td><td><code>{{city}}</code>, <code>%CITY%</code>, <code>undefined</code>, <code>NaN</code>, <code>Plumbers in , TX</code>, <code>lorem ipsum</code>, a model's <code>Certainly! Here is…</code> left in the text</td></tr><tr><td>JSON-LD that disagrees with the page</td><td>a price, rating or review count in the markup that the visible text does not show</td></tr><tr><td>A past year in the title</td><td>"Best plumbers 2024" in 2026: the template nobody updated</td></tr><tr><td>Leftover brief, <code>status: draft</code></td><td>unfinished pages never reach the sitemap or the IndexNow queue</td></tr><tr><td>"Click here" anchors</td><td>a link with no meaning in it</td></tr></tbody></table></div>
 <p><b>After generating — the structure</b></p>
 <p>Near-duplicates (exact pairwise below 400 pages, MinHash + LSH above), share of unique text measured <i>by bigrams</i> rather than words, thin pages, orphans, broken internal links, section pages that do not link to their own pages, click depth, <code>noindex</code> (also from <code>_headers</code>, <code>netlify.toml</code>, <code>vercel.json</code>), <code>nosnippet</code>, foreign canonicals, pages robots.txt does not let Googlebot crawl, missing or duplicate H1, a title and an H1 that share no word, duplicate titles and descriptions, missing viewport, missing og:title / og:image, HTML over the 2 MB Googlebot reads, images over 1 MB.</p>
 <p><b>Machine readability for AI search</b></p>
@@ -232,7 +232,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Exit codes: <code>0</code> — the run finished (findings or not); <code>1</code> — <code>--strict</code> and there are critical findings (only new ones, with <code>--baseline</code>); <code>2</code> — the input is wrong: a directory or a file that is not there (a typo in <code>--sitemap</code> or <code>--robots</code> included), a site address without a scheme, a foreign file where a report would be written, or a portfolio where no project could be checked; <code>130</code> — interrupted. The JSON carries <code>"schema": 2</code>; it changes only when the meaning of a field does. Steps of the funnel and cross-engine rows have stable <code>id</code>s — the <code>name</code> beside them is translated. For machines, run with <code>--lang en</code>.</p>
 <p>On GitHub it is one step. The summary — counts, new critical findings, the most frequent checks — appears on the run page, and the HTML report is kept as an artifact:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -248,7 +248,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -433,7 +433,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 /plugin install indexgap@indexgap</code></pre>
 <p>As a <a href="https://pre-commit.com">pre-commit</a> hook, run before each push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.1.0
+  rev: v3.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -460,9 +460,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # reads the network: that is its job</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> and <code>portfolio</code> write files only when given <code>out=</code> (plus <code>targets=</code> for <code>ctr_gap</code>, and <code>json_out=</code> for the JSON and <code>out=</code> for the CSV in <code>crawlers</code>). <code>cite</code> sends nothing without <code>send=True</code>; <code>api.commands()</code> names the function that runs each command (<code>function</code>).</p>
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-05">2026-12-05</time>,
-  for indexgap 3.1.0.</p>
-  <p>indexgap 3.1.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-14">2026-12-14</time>,
+  for indexgap 3.2.0.</p>
+  <p>indexgap 3.2.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by
