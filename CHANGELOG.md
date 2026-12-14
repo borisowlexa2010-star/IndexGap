@@ -1,5 +1,33 @@
 # Changelog
 
+## 3.2.0 — 2026-12-14
+
+### Added
+
+* **`data-nosnippet-main`** (warning, indexing): more than half of a page's main text
+  sits inside `data-nosnippet` (on `<span>`, `<div>` or `<section>`, the elements Google
+  reads it on). The meta tags look clean, but Google can quote none of that text in a
+  snippet or an AI answer: a theme or consent plugin that puts the attribute on the
+  article wrapper works like a page-wide `nosnippet` for the body. A small
+  `data-nosnippet` aside, text outside `<main>` and the attribute on other elements are
+  not counted. A page with `nosnippet` keeps only its `nosnippet` finding.
+* **`noarchive`** (warning, indexing): `noarchive` without `nocache` in
+  `<meta name="robots">` or `<meta name="bingbot">`. Since September 2023 Bing keeps
+  such a page out of its chat answers (now Copilot) while it stays in ordinary results;
+  with `nocache` it still uses the URL, title and snippet. Google's cache is gone, so on
+  most sites the directive is a leftover whose only effect is losing Copilot answers.
+  `<meta name="googlebot">` is not read for it, and a `noindex` page gets only `noindex`.
+
+Both are warnings, so `--strict` (which fails on critical findings) exits as before, and
+the existing findings and their text are unchanged.
+
+### Fixed
+
+* **The guide's own table no longer trips `unfilled-slot` and `llm-leftover`.** The
+  examples `lorem ipsum` and `Certainly! Here is…` (`Конечно! Вот…` in the Russian guide)
+  are now set as code, as the other examples in that row are; `indexgap check docs`
+  reported the English and Russian guide pages as unfilled templates and model leftovers.
+
 ## 3.1.0 — 2026-12-05
 
 ### Added

@@ -255,7 +255,7 @@ that bring customers can be generated first.
 | **Numbers absent from your data** | prices, terms and counts are verified against the source row. A price, or a number with one of your project's units, that is not in the data is a critical finding; a number with any other word ("12 years", "3,500 orders") is listed for you to check by eye — and so is a number written out before one of your units ("twelve months" when the row says 6; English and Russian, 2 to 99). Neither is forgiven for being repeated on many pages |
 | Identical heading skeletons | different words, same structure — a stamping tell |
 | Identical opening sentences | the second tell |
-| Unfilled template slots | `{{city}}`, `%CITY%`, `undefined`, `NaN`, `Plumbers in , TX`, lorem ipsum, a model's "Certainly! Here is…" left in the text |
+| Unfilled template slots | `{{city}}`, `%CITY%`, `undefined`, `NaN`, `Plumbers in , TX`, `lorem ipsum`, a model's `Certainly! Here is…` left in the text |
 | JSON-LD that disagrees with the page | a price, rating or review count in the markup that the visible text does not show |
 | A past year in the title | "Best plumbers 2024" in 2026: the template nobody updated |
 | Leftover brief, `status: draft` | unfinished pages never reach the sitemap or the IndexNow queue |
@@ -518,7 +518,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -542,7 +542,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.1.0
+- uses: borisowlexa2010-star/IndexGap@v3.2.0
   with:
     root: out
     site: https://example.com
@@ -1406,7 +1406,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.1.0
+  rev: v3.2.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

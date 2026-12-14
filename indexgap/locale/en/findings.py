@@ -105,6 +105,20 @@ MESSAGES = {
     "Убери `nosnippet` или `max-snippet:0`: без права на сниппет страница не попадёт ни в расширенную выдачу, ни в ответы ИИ-поиска.":
         "Remove `nosnippet` or `max-snippet:0`: without the right to a snippet the "
         "page reaches neither rich results nor AI answers.",
+    "Больше половины основного текста стоит внутри data-nosnippet. Страница в индексе, но цитировать этот текст в сниппете и в ответах ИИ-поиска нельзя.":
+        "More than half of the main text is inside data-nosnippet. The page is "
+        "indexed, but that text cannot be quoted in a snippet or in AI-search answers.",
+    "Сними data-nosnippet с обёртки статьи и оставь его только на том, что цитировать нельзя: цены партнёров, персональные данные, юридические оговорки.":
+        "Take data-nosnippet off the article wrapper and keep it only on what must "
+        "not be quoted: partner prices, personal data, legal disclaimers.",
+    "В robots стоит noarchive без nocache. Bing оставляет страницу в выдаче, но не берёт её в ответы Copilot.":
+        "robots has noarchive without nocache. Bing keeps the page in its results "
+        "but leaves it out of Copilot answers.",
+    "Убери noarchive: кэш Google закрыт, и другого заметного действия у директивы не осталось. Если копию страницы показывать нельзя (платный доступ), добавь nocache — тогда Copilot покажет хотя бы адрес, заголовок и сниппет.":
+        "Remove noarchive: Google's cache is gone, and the directive has no other "
+        "noticeable effect left. If a copy of the page must not be shown (a "
+        "paywall), add nocache — Copilot then shows at least the URL, title and "
+        "snippet.",
     "Canonical ведёт на другую страницу — эта отдаёт ей вес и сама из индекса выпадает.":
         "The canonical points at another page — this one hands over its weight and "
         "drops out of the index.",

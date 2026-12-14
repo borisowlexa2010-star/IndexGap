@@ -62,6 +62,12 @@ MESSAGES = {
     "запрещён сниппет: страница может быть в индексе, но в ответы ИИ-поиска и в расширенную выдачу не попадёт":
         "snippets are forbidden: the page may sit in the index, but it will not "
         "appear in AI-search answers or rich results",
+    "{a0}% основного текста стоит внутри data-nosnippet: цитировать его в сниппете и в ответах ИИ-поиска нельзя":
+        "{a0}% of the main text is inside data-nosnippet: it cannot be quoted in a "
+        "snippet or in AI-search answers",
+    "в robots стоит noarchive без nocache: Bing не берёт такую страницу в ответы Copilot, хотя в выдаче она остаётся":
+        "robots has noarchive without nocache: Bing leaves such a page out of "
+        "Copilot answers, although it stays in the results",
     "на странице нет заголовков": "the page has no headings",
     "нет H1 — поисковику нечем определить, о чём страница":
         "no H1 — the engine has nothing to tell what the page is about",

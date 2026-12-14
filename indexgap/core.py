@@ -1211,6 +1211,9 @@ class _Extractor(HTMLParser):
         self.canonicals = []       # все непустые canonical в <head>
         self.canonicals_in_body = []   # canonical в <body> поисковик не читает
         self.robots = ""
+        # Директивы для Bing: `<meta name="robots">` и `<meta name="bingbot">`.
+        # В `robots` их не сливают: там же `googlebot`, а Bing его не читает.
+        self.bing_robots = ""
         self.lang = ""
         self.base = ""
         self.hrefs = []
@@ -1310,6 +1313,12 @@ class _Extractor(HTMLParser):
         self._reveal_stack = []
         self._vis_only = set()
         self._any_hidden = False
+        # Открытые `data-nosnippet` (только <span>, <div>, <section> — другие
+        # элементы Google не учитывает) и сколько знаков текста под ними:
+        # [всего, под запретом] для основного блока и для всей страницы.
+        self._nosnip_stack = []
+        self._nosnip_main = [0, 0]
+        self._nosnip_all = [0, 0]
         # Весь текст по порядку: (кусок, приклеивать ли, id скрытых предков).
         self._shown_chunks = []
         # id, которыми управляют кнопки и ссылки: вкладки и раскрывашки,
@@ -1332,6 +1341,12 @@ class _Extractor(HTMLParser):
         target = self._main_chunks if self._in_main else self._chunks
         target.append((text, self._glue))
         self._shown_chunks.append((text, self._glue, self._hidden_ids))
+        size = len("".join(text.split()))
+        for count in ((self._nosnip_main, self._nosnip_all) if self._in_main
+                      else (self._nosnip_all,)):
+            count[0] += size
+            if self._nosnip_stack:
+                count[1] += size
         if self._hidden_ids:
             self._any_hidden = True
         if self._frame_stack:
@@ -1371,6 +1386,8 @@ class _Extractor(HTMLParser):
             self._frame_stack.pop()
         while self._code_stack and self._code_stack[-1] > self._depth:
             self._code_stack.pop()
+        while self._nosnip_stack and self._nosnip_stack[-1] > self._depth:
+            self._nosnip_stack.pop()
         if self._hidden_stack and self._hidden_stack[-1][0] > self._depth:
             while self._hidden_stack and self._hidden_stack[-1][0] > self._depth:
                 self._vis_only.discard(self._hidden_stack.pop()[0])
@@ -1649,6 +1666,8 @@ class _Extractor(HTMLParser):
             self._aside_stack.append(self._depth)
         if tag in _CODE_TAGS:
             self._code_stack.append(self._depth)
+        if tag in ("span", "div", "section") and "data-nosnippet" in a:
+            self._nosnip_stack.append(self._depth)
         if tag not in VOID_TAGS and (tag in _CHROME_TAGS
                                      or a.get("role", "").lower() in _CHROME_ROLES):
             self._chrome_stack.append(self._depth)
@@ -1749,6 +1768,8 @@ class _Extractor(HTMLParser):
         elif tag == "meta":
             name = (a.get("name") or a.get("property") or a.get("itemprop") or "").lower()
             content = (a.get("content") or "").strip()
+            if name in ("robots", "bingbot") and (a.get("name") or "").lower() == name:
+                self.bing_robots = (self.bing_robots + "," + content).strip(",")
             if name == "description":
                 # itemprop="description" в теле — описание товара или отзыва
                 # из микроразметки, а не страницы. Второй пустой тег (тема и
@@ -1958,6 +1979,13 @@ class _Extractor(HTMLParser):
         if self._saw_main and self._main_chunks:
             return self._join(self._chunks)
         return ""
+
+    @property
+    def nosnippet_share(self) -> float:
+        """Доля знаков основного текста под `data-nosnippet` (0 — нет такого)."""
+        total, hidden = (self._nosnip_main if self._saw_main and self._main_chunks
+                         else self._nosnip_all)
+        return hidden / total if total else 0.0
 
     @property
     def shown_text(self):
@@ -2980,6 +3008,11 @@ def load_page(path: str, root: str, base_url: str, as_index: bool = False) -> Pa
             service=ex.service_blocks,
         )
         page.__dict__["_canonicals"] = (ex.canonicals, ex.canonicals_in_body)
+        if ex.bing_robots:
+            page.__dict__["_bing_robots"] = ex.bing_robots
+        share = ex.nosnippet_share
+        if share:
+            page.__dict__["_nosnippet_share"] = share
 
     # Canonical приводится к абсолютному виду тем же базовым адресом, что
     # и ссылки. Относительный `<base href>` раньше оставлял canonical
