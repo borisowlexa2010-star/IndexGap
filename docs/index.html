@@ -6,7 +6,11 @@
 <title>indexgap — quality control for programmatic SEO</title>
 <meta name="description" content="Open-source CLI that audits programmatic SEO pipelines: invented numbers checked against the source dataset, template-wide breakage, near-duplicate clustering and hreflang validation. Python, no dependencies.">
 <link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/index.html">
+<link rel="alternate" hreflang="en" href="https://borisowlexa2010-star.github.io/IndexGap/index.html">
+<link rel="alternate" hreflang="ru" href="https://borisowlexa2010-star.github.io/IndexGap/ru/index.html">
+<link rel="alternate" hreflang="x-default" href="https://borisowlexa2010-star.github.io/IndexGap/index.html">
 <meta property="og:type" content="article">
+<meta property="og:locale" content="en_US">
 <meta property="og:title" content="indexgap — quality control for programmatic SEO">
 <meta property="og:description" content="Open-source CLI that audits programmatic SEO pipelines: invented numbers checked against the source dataset, template-wide breakage, near-duplicate clustering and hreflang validation. Python, no dependencies.">
 <meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/index.html">
@@ -19,7 +23,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"indexgap \u2014 quality control for programmatic SEO","description":"Open-source CLI that audits programmatic SEO pipelines: invented numbers checked against the source dataset, template-wide breakage, near-duplicate clustering and hreflang validation. Python, no dependencies.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/index.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-14",
+ "datePublished":"2026-08-29","dateModified":"2026-12-21",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -92,6 +96,7 @@ font-size:.85rem;color:var(--ink3)}
   <a href="commands/index.html">Commands</a>
   <a href="guide.html">Guide</a>
   <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
+  <a class="lang" href="ru/index.html" hreflang="ru" lang="ru">Русский</a>
 </nav>
 
 
@@ -117,8 +122,8 @@ those numbers itself, the check would be checking its own output and would be
 green forever.</p>
 
 <h2>What it looks for</h2>
-<ul class="plain"><li><a href="checks/index.html#invented-facts">Invented facts</a><span>11 checks</span></li><li><a href="checks/index.html#indexing">Indexing and reachability</a><span>16 checks</span></li><li><a href="checks/index.html#content">Content quality at scale</a><span>8 checks</span></li><li><a href="checks/index.html#head">Titles, descriptions and headings</a><span>21 checks</span></li><li><a href="checks/index.html#hreflang">hreflang and language versions</a><span>17 checks</span></li><li><a href="checks/index.html#aeo">AI search and answer extraction</a><span>17 checks</span></li><li><a href="checks/index.html#robots">robots.txt and sitemap</a><span>6 checks</span></li><li><a href="checks/index.html#markets">Markets and search engines (doctor)</a><span>2 checks</span></li><li><a href="checks/index.html#engines">Index coverage (engines)</a><span>2 checks</span></li><li><a href="checks/index.html#indexnow">IndexNow (doctor, portfolio)</a><span>1 checks</span></li><li><a href="checks/index.html#china">Mainland China and Baidu (doctor --market CN)</a><span>5 checks</span></li><li><a href="checks/index.html#bots">Search and AI bots (doctor --probe-bots, crawlers --import-format)</a><span>2 checks</span></li><li><a href="checks/index.html#freshness">Freshness</a><span>4 checks</span></li><li><a href="checks/index.html#deploy">What a deploy breaks (indexgap diff)</a><span>9 checks</span></li><li><a href="checks/index.html#attribution">Attributing AI traffic (check --forms)</a><span>1 checks</span></li><li><a href="checks/index.html#domains">A domain before you buy it (domain-check)</a><span>9 checks</span></li><li><a href="checks/index.html#ctr">Click-through rate (indexgap ctr-gap)</a><span>2 checks</span></li><li><a href="checks/index.html#measure">Measuring AI answers (prompts and cite --import-answers)</a><span>10 checks</span></li><li><a href="checks/index.html#entity">The brand off the site (entity and cite --common-crawl)</a><span>2 checks</span></li><li><a href="checks/index.html#maps">Maps (indexgap maps)</a><span>2 checks</span></li><li><a href="checks/index.html#business">Business types and page coverage (check --profile)</a><span>12 checks</span></li></ul>
-<p><a href="checks/index.html">All 159 checks →</a></p>
+<ul class="plain"><li><a href="checks/index.html#invented-facts">Invented facts</a><span>11 checks</span></li><li><a href="checks/index.html#indexing">Indexing and reachability</a><span>16 checks</span></li><li><a href="checks/index.html#content">Content quality at scale</a><span>8 checks</span></li><li><a href="checks/index.html#head">Titles, descriptions and headings</a><span>21 checks</span></li><li><a href="checks/index.html#hreflang">hreflang and language versions</a><span>17 checks</span></li><li><a href="checks/index.html#aeo">AI search and answer extraction</a><span>17 checks</span></li><li><a href="checks/index.html#robots">robots.txt and sitemap</a><span>9 checks</span></li><li><a href="checks/index.html#markets">Markets and search engines (doctor)</a><span>2 checks</span></li><li><a href="checks/index.html#engines">Index coverage (engines)</a><span>2 checks</span></li><li><a href="checks/index.html#indexnow">IndexNow (doctor, portfolio)</a><span>1 checks</span></li><li><a href="checks/index.html#china">Mainland China and Baidu (doctor --market CN)</a><span>5 checks</span></li><li><a href="checks/index.html#bots">Search and AI bots (doctor --probe-bots, crawlers --import-format)</a><span>2 checks</span></li><li><a href="checks/index.html#freshness">Freshness</a><span>4 checks</span></li><li><a href="checks/index.html#deploy">What a deploy breaks (indexgap diff)</a><span>9 checks</span></li><li><a href="checks/index.html#attribution">Attributing AI traffic (check --forms)</a><span>1 checks</span></li><li><a href="checks/index.html#domains">A domain before you buy it (domain-check)</a><span>9 checks</span></li><li><a href="checks/index.html#ctr">Click-through rate (indexgap ctr-gap)</a><span>2 checks</span></li><li><a href="checks/index.html#measure">Measuring AI answers (prompts and cite --import-answers)</a><span>10 checks</span></li><li><a href="checks/index.html#entity">The brand off the site (entity and cite --common-crawl)</a><span>2 checks</span></li><li><a href="checks/index.html#maps">Maps (indexgap maps)</a><span>2 checks</span></li><li><a href="checks/index.html#business">Business types and page coverage (check --profile)</a><span>12 checks</span></li></ul>
+<p><a href="checks/index.html">All 162 checks →</a></p>
 <p><a href="guide-traffic-gaps.html">Where else traffic and demand come from, and what
 indexgap covers →</a></p>
 
@@ -141,11 +146,12 @@ package does not claim.</p>
 telemetry, no account. Nothing leaves your machine without an explicit flag. The
 one command that queries AI search engines needs your own keys and sends nothing
 without <code>--send</code>. MIT licensed.</p>
+<p>This documentation is also available <a href="ru/index.html" hreflang="ru">in Russian</a>.</p>
 
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-14">2026-12-14</time>,
-  for indexgap 3.2.0.</p>
-  <p>indexgap 3.2.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-21">2026-12-21</time>,
+  for indexgap 3.3.0.</p>
+  <p>indexgap 3.3.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

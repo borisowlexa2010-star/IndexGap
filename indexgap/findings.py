@@ -18,6 +18,11 @@
   * `fix`       — что с этим делать (так же);
   * `why`       — зачем это чинить: английский текст сайта документации.
 
+Русский текст «зачем» для русской версии сайта лежит рядом, в
+`findings_ru.WHY_RU` (код → текст), и виден здесь как `WHY_RU`; русские
+заголовки и вступления семейств — `FAMILIES_RU`. Новый код находки требует
+и русского текста: без него сборка документации падает.
+
 Старые имена остались и смотрят в ту же таблицу, только для чтения:
 `checks.CODE_WEIGHT`, `report.CODE_HELP`, `report.DIFF_HELP`, `repair.FIX`,
 `repair.SITE_LEVEL`, `FAMILIES`, `families()`; `tools/build_docs.py` берёт
@@ -39,11 +44,12 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Dict, Iterator, Optional, Tuple
 
+from . import findings_ru
 from .i18n import N_, tr
 
 __all__ = ["Finding", "FINDINGS", "FAMILIES", "TABLE", "FIELDS", "STABILITIES",
-           "CODE_WEIGHT", "CODE_HELP", "FIX", "WHY", "SITE_LEVEL", "STABILITY",
-           "get", "families", "family_of"]
+           "CODE_WEIGHT", "CODE_HELP", "FIX", "WHY", "WHY_RU", "FAMILIES_RU",
+           "SITE_LEVEL", "STABILITY", "get", "families", "family_of"]
 
 
 @dataclass(frozen=True)
@@ -58,6 +64,7 @@ class Finding:
     fix: str             # что с этим делать
     stability: str = "stable"   # "stable" или "experimental"
     why: str = ""        # зачем чинить — английский текст документации
+    why_ru: str = ""     # то же по-русски (`findings_ru.WHY_RU`), с 3.3
 
 
 # Поля записи и допустимая стабильность кода — их сверяет tests/test_registry.py.
@@ -1329,6 +1336,53 @@ _TABLE = {
        "account changes hands. The line in robots.txt is the version that keeps "
        "working without anyone remembering it, and it is the only discovery "
        "route the crawlers behind AI answers reliably follow.")),
+ # Яндекс: справка Вебмастера о robots.txt и о Clean-param; адреса страниц —
+ # у `check_robots_yandex` в aeo.py.
+ "robots-yandex-unsupported": dict(
+  family="robots", weight=18, scope="site", stability="stable",
+  help=N_("В robots.txt есть то, чего Яндекс не называет поддерживаемым: файл больше "
+          "500 КБ, кириллица в правилах или директивы вроде Host и Crawl-delay."),
+  fix=N_("Держи robots.txt меньше 500 КБ, кириллицу в адресах замени процентной "
+         "кодировкой (`/%D0%BA…`), домены — Punycode (`xn--…`). Host и Crawl-delay "
+         "Яндекс не перечисляет среди поддерживаемых директив: главное зеркало "
+         "задаётся редиректом 301, скорость обхода — в Яндекс Вебмастере."),
+  why=("Yandex's robots.txt help lists the directives it supports — User-agent, "
+       "Disallow, Allow, Sitemap and Clean-param — and the file's requirements: "
+       "no more than 500 KB and no Cyrillic characters (domains in Punycode, "
+       "paths percent-encoded). A file that does not meet the requirements is "
+       "treated as allowing everything, so a large or Cyrillic robots.txt can "
+       "quietly stop closing what it was written to close. Host and Crawl-delay "
+       "are still common in Russian-language templates; Yandex does not list "
+       "them as supported, so they should not be relied on. The finding is info: "
+       "it names what Yandex documents, not what its robot does with the line. "
+       "Content-Signal is not named here; it has findings of its own.")),
+ "robots-clean-param-invalid": dict(
+  family="robots", weight=12, scope="site", stability="stable",
+  help=N_("Строка Clean-param в robots.txt написана не по синтаксису Яндекса."),
+  fix=N_("Запиши правило как `Clean-param: p0[&p1&…] [префикс]`: параметры через `&`, "
+         "префикс пути — только из `A-Za-z0-9.-/*_`, всё правило — не длиннее 500 "
+         "символов."),
+  why=("Clean-param tells Yandex which URL parameters do not change the page, so "
+       "the robot does not crawl every combination of them and the duplicates "
+       "collapse into one address. Yandex documents the syntax as `p0[&p1&..&pn] "
+       "[path]`: parameters joined by `&`, an optional path prefix of Latin "
+       "letters, digits and `.-/*_`, and a rule of at most 500 characters. A rule "
+       "outside that syntax does nothing, and the duplicates it was meant to "
+       "remove stay in the crawl. The directive is cross-sectional: it applies "
+       "wherever it stands in the file.")),
+ "robots-clean-param-redundant": dict(
+  family="robots", weight=19, scope="site", stability="stable",
+  help=N_("Clean-param перечисляет только метки, которые Яндекс удаляет сам "
+          "(utm_*, ysclid, yrclid)."),
+  fix=N_("Правило можно убрать: utm_*, ysclid и yrclid Яндекс отбрасывает без него. "
+         "Clean-param нужен для своих параметров — сортировки, сессий, ref."),
+  why=("Yandex's Clean-param help says analytics parameters such as ysclid, "
+       "yrclid and utm_source, utm_medium, utm_campaign and the other utm_ tags "
+       "may be removed by the search engine automatically, with nothing needed in "
+       "robots.txt. A rule that lists only those adds nothing; it is info because "
+       "it does no harm either. The parameters that actually multiply addresses — "
+       "sorting, filters, session ids, referral codes — are the ones worth a "
+       "Clean-param line.")),
  "robots-unreadable": dict(
   family="robots", weight=4, scope="site", stability="stable",
   help=N_("robots.txt не прочитался — проверь путь в --robots."),
@@ -2283,6 +2337,9 @@ CODE_WEIGHT = _view("weight")
 CODE_HELP = _view("help")
 FIX = _view("fix")
 WHY = _view("why")
+# Русский «зачем»: отдельный словарь, а не поле записи — поле `FIELDS` осталось
+# прежним, и чужой код, сверяющий записи с `FIELDS`, не ломается.
+WHY_RU = MappingProxyType({code: findings_ru.WHY_RU.get(code, "") for code in TABLE})
 STABILITY = _view("stability")
 SITE_LEVEL = frozenset(code for code, record in TABLE.items() if record["scope"] == "site")
 
@@ -2290,6 +2347,10 @@ FAMILIES = tuple((slug, title, intro,
                   tuple(code for code, record in TABLE.items() if record["family"] == slug))
                  for slug, title, intro in _FAMILY_INFO)
 del _FAMILY_INFO
+
+# Семейства по-русски для docs/ru/: те же slug и коды, русские заголовок и вступление.
+FAMILIES_RU = tuple((slug,) + tuple(findings_ru.FAMILY_RU.get(slug, (title, intro))) + (codes,)
+                    for slug, title, intro, codes in FAMILIES)
 
 _FAMILY_OF = MappingProxyType({code: record["family"] for code, record in TABLE.items()})
 
@@ -2311,7 +2372,8 @@ def _build(code: str) -> Finding:
     record = TABLE[code]
     return Finding(code=code, family=record["family"], weight=record["weight"],
                    scope=record["scope"], help=tr(record["help"]), fix=tr(record["fix"]),
-                   stability=record["stability"], why=record["why"])
+                   stability=record["stability"], why=record["why"],
+                   why_ru=WHY_RU.get(code, ""))
 
 
 class _Registry(Mapping):

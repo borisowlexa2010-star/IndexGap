@@ -157,6 +157,7 @@ OTHER_ALIASES = [
 
 # Минимальный argv команды, чтобы разбор дошёл до флагов.
 PREFIX = {"indexnow": ["indexnow", "push"], "bing": ["bing", "pull"],
+          "topvisor": ["topvisor", "projects"],
           "domain-check": ["domain-check", "old.example", "--project", "p.json"],
           "crawlers": ["crawlers", "--import-format", "raw", "access.log"],
           "integrations": ["integrations"]}
@@ -166,7 +167,8 @@ VALUE = {("crawlers", "--import-format"): "raw", ("crawlers", "--import"): "raw"
 
 # Чтения из сети, которые обязан включать `--online`, по командам.
 ONLINE = {
-    "indexnow": {"fetch"}, "bing": {"fetch"}, "cite": {"fetch"}, "listings": {"fetch"},
+    "indexnow": {"fetch"}, "bing": {"fetch"}, "topvisor": {"fetch"}, "cite": {"fetch"},
+    "listings": {"fetch"},
     "domain-check": {"fetch"}, "entity": {"fetch"}, "maps": {"fetch"},
     "doctor": {"live", "probe_bots", "probe_robots", "verify_bots"},
     "integrations": {"send"},

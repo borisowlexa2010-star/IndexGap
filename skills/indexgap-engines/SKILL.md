@@ -118,3 +118,28 @@ suggest one without a review of its code.
   `indexgap crawlers --import-format ahrefs-bot`; `site-explorer-referring-domains` and
   `site-explorer-anchors` → `indexgap domain-check --links`.
 * **Bing** — `indexgap bing pull`, not an unofficial MCP.
+
+## Input files from data connectors (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
+
+`engines` reads facts, not rankings, so most connector data feeds it through
+another command's file. Ask before any paid call.
+
+* **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` → `crawlers
+  --import-format ahrefs-bot` → `engines --visits`; `site-explorer-top-pages`
+  → `doctor --indexed ahrefs=FILE` (Ahrefs' own index, not Google's).
+* **DataForSEO `serp_organic_live_advanced`** covers `google`, `bing` and
+  `yahoo` only, and a results page is not an index export: it does not turn an
+  index green. A Google response goes to `ctr-gap --serp`.
+* **DataForSEO `ai_opt_llm_ment_search`** (LLM mentions) covers `chat_gpt` and
+  `google` only and gives aggregated metrics, not answers: it is not a
+  `--cite` measurement. Answers from `ai_optimization_llm_response` are — see
+  the `indexgap-cite` skill for the file format.
+* **Bright Data `search_engine`** searches `bing` or `google` only.
+* **Tavily and Exa** return URLs and snippets with no engine or position:
+  nothing in `engines` reads them.
+
+**Yandex is not covered by any of them.** For Yandex use the console and the
+existing imports: a Yandex Webmaster export through `--indexed yandex=FILE`
+(here or in `doctor`), YandexBot visits from the logs (`--logs` or `crawlers`),
+Alice AI answers through `indexgap cite --provider yandex` or pasted into
+`answers/alice/`, and a Wordstat export as the keyword file of `indexgap plan`.

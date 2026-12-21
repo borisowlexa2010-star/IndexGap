@@ -116,3 +116,28 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
   `indexgap crawlers --import-format ahrefs-bot`; `site-explorer-referring-domains` и
   `site-explorer-anchors` → `indexgap domain-check --links`.
 * **Bing** — `indexgap bing pull`, а не неофициальный MCP.
+
+## Входные файлы через коннекторы данных (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
+
+`engines` читает факты, а не позиции, поэтому данные коннекторов в основном
+попадают в него через файл другой команды. Перед платным вызовом спроси.
+
+* **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` → `crawlers
+  --import-format ahrefs-bot` → `engines --visits`; `site-explorer-top-pages`
+  → `doctor --indexed ahrefs=ФАЙЛ` (собственный индекс Ahrefs, а не Google).
+* **DataForSEO `serp_organic_live_advanced`** — только `google`, `bing` и
+  `yahoo`, и страница выдачи — не выгрузка индекса: индекс она зелёным не
+  делает. Ответ по Google идёт в `ctr-gap --serp`.
+* **DataForSEO `ai_opt_llm_ment_search`** (упоминания в LLM) — только
+  `chat_gpt` и `google`, и это сводные метрики, а не ответы: замером для
+  `--cite` они не являются. Ответы из `ai_optimization_llm_response` —
+  являются; формат файла — в скилле `indexgap-cite`.
+* **Bright Data `search_engine`** ищет только в `bing` или `google`.
+* **Tavily и Exa** отдают адреса и фрагменты без поисковика и позиции: в
+  `engines` их ничто не читает.
+
+**Яндекс не покрывает ни один из них.** Для Яндекса — консоль и существующие
+импорты: выгрузка Яндекс Вебмастера через `--indexed yandex=ФАЙЛ` (здесь или в
+`doctor`), визиты YandexBot из логов (`--logs` или `crawlers`), ответы Алисы
+AI через `indexgap cite --provider yandex` или вставленные в `answers/alice/`,
+выгрузка Wordstat — файл ключей для `indexgap plan`.

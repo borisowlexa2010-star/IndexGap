@@ -29,7 +29,7 @@ from indexgap import api, cli, i18n, mcp_server, stability
 DEMO = os.path.join(REPO_ROOT, "examples", "demo-site")
 SITE = "https://lumenly.example"
 KEY = "abcdefgh12345678"
-EXPERIMENTAL = ("analytics", "domain-check", "entity", "listings", "maps", "timeline")
+EXPERIMENTAL = ("analytics", "domain-check", "entity", "listings", "maps", "timeline", "topvisor")
 GROUP_TITLES = [i18n.tr(title) for title, _ in cli.COMMAND_GROUPS]
 ENGLISH_TITLES = ["Every day:", "Indexing:", "AI visibility:", "Setup:", "One-off:"]
 MARK = "indexgap: предупреждение:"

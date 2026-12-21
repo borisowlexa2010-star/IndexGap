@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>index uncovered — проверка indexgap</title>
+<meta name="description" content="Проверка index-uncovered (warning): что сообщает indexgap, зачем это чинить и как. Пример находки, починка и поведение в масштабе.">
+<link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/ru/checks/index-uncovered.html">
+<link rel="alternate" hreflang="en" href="https://borisowlexa2010-star.github.io/IndexGap/checks/index-uncovered.html">
+<link rel="alternate" hreflang="ru" href="https://borisowlexa2010-star.github.io/IndexGap/ru/checks/index-uncovered.html">
+<link rel="alternate" hreflang="x-default" href="https://borisowlexa2010-star.github.io/IndexGap/checks/index-uncovered.html">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="index uncovered — проверка indexgap">
+<meta property="og:description" content="Проверка index-uncovered (warning): что сообщает indexgap, зачем это чинить и как. Пример находки, починка и поведение в масштабе.">
+<meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/ru/checks/index-uncovered.html">
+<meta property="og:image" content="https://borisowlexa2010-star.github.io/IndexGap/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Alexey Borisov">
+<script type="application/ld+json">{
+ "@context":"https://schema.org","@type":"TechArticle",
+ "headline":"index uncovered — проверка indexgap","description":"Проверка index-uncovered (warning): что сообщает indexgap, зачем это чинить и как. Пример находки, починка и поведение в масштабе.",
+ "url":"https://borisowlexa2010-star.github.io/IndexGap/ru/checks/index-uncovered.html","inLanguage":"ru",
+ "datePublished":"2026-08-29","dateModified":"2026-12-21",
+ "author":{"@type":"Person","name":"Alexey Borisov"},
+ "publisher":{"@type":"Organization","name":"indexgap"},
+ "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
+}</script>
+<style>
+:root{--paper:#f7f8f8;--card:#fff;--soft:#eceff0;--ink:#151c1e;--ink2:#42504f;
+--ink3:#70807e;--rule:#d6dedd;--acc:#0d6b60;--accbg:#dbebe8;
+--crit:#9c3a25;--critbg:#f5ded8;--warn:#8a5410;--warnbg:#f3e7d2;--info:#3a5f7a;--infobg:#dee8ef;
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}}
+:root[data-theme=dark]{
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:52rem;margin:0 auto;padding:2rem 1.25rem 5rem}
+a{color:var(--acc)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+nav.top{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.86rem;padding-bottom:1.1rem;
+margin-bottom:2rem;border-bottom:1px solid var(--rule)}
+nav.top a{text-decoration:none;color:var(--ink2)}
+nav.top a:hover{color:var(--acc)}
+nav.top .brand{font-family:var(--mono);font-weight:600;color:var(--ink)}
+h1{font-size:2.05rem;line-height:1.15;letter-spacing:-.02em;margin:.2rem 0 .6rem;text-wrap:balance}
+h2{font-size:1.28rem;letter-spacing:-.01em;margin:2.4rem 0 .7rem}
+h3{font-size:1.03rem;margin:1.7rem 0 .4rem}
+p{margin:.75rem 0}
+.lede{font-size:1.1rem;color:var(--ink2);margin-bottom:1.6rem}
+code{font-family:var(--mono);font-size:.87em;background:var(--soft);padding:.12em .38em;border-radius:3px}
+pre{background:var(--soft);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font-size:.86rem}
+pre code{background:none;padding:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.07em;padding:.16rem .45rem;border-radius:3px;background:var(--soft);color:var(--ink3)}
+.tag.critical{background:var(--critbg);color:var(--crit)}
+.tag.warning{background:var(--warnbg);color:var(--warn)}
+.tag.info{background:var(--infobg);color:var(--info)}
+.tag.acc{background:var(--accbg);color:var(--acc)}
+.meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.3rem}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:1rem 1.15rem;margin:1rem 0}
+.card h3{margin-top:0}
+.fix{border-left:3px solid var(--acc);background:var(--accbg);padding:.85rem 1.05rem;border-radius:0 6px 6px 0;margin:1rem 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:1rem 0}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.scroll{overflow-x:auto}
+ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
+ul.plain li{display:flex;gap:.7rem;align-items:baseline}
+ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
+ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
+footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
+font-size:.85rem;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top">
+  <a class="brand" href="../../ru/index.html">indexgap</a>
+  <a href="../../ru/checks/index.html">Проверки</a>
+  <a href="../../ru/commands/index.html">Команды</a>
+  <a href="../../guide.ru.html">Руководство</a>
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
+  <a class="lang" href="../../checks/index-uncovered.html" hreflang="en" lang="en">English</a>
+</nav>
+
+
+<h1>index uncovered</h1>
+<div class="meta">
+  <span class="tag warning">warning</span> <span class="tag info">info</span>
+  <span class="tag">index-uncovered</span>
+  <span class="tag acc">Покрытие индексов (engines)</span>
+</div>
+<p class="lede">Один из индексов проекта в indexgap engines красный: прогон не подтверждает ни одного факта доступа к нему (выгрузка консоли, главный бот индекса разрешён в robots.txt, бот в логах, замеренные ответы), или его главный бот закрыт в robots.txt, или ему отказывает CDN. Речь об индексах, а не об интерфейсах: ChatGPT, Copilot, DuckDuckGo и Yahoo берут страницы из индекса Bing, Gemini и AI Overviews — из индекса Google, так что один красный индекс прячет все интерфейсы над ним. Глобальные индексы (Google, Bing, Brave, Perplexity, xAI, Apple, Meta) учитываются всегда, региональные (Яндекс, Naver, Seznam, Staan, Baidu) — когда рынки проекта дают им долю. Warning для глобальных индексов и региональных с 10% поиска и больше на рынке проекта, info для остальных. Реестр — indexgap/data/engines_map.json. Находка — о доступе к индексу, а не о позициях или цитированиях в нём.</p>
+
+<h2>Что сообщает indexgap</h2>
+<p>Находка выглядит так:</p>
+<pre><code>warning  index-uncovered  —</code></pre>
+<p>Пояснение в отчёте: Индекс проекта красный: нет ни одного подтверждённого факта доступа к нему, или его бот закрыт.</p>
+<h2>Как исправить</h2><div class="fix"><p>Закрой первый недостающий факт из строки индекса в `indexgap engines`: открой бота в robots.txt и в защите CDN, подключи консоль и передай выгрузку через --indexed, принеси логи (--logs или --visits). Один индекс покрывает все свои интерфейсы: какие — печатает `indexgap markets`.</p></div>
+
+<h2>Как она ведёт себя в масштабе</h2>
+<p>Это находка <b>уровня сайта</b>: она принадлежит сайту, а не отдельной странице, и выдаётся один раз, сколько бы страниц ни проверялось.</p>
+
+<h2>Как её найти</h2>
+<pre><code>indexgap engines --doctor indexgap-doctor.json --cite indexgap-cite.json
+indexgap engines --portfolio portfolio.json</code></pre><p>Подробнее — <a href="../commands/engines.html"><code>indexgap engines</code></a>.</p>
+
+<h2>Другие проверки семейства «Покрытие индексов (engines)»</h2>
+<ul class="plain"><li><a href="no-measure.html">no-measure</a><span>no measure</span></li></ul>
+<p><a href="index.html">Все проверки</a> · <a href="index.html#engines">Покрытие индексов (engines)</a></p>
+
+<footer>
+  <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-21">2026-12-21</time>,
+  для indexgap 3.3.0.</p>
+  <p>indexgap 3.3.0 — контроль качества конвейеров программного SEO.
+  Python 3.9+, только стандартная библиотека. MIT.
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">Исходники на GitHub</a>.</p>
+  <p>Сайт собирается из реестра проверок самого пакета скриптом
+  <code>tools/build_docs.py</code>, поэтому он не может разойтись с кодом, который описывает.</p>
+</footer>
+</div>
+</body>
+</html>

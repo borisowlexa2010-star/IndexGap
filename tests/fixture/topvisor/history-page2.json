@@ -1,0 +1,15 @@
+{
+  "result": {
+    "keywords": [
+      {
+        "id": "80764823",
+        "name": "шаблон счёта",
+        "volume:213:0:1": "90",
+        "positionsData": {
+          "2026-12-14:5046129:1": {"position": 2, "relevant_url": "https://lumenly.example/templates/"}
+        }
+      }
+    ]
+  },
+  "total": 3
+}

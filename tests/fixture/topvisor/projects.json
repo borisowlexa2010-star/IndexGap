@@ -1,0 +1,27 @@
+{
+  "result": [
+    {
+      "id": 5046129,
+      "name": "Lumenly",
+      "url": "https://lumenly.example",
+      "searchers": [
+        {
+          "key": 0,
+          "name": "Яндекс",
+          "enabled": 1,
+          "regions": [
+            {"index": 1, "key": 213, "name": "Москва", "lang": "ru", "device": 0, "depth": 1}
+          ]
+        },
+        {
+          "key": 1,
+          "name": "Google",
+          "enabled": 1,
+          "regions": [
+            {"index": 2, "key": 213, "name": "Москва", "lang": "ru", "device": 0, "depth": 1}
+          ]
+        }
+      ]
+    }
+  ]
+}

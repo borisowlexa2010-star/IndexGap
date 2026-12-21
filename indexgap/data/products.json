@@ -1,6 +1,6 @@
 {
   "source": "Built from IndexGap's own registries, which carry their vendor sources: engines_map.json, markets.json, bots.json, indexnow.json, ai_referrers.json, ai_browsers.json, integrations.json, connectors.json, and the code tables cite.PROVIDERS, prompts.ENGINES, sources.TOOLS and the analytics form; vendor names as those files give them",
-  "date": "2026-12-05",
+  "date": "2026-12-21",
   "_comment": "One entry per search index or AI product with a canonical id. `aliases` lists, per namespace, the id each existing file or code table uses for the product; `index` is the engines_map index its pages come from (null when not published). `not_products` lists ids that those files hold on purpose but that name no search index or AI product. tests/test_data_products.py keeps all of them in step.",
   "kinds": ["search-index", "ai-assistant", "ai-browser", "interface"],
   "namespaces": {
@@ -54,7 +54,7 @@
     {"id": "meta", "title": "Meta AI", "vendor": "Meta", "kind": "ai-assistant", "index": "meta", "aliases": {"engines_map": ["meta"], "bots": ["meta"], "ai_referrers": ["Meta AI"]}},
     {"id": "deepseek", "title": "DeepSeek", "vendor": "DeepSeek", "kind": "ai-assistant", "index": null, "aliases": {"ai_referrers": ["DeepSeek"], "cite": ["deepseek"], "answers": ["deepseek"]}},
     {"id": "alice", "title": "Alice AI", "vendor": "Yandex", "kind": "ai-assistant", "index": "yandex", "aliases": {"engines_map_cite": ["yandex"], "ai_referrers": ["Alice AI"], "ai_browsers": ["yandex-browser"], "cite": ["yandex"], "answers": ["alice"], "analytics_form": ["alice"]}},
-    {"id": "gigachat", "title": "GigaChat", "vendor": "Sber", "kind": "ai-assistant", "index": null, "aliases": {"ai_referrers": ["GigaChat"], "answers": ["gigachat"]}},
+    {"id": "gigachat", "title": "GigaChat", "vendor": "Sber", "kind": "ai-assistant", "index": null, "aliases": {"ai_referrers": ["GigaChat"], "answers": ["gigachat"], "bots": ["gigachat"]}},
     {"id": "kimi", "title": "Kimi", "vendor": "Moonshot AI", "kind": "ai-assistant", "index": null, "aliases": {"ai_referrers": ["Kimi"], "answers": ["kimi"]}},
     {"id": "doubao", "title": "Doubao", "vendor": "ByteDance", "kind": "ai-assistant", "index": null, "aliases": {"ai_referrers": ["Doubao"], "cite": ["doubao"], "answers": ["doubao"]}},
     {"id": "qwen", "title": "Qwen (Tongyi)", "vendor": "Alibaba Cloud", "kind": "ai-assistant", "index": null, "aliases": {"cite": ["qwen"], "answers": ["qwen"]}},
@@ -93,7 +93,7 @@
   "not_products": {
     "bots": {"bytedance": "Bytespider is the vendor's training crawler; bots.json ties it to no single product", "commoncrawl": "an open crawl dataset, not a search index or an assistant"},
     "indexnow": {"internetarchive": "accepts IndexNow, but it is an archive, not a search index"},
-    "integrations": {"cloudflare": "a CDN (logs and bot protection)", "indexnow": "a submission protocol shared by several indexes", "indexnow-key": "the IndexNow protocol key"},
+    "integrations": {"cloudflare": "a CDN (logs and bot protection)", "indexnow": "a submission protocol shared by several indexes", "indexnow-key": "the IndexNow protocol key", "topvisor": "a rank tracker (positions and AI answers from its SERP checks)"},
     "connectors": {"ahrefs": "SEO suite", "dataforseo": "SERP API", "brightdata": "scraping", "crunchbase": "company profiles", "cloudflare": "CDN", "topvisor": "rank tracker", "semrush": "SEO suite", "similarweb": "traffic estimates", "serpstat": "SEO suite", "seranking": "rank tracker", "sistrix": "SEO suite", "spyfu": "SEO suite", "keys-so": "SEO suite"},
     "analytics_form": {"google-ai": "one form option for several Google surfaces (AI Overviews, AI Mode, Gemini); it names no single product", "other": "the Other option"}
   }

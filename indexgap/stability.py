@@ -35,7 +35,8 @@ REMOVAL = "4.0"
 ENV = "INDEXGAP_NO_DEPRECATION"
 
 # Экспериментальные команды: вывод и флаги могут поменяться в минорном выпуске.
-EXPERIMENTAL_COMMANDS = ("analytics", "domain-check", "entity", "listings", "maps", "timeline")
+EXPERIMENTAL_COMMANDS = ("analytics", "domain-check", "entity", "listings", "maps", "timeline",
+                         "topvisor")
 
 # Устаревшие команды → чем заменить. Сейчас таких нет.
 DEPRECATED_COMMANDS: dict = {}

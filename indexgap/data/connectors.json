@@ -1,6 +1,6 @@
 {
-  "source": "Checked on the date below. Cloudflare: developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/ and developers.cloudflare.com/ai-crawl-control/ (read directly). Ahrefs: the tool list and the `doc` schema of the Ahrefs remote MCP connector itself (site-explorer-organic-keywords, gsc-pages, gsc-keywords, gsc-ctr-by-position, site-explorer-top-pages, site-explorer-referring-domains, site-explorer-anchors, bot-analytics-crawled-pages-by-crawler). DataForSEO: docs.dataforseo.com/v3/serp/google/organic/live/advanced/ and /task_get/advanced/ as served by the Context7 documentation mirror (docs.dataforseo.com and mcp.dataforseo.com were not reachable from the checking machine); the MCP address is the one DataForSEO gives for the claude.ai custom connector and was not opened. Brave, Bright Data, Perplexity, Topvisor (unofficial): npm registry metadata and README of @brave/brave-search-mcp-server, @brightdata/mcp, @perplexity-ai/mcp-server, @scom82/topvisor-mcp. Bing (unofficial): PyPI metadata of mcp-server-bwt. Topvisor API: topvisor.com was not reachable; the Context7 mirror of topvisor.com/ru/api/v2-services/ shows snapshots_2 but not the positions_2/history response, so no importer. Crunchbase: listed in the claude.ai connector directory; data.crunchbase.com was not reachable. Semrush, SE Ranking, SISTRIX, Similarweb: developer.semrush.com, seranking.com/api/integrations/mcp, sistrix.com/api/connection-to-chatbot-ai and developers.similarweb.com through the Context7 mirror (the sites were not reachable directly). Serpstat: npm registry metadata and README of @serpstat/serpstat-mcp-server. SpyFu and Keys.so: vendor sites not reachable; npm search only. Rank-tracker position exports (2026-12-05): see indexgap/data/trackers.json — only Ahrefs Rank Tracker is confirmed (API v3 rank-tracker/overview schema); the others are read by aliases.",
-  "date": "2026-12-05",
+  "source": "Checked on the date below. Cloudflare: developers.cloudflare.com/agents/model-context-protocol/mcp-servers-for-cloudflare/ and developers.cloudflare.com/ai-crawl-control/ (read directly). Ahrefs: the tool list and the `doc` schema of the Ahrefs remote MCP connector itself (site-explorer-organic-keywords, gsc-pages, gsc-keywords, gsc-ctr-by-position, site-explorer-top-pages, site-explorer-referring-domains, site-explorer-anchors, bot-analytics-crawled-pages-by-crawler). DataForSEO: docs.dataforseo.com/v3/serp/google/organic/live/advanced/ and /task_get/advanced/ as served by the Context7 documentation mirror (docs.dataforseo.com and mcp.dataforseo.com were not reachable from the checking machine); the MCP address is the one DataForSEO gives for the claude.ai custom connector and was not opened. Brave, Bright Data, Perplexity, Topvisor (unofficial): npm registry metadata and README of @brave/brave-search-mcp-server, @brightdata/mcp, @perplexity-ai/mcp-server, @scom82/topvisor-mcp. Bing (unofficial): PyPI metadata of mcp-server-bwt. Topvisor API (2026-12-21): the Topvisor API v2 pages (intro, first call, paging, errors, qualifiers, fields, projects_2/projects, positions_2/history, keywords_2/keywords) and the API changelog, read through a page-extraction service — see the source of indexgap/data/topvisor.json; indexgap topvisor reads the API directly. Crunchbase: listed in the claude.ai connector directory; data.crunchbase.com was not reachable. Semrush, SE Ranking, SISTRIX, Similarweb: developer.semrush.com, seranking.com/api/integrations/mcp, sistrix.com/api/connection-to-chatbot-ai and developers.similarweb.com through the Context7 mirror (the sites were not reachable directly). Serpstat: npm registry metadata and README of @serpstat/serpstat-mcp-server. SpyFu and Keys.so: vendor sites not reachable; npm search only. Rank-tracker position exports (2026-12-05): see indexgap/data/trackers.json — only Ahrefs Rank Tracker is confirmed (API v3 rank-tracker/overview schema); the others are read by aliases.",
+  "date": "2026-12-21",
   "_comment": "MCP connectors people use next to IndexGap. IndexGap never installs, starts or calls an MCP server: the agent uses the connector, saves the result to a file, and an IndexGap command reads the file offline. mcp: official-remote (a remote server run by the vendor, added as a connector), official-local (a package from the vendor that runs on the user's machine), unofficial (a third-party package — it receives the user's API key, so review its code first), none (IndexGap only needs a key), unknown (no MCP could be confirmed from official pages). env lists a variable only when the vendor or its package documents it. feeds: which IndexGap command reads what the connector produces, and in which format; step is the IndexGap step (index, ctr, serp, links, crawlers, entity, cite, keywords). verified says what was checked and how; pending lists what is not supported yet and why.",
   "connectors": [
     {
@@ -235,11 +235,12 @@
       "mcp_url": "",
       "package": "@scom82/topvisor-mcp",
       "env": [
-        "TOPVISOR_API_KEY"
+        "TOPVISOR_API_KEY",
+        "TOPVISOR_USER_ID"
       ],
       "connect": {
-        "ru": "только неофициальный локальный пакет npm @scom82/topvisor-mcp с TOPVISOR_API_KEY; альтернатива — Topvisor API v2 напрямую",
-        "en": "only the unofficial local npm package @scom82/topvisor-mcp with TOPVISOR_API_KEY; the alternative is the Topvisor API v2 directly"
+        "ru": "официального MCP нет, есть неофициальный локальный пакет npm @scom82/topvisor-mcp с TOPVISOR_API_KEY. Вместо него — indexgap topvisor: Topvisor API v2 напрямую с TOPVISOR_API_KEY и TOPVISOR_USER_ID",
+        "en": "no official MCP, only the unofficial local npm package @scom82/topvisor-mcp with TOPVISOR_API_KEY. Use indexgap topvisor instead: the Topvisor API v2 directly with TOPVISOR_API_KEY and TOPVISOR_USER_ID"
       },
       "feeds": [
         {
@@ -257,6 +258,22 @@
             "ru": "выгрузка позиций Topvisor «Позиции → Экспорт»: ключ, позиция, адрес, частота — разрыв по полосам позиций; то же читает ctr-gap --positions; формат не сверен с документацией: столбцы по синонимам, трекер — по шапке или метке",
             "en": "a Topvisor Rankings → Export positions export: keyword, position, URL, volume — the gap by position band; ctr-gap --positions reads the same; format not checked against the documentation: columns by aliases, the tracker by header or label"
           }
+        },
+        {
+          "step": "keywords",
+          "command": "indexgap topvisor positions --project-id ID --fetch → indexgap plan --positions topvisor=topvisor-positions.csv",
+          "format": {
+            "ru": "CSV, который пишет indexgap topvisor positions из ответа API get/positions_2/history: keyword, position, url, volume, date, engine, region, topvisor_region_index — по строке на ключ, регион и дату; то же читает ctr-gap --positions",
+            "en": "a CSV written by indexgap topvisor positions from the API get/positions_2/history response: keyword, position, url, volume, date, engine, region, topvisor_region_index — a row per keyword, region and date; ctr-gap --positions reads the same"
+          }
+        },
+        {
+          "step": "cite",
+          "command": "indexgap topvisor answers --project-id ID --fetch → indexgap cite --import-answers topvisor-answers.json",
+          "format": {
+            "ru": "JSON ответов ИИ, который пишет indexgap topvisor answers из полей sf_ai_overview_title, sf_ai_overview_body, sf_ai_overview_links метода get/keywords_2/keywords: движок alice для регионов Яндекса и aioverview для Google, способ сбора browser; вопросы prompts.csv должны совпадать с ключами проекта",
+            "en": "a JSON of AI answers written by indexgap topvisor answers from the sf_ai_overview_title, sf_ai_overview_body, sf_ai_overview_links fields of get/keywords_2/keywords: engine alice for Yandex regions and aioverview for Google, collected via browser; the prompts.csv prompts must match the project's keywords"
+          }
         }
       ],
       "safety": {
@@ -264,12 +281,12 @@
         "en": "a third-party server receives the Topvisor API key: read its code before running it and pin the version. IndexGap neither installs nor runs it"
       },
       "verified": {
-        "ru": "пакет, автор и переменная TOPVISOR_API_KEY — по метаданным и README в реестре npm (пакет помечен автором как неофициальный)",
-        "en": "package, author and the TOPVISOR_API_KEY variable from npm registry metadata and README (the author marks it unofficial)"
+        "ru": "пакет, автор и переменная TOPVISOR_API_KEY — по метаданным и README в реестре npm (пакет помечен автором как неофициальный). Topvisor API v2 (2026-12-21) — по документации topvisor.com/ru/api: адрес https://api.topvisor.com/v2/json/<оператор>/<сервис>/<метод>, POST, заголовки User-Id и Authorization: bearer <ключ>, постраничная выборка limit/offset/nextOffset, positionsData «дата:проект:индекс региона», поля ответов ИИ sf_ai_overview_* (источники — indexgap/data/topvisor.json)",
+        "en": "package, author and the TOPVISOR_API_KEY variable from npm registry metadata and README (the author marks it unofficial). Topvisor API v2 (2026-12-21) from the topvisor.com/ru/api documentation: the address https://api.topvisor.com/v2/json/<operator>/<service>/<method>, POST, the User-Id and Authorization: bearer <key> headers, limit/offset/nextOffset paging, positionsData keyed \"date:project:region index\", the sf_ai_overview_* AI answer fields (sources in indexgap/data/topvisor.json)"
       },
       "pending": {
-        "ru": "выгрузка позиций читается по синонимам, но ответ API positions_2/history не импортируется: он не сверен с документацией (topvisor.com недоступен с проверяющей машины)",
-        "en": "the positions export is read by aliases, but the API positions_2/history response is not imported: it was not checked against the documentation (topvisor.com was not reachable from the checking machine)"
+        "ru": "API positions и answers не прогнаны на живом аккаунте (ключа нет): поля ПС и регионов в ответе show_searchers_and_regions, имя поля частоты в ответе и то, отдают ли поля sf_ai_overview_* быстрый ответ Алисы AI для регионов Яндекса, читаются терпимо и не подтверждены; выгрузка позиций из интерфейса по-прежнему читается по синонимам",
+        "en": "the API positions and answers were not run against a live account (no key): the searcher and region fields of show_searchers_and_regions, the name of the volume field in the response and whether the sf_ai_overview_* fields carry the Alice AI quick answer for Yandex regions are read tolerantly and unconfirmed; the positions export from the web UI is still read by aliases"
       }
     },
     {

@@ -578,7 +578,8 @@ class TestRegistry(unittest.TestCase):
 
     def test_xai_is_not_recognised_without_a_vendor_page(self):
         data = refdata.load("bots.json")
-        self.assertEqual([u["index"] for u in data["unverified"]], ["xai"])
+        # 3.3: GigaChat — тоже без страницы краулера у Сбера.
+        self.assertEqual([u["index"] for u in data["unverified"]], ["xai", "gigachat"])
         self.assertNotIn("xai", set(crawlers.INDEX.values()))
         self.assertEqual(crawlers.identify("Mozilla/5.0 (compatible; GrokBot/1.0)"), ())
         self.assertEqual(data["no_bot"][0]["index"], "brave")

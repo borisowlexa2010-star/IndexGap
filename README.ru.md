@@ -96,7 +96,12 @@ API Bing, а `doctor --market CN --send` отправляет китайские
 **6. Спрос без страницы.** `ctr-gap` находит сниппеты ниже собственной кривой
 CTR и намерения запросов (цена, «X vs Y», альтернативы), у которых есть показы,
 но нет страницы. `plan` разбирает семантику до того, как сгенерирована хоть
-одна страница; оба читают выгрузки трекеров позиций через `--positions`.
+одна страница; оба читают выгрузки трекеров позиций через `--positions`. Для
+русскоязычного рынка `topvisor` читает Topvisor API напрямую
+(`TOPVISOR_API_KEY`, `TOPVISOR_USER_ID`): `topvisor positions --project-id ID
+--fetch` пишет CSV позиций в Яндексе и Google для `--positions`, а
+`topvisor answers` — тексты ответов Алисы AI и AI Overviews для
+`cite --import-answers`.
 
 ## Поисковики, ИИ и рынки
 
@@ -132,7 +137,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -143,7 +148,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.2.0
+  rev: v3.3.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

@@ -152,6 +152,7 @@ settings = _LazyModule("settings", "settings")
 sources = _LazyModule("sources", "sources")
 stacks = _LazyModule("stacks", "stacks")
 yandex_webmaster = _LazyModule("yandex_webmaster", "yandex_webmaster")
+topvisor = _LazyModule("topvisor", "topvisor")
 gsc = _LazyModule("gsc", "gsc")
 diffs = _LazyModule("diffs", "diff")
 pagetypes = _LazyModule("pagetypes", "pagetypes")
@@ -493,6 +494,82 @@ def cmd_bing(args):
     if result["left"]:
         print(tr("  не поместились в квоту: {a0} — Bing узнает о них через IndexNow",
                  a0=len(result["left"])))
+    return 0
+
+
+def cmd_topvisor(args):
+    """`topvisor projects|positions|answers`: чтение Topvisor API, только с --fetch."""
+    regions = topvisor.region_indexes(args.regions)
+    since, until = topvisor.window(args.since, args.until)
+    if args.action != "projects" and not args.project_id:
+        raise SourceError(tr("topvisor {a0}: нужен --project-id — номер проекта Топвизора "
+                             "(его печатает indexgap topvisor projects).", a0=args.action))
+    if args.project_id and not str(args.project_id).strip().isdigit():
+        raise SourceError(tr("--project-id: номер проекта Топвизора числом, а не «{a0}»",
+                             a0=args.project_id))
+    project_id = int(args.project_id) if args.project_id else None
+    out = args.out or {"positions": "topvisor-positions.csv",
+                       "answers": "topvisor-answers.json"}.get(args.action, "")
+    if not args.fetch:
+        print(tr("Topvisor API, пробный прогон: в сеть не хожу. С --fetch уйдут эти запросы "
+                 "(бесплатно; ключ — {a0}, пользователь — {a1}):",
+                 a0=topvisor.key_env(), a1=topvisor.user_env()))
+        for request in topvisor.dry_run(args.action, project_id, regions, since, until):
+            print(f"  POST {request['url']}")
+            for name, value in request["headers"].items():
+                print(f"    {name}: {value}")
+            print("    " + json.dumps(request["body"], ensure_ascii=False))
+        if out:
+            print(tr("  Результат лёг бы в {a0}", a0=out))
+        return 0
+    if args.action == "projects":
+        result = topvisor.projects()
+        if result["stopped"]:
+            print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+            return 1
+        print(tr("Topvisor: проектов {a0}", a0=len(result["projects"])))
+        for project in result["projects"]:
+            print(f"  {project['id']}  {project['name']}  {project['url']}")
+            for region in project["regions"]:
+                print(tr("    регион {a0}: {a1}, {a2} (ключ {a3}, язык {a4}, устройство {a5})",
+                         a0=region["index"], a1=region["engine"], a2=region["name"],
+                         a3=region["region_key"], a4=region["lang"] or "—",
+                         a5=region["device"]))
+        if out:
+            _write_json(out, result)
+            print(tr("  JSON → {a0}", a0=out))
+        return 0
+    if args.action == "positions":
+        result = topvisor.positions(project_id, regions, since, until)
+        if result["rows"]:
+            topvisor.write_positions(out, result["rows"])
+        print(tr("Topvisor, позиции проекта {a0} за {a1} — {a2}: строк {a3}, ключей {a4}, "
+                 "дат {a5}", a0=project_id, a1=since, a2=until, a3=len(result["rows"]),
+                 a4=len({r["keyword"].lower() for r in result["rows"]}),
+                 a5=len(result["dates"])))
+        if result["rows"]:
+            print(tr("  CSV → {a0}; дальше: indexgap plan --positions topvisor={a0} или "
+                     "indexgap ctr-gap … --positions topvisor={a0}", a0=out))
+        if result["stopped"]:
+            print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+            return 1
+        return 0
+    result = topvisor.answers(project_id, regions, since, until)
+    if result["answers"] or result["date"]:
+        topvisor.write_answers(out, result, project_id)
+        print(tr("Topvisor, ответы ИИ проекта {a0} на {a1}: ключей {a2}, ответов {a3} "
+                 "(Алиса AI — alice, Google AI Overviews — aioverview)",
+                 a0=project_id, a1=result["date"], a2=result["keywords"],
+                 a3=len(result["answers"])))
+        print(tr("  JSON → {a0}; дальше: indexgap cite --import-answers {a0} --prompts "
+                 "prompts.csv --brand brand.json — вопросы набора должны совпадать с "
+                 "ключами проекта", a0=out))
+        if not result["answers"]:
+            print(tr("  Ответов нет: в проекте не включён сбор ответов ИИ или блока не "
+                     "было. Тексты Топвизор хранит один месяц."))
+    if result["stopped"]:
+        print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+        return 1
     return 0
 
 
@@ -2429,7 +2506,7 @@ def preset_language(argv=None):
 COMMAND_GROUPS = (
     (N_("Каждый день"), ("status", "init", "check", "diff", "brief", "sitemap", "indexnow")),
     (N_("Индексация"), ("doctor", "engines", "markets", "bing", "crawlers", "ctr-gap",
-                        "timeline", "maps")),
+                        "topvisor", "timeline", "maps")),
     (N_("Видимость в ИИ"), ("cite", "prompts", "analytics", "entity", "listings")),
     (N_("Настройка"), ("integrations", "skills", "mcp", "profiles")),
     (N_("Разовые"), ("plan", "fetch", "portfolio", "domain-check")),
@@ -2498,6 +2575,7 @@ class _RootParser(argparse.ArgumentParser):
 ONLINE_READS = {
     "indexnow": ("--fetch",),
     "bing": ("--fetch",),
+    "topvisor": ("--fetch",),
     "cite": ("--fetch",),
     "listings": ("--fetch",),
     "domain-check": ("--fetch",),
@@ -2834,7 +2912,7 @@ def _add_alias_parsers(sub):
 
 
 def _add_submit_parsers(sub):
-    """Отправка в поисковики: indexnow, bing."""
+    """Отправка в поисковики: indexnow, bing; чтение Topvisor API: topvisor."""
     p = sub.add_parser("indexnow",
                        help=tr("IndexNow для проекта или всего портфеля: setup — ключ и файл "
                                "ключа, push — изменившиеся адреса"))
@@ -2918,6 +2996,33 @@ def _add_submit_parsers(sub):
     p.add_argument("--send", action="store_true",
                    help=tr("submit: действительно отправить; без него — пробный прогон"))
     p.set_defaults(func=cmd_bing)
+
+    p = sub.add_parser("topvisor",
+                       help=tr("Topvisor API: projects — проекты и регионы; positions — "
+                               "позиции в CSV для plan и ctr-gap; answers — ответы Алисы AI "
+                               "и AI Overviews для cite --import-answers"))
+    p.add_argument("action", choices=("projects", "positions", "answers"),
+                   help=tr("projects — проекты, поисковики и индексы регионов; positions — "
+                           "история позиций; answers — тексты ответов ИИ по ключам"))
+    p.add_argument("--project-id", default="", metavar="ID",
+                   help=tr("номер проекта Топвизора; для positions и answers"))
+    p.add_argument("--regions", default="", metavar="1,2",
+                   help=tr("индексы регионов проекта через запятую; по умолчанию все "
+                           "включённые"))
+    p.add_argument("--from", dest="since", default="", metavar="YYYY-MM-DD",
+                   help=tr("начало периода; по умолчанию 30 дней назад"))
+    p.add_argument("--to", dest="until", default="", metavar="YYYY-MM-DD",
+                   help=tr("конец периода; по умолчанию сегодня. answers берёт последнюю "
+                           "дату проверки в периоде"))
+    p.add_argument("--out", default="",
+                   help=tr("файл результата: positions — CSV (по умолчанию "
+                           "topvisor-positions.csv), answers — JSON (topvisor-answers.json), "
+                           "projects — JSON по желанию"))
+    p.add_argument("--fetch", action="store_true",
+                   help=tr("действительно сходить в Topvisor API; без него — пробный "
+                           "прогон, который печатает запросы"))
+    _online(p, "topvisor")
+    p.set_defaults(func=cmd_topvisor)
 
 
 def _add_visibility_parsers(sub):

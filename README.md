@@ -92,7 +92,11 @@ and builds a pack for collecting answers by hand.
 **6. Demand without a page.** `ctr-gap` finds snippets below your own CTR curve
 and query intents (pricing, "X vs Y", alternatives) that have impressions and
 no page to serve them. `plan` audits the keyword set before a single page is
-generated; both read rank-tracker exports with `--positions`.
+generated; both read rank-tracker exports with `--positions`. For the Russian
+market `topvisor` reads the Topvisor API directly (`TOPVISOR_API_KEY`,
+`TOPVISOR_USER_ID`): `topvisor positions --project-id ID --fetch` writes a
+Yandex and Google rankings CSV for `--positions`, and `topvisor answers` writes
+the Alice AI and AI Overviews answer texts for `cite --import-answers`.
 
 ## Search engines, AI and markets covered
 
@@ -128,7 +132,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -139,7 +143,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.2.0
+  rev: v3.3.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

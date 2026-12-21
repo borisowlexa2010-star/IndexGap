@@ -1,0 +1,45 @@
+{
+  "source": "Topvisor API v2 documentation, read on the date below through a page-extraction service (topvisor.com is not reachable from the checking machine directly): https://topvisor.com/ru/api/v2/intro/ (POST to https://api.topvisor.com, URL v2/json/<operator>/<service>/<method>, headers User-Id and Authorization: bearer <key>, response {result, nextOffset, total, errors, messages}, at most 10 000 results per request, 5 concurrent requests per IP and per User-Id, HTTP 429 above that), https://topvisor.com/ru/api/v2/first-call/ (the same headers in a full POST example), https://topvisor.com/ru/api/v2/basics/headers/ (how to get a key; the key needs a topped-up balance), https://topvisor.com/ru/api/v2/basic-params/paging/ (limit default and maximum 10 000, offset, nextOffset absent on the last page), https://topvisor.com/ru/api/v2/errors/ (result null and errors [{string, detail, code}]), https://topvisor.com/ru/api/v2/fields/qualifiers/ (composite fields: name:qualifier:… with qualifiers in alphabetical order of their names), https://topvisor.com/ru/api/v2/fields/ (searcher_key 0 Yandex, 1 Google, 4 YouTube, 5 Bing, 7 Seznam, 8 AppStore, 9 GooglePlay, 20 Yandex.com, 21 Yandex.com.tr — the value list through the Context7 mirror of the same page; region_index is one searcher_key + region_key + region_lang set of a project; volume types: Yandex 1 base, 2 \"...\", 3 \"!...\", 5 [...], 6 [!...], Google 3), https://topvisor.com/ru/api/projects-2/projects/get/ (show_searchers_and_regions; the region index is in the field index), https://topvisor.com/ru/api/projects-2/projects/ (project fields id, name, url), https://topvisor.com/ru/api/positions-2/get-history/ (project_id, regions_indexes, date1/date2 or dates, type_range 0 for the whole period, positions_fields position/relevant_url/snippet/visitors, fields volume:<region_key>:<searcher_key>:<type>, limit; result.keywords[N].positionsData[\"date:projectId:regionIndex\"] = {position: int or \"--\", relevant_url, visitors}, existsDates with show_exists_dates=1; AI answer texts are read with get/keywords_2/keywords), https://topvisor.com/ru/api/keywords-2/keywords/get/ (texts of Google AI Overviews and Alice AI quick answers through fields; example serp_features_by_check:2026-06-01:123456:2), https://topvisor.com/ru/api/keywords-2/keywords/ (fields sf_ai_overview_title, sf_ai_overview_body, sf_ai_overview_links — composite), https://journal.topvisor.com/ru/pro-topvisor/api-changelog/ (winter 2026: the AI Overview text and links moved from serp_features_by_check to sf_ai_overview_title, sf_ai_overview_body, sf_ai_overview_links; autumn 2026: projects_2/projects limit 1000 with additional parameters), https://topvisor.com/ru/support/rankings/serp-features/ (AI answer texts are kept one month; collecting them is a project setting), and the official OpenAPI schema github.com/topvisor/topvisor-openapi src/json/Models/Keywords.json (the qualifiers of sf_ai_overview_* and position are date, project_id, region_index) and src/json/Projects_2/Methods/Projects/Get.json (show_searchers_and_regions: 1 enabled, 2 all).",
+  "date": "2026-12-21",
+  "_comment": "Topvisor API v2 for `indexgap topvisor`. Only reads (get operator); without --fetch nothing goes to the network. confirmed lists what the pages above state; unconfirmed lists what the package assumes and prints as such.",
+  "api": "https://api.topvisor.com/v2/json",
+  "key_env": "TOPVISOR_API_KEY",
+  "user_env": "TOPVISOR_USER_ID",
+  "user_header": "User-Id",
+  "auth_scheme": "bearer",
+  "page_limit": 10000,
+  "max_pages": 200,
+  "methods": {
+    "projects": "get/projects_2/projects",
+    "history": "get/positions_2/history",
+    "keywords": "get/keywords_2/keywords"
+  },
+  "searchers": {
+    "0": "yandex",
+    "1": "google",
+    "4": "youtube",
+    "5": "bing",
+    "7": "seznam",
+    "8": "appstore",
+    "9": "googleplay",
+    "20": "yandex",
+    "21": "yandex"
+  },
+  "volume_type": {"0": 1, "1": 3, "20": 1, "21": 1},
+  "not_ranked": "--",
+  "answers": {
+    "engines": {"0": "alice", "20": "alice", "21": "alice", "1": "aioverview"},
+    "fields": ["sf_ai_overview_title", "sf_ai_overview_body", "sf_ai_overview_links"],
+    "legacy_field": "serp_features_by_check",
+    "collected_via": "browser",
+    "kept_days": 30
+  },
+  "confirmed": {
+    "ru": "адрес, заголовки User-Id и Authorization: bearer, POST, постраничная выборка, формат ошибок, positionsData с ключом «дата:проект:индекс региона» и позицией числом или «--», поля sf_ai_overview_* с определителями дата, проект, индекс региона",
+    "en": "address, the User-Id and Authorization: bearer headers, POST, paging, the error format, positionsData keyed \"date:project:region index\" with the position as a number or \"--\", the sf_ai_overview_* fields with the date, project and region index qualifiers"
+  },
+  "unconfirmed": {
+    "ru": "не сверено с живым ответом (ключа нет): поля ПС и регионов в ответе show_searchers_and_regions (читаются key/searcher_key, index, key/region_key, name, lang, device), имя составного поля частоты в ответе (volume:…), отдают ли поля sf_ai_overview_* быстрый ответ Алисы AI для регионов Яндекса — документация называет оба блока, а поля — только AI Overview",
+    "en": "not checked against a live response (no key): the searcher and region fields of show_searchers_and_regions (read as key/searcher_key, index, key/region_key, name, lang, device), the name of the composite volume field in the response (volume:…), and whether the sf_ai_overview_* fields carry the Alice AI quick answer for Yandex regions — the docs name both blocks, the fields name only AI Overview"
+  }
+}

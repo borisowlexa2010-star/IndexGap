@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>indexgap — контроль качества программного SEO</title>
+<meta name="description" content="Открытый CLI для аудита программного SEO: сверка чисел с датасетом, поломки шаблона, почти-дубли и hreflang. Python, без зависимостей.">
+<link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/ru/index.html">
+<link rel="alternate" hreflang="en" href="https://borisowlexa2010-star.github.io/IndexGap/index.html">
+<link rel="alternate" hreflang="ru" href="https://borisowlexa2010-star.github.io/IndexGap/ru/index.html">
+<link rel="alternate" hreflang="x-default" href="https://borisowlexa2010-star.github.io/IndexGap/index.html">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:title" content="indexgap — контроль качества программного SEO">
+<meta property="og:description" content="Открытый CLI для аудита программного SEO: сверка чисел с датасетом, поломки шаблона, почти-дубли и hreflang. Python, без зависимостей.">
+<meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/ru/index.html">
+<meta property="og:image" content="https://borisowlexa2010-star.github.io/IndexGap/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="author" content="Alexey Borisov">
+<script type="application/ld+json">{
+ "@context":"https://schema.org","@type":"TechArticle",
+ "headline":"indexgap — контроль качества программного SEO","description":"Открытый CLI для аудита программного SEO: сверка чисел с датасетом, поломки шаблона, почти-дубли и hreflang. Python, без зависимостей.",
+ "url":"https://borisowlexa2010-star.github.io/IndexGap/ru/index.html","inLanguage":"ru",
+ "datePublished":"2026-08-29","dateModified":"2026-12-21",
+ "author":{"@type":"Person","name":"Alexey Borisov"},
+ "publisher":{"@type":"Organization","name":"indexgap"},
+ "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
+}</script>
+<style>
+:root{--paper:#f7f8f8;--card:#fff;--soft:#eceff0;--ink:#151c1e;--ink2:#42504f;
+--ink3:#70807e;--rule:#d6dedd;--acc:#0d6b60;--accbg:#dbebe8;
+--crit:#9c3a25;--critbg:#f5ded8;--warn:#8a5410;--warnbg:#f3e7d2;--info:#3a5f7a;--infobg:#dee8ef;
+--mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}}
+:root[data-theme=dark]{
+--paper:#0f1615;--card:#161e1d;--soft:#1c2625;--ink:#e2eae8;--ink2:#a6b4b1;
+--ink3:#798683;--rule:#283432;--acc:#53c2ad;--accbg:#15322c;
+--crit:#e28b72;--critbg:#37211b;--warn:#d9a463;--warnbg:#32271a;--info:#8fb6cf;--infobg:#1b2831;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);
+font-size:17px;line-height:1.62;-webkit-font-smoothing:antialiased}
+.wrap{max-width:52rem;margin:0 auto;padding:2rem 1.25rem 5rem}
+a{color:var(--acc)}
+a:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:2px}
+nav.top{display:flex;gap:1.1rem;flex-wrap:wrap;font-size:.86rem;padding-bottom:1.1rem;
+margin-bottom:2rem;border-bottom:1px solid var(--rule)}
+nav.top a{text-decoration:none;color:var(--ink2)}
+nav.top a:hover{color:var(--acc)}
+nav.top .brand{font-family:var(--mono);font-weight:600;color:var(--ink)}
+h1{font-size:2.05rem;line-height:1.15;letter-spacing:-.02em;margin:.2rem 0 .6rem;text-wrap:balance}
+h2{font-size:1.28rem;letter-spacing:-.01em;margin:2.4rem 0 .7rem}
+h3{font-size:1.03rem;margin:1.7rem 0 .4rem}
+p{margin:.75rem 0}
+.lede{font-size:1.1rem;color:var(--ink2);margin-bottom:1.6rem}
+code{font-family:var(--mono);font-size:.87em;background:var(--soft);padding:.12em .38em;border-radius:3px}
+pre{background:var(--soft);padding:.9rem 1rem;border-radius:6px;overflow-x:auto;font-size:.86rem}
+pre code{background:none;padding:0}
+.tag{display:inline-block;font-family:var(--mono);font-size:.7rem;text-transform:uppercase;
+letter-spacing:.07em;padding:.16rem .45rem;border-radius:3px;background:var(--soft);color:var(--ink3)}
+.tag.critical{background:var(--critbg);color:var(--crit)}
+.tag.warning{background:var(--warnbg);color:var(--warn)}
+.tag.info{background:var(--infobg);color:var(--info)}
+.tag.acc{background:var(--accbg);color:var(--acc)}
+.meta{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.3rem}
+.card{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:1rem 1.15rem;margin:1rem 0}
+.card h3{margin-top:0}
+.fix{border-left:3px solid var(--acc);background:var(--accbg);padding:.85rem 1.05rem;border-radius:0 6px 6px 0;margin:1rem 0}
+table{width:100%;border-collapse:collapse;font-size:.92rem;margin:1rem 0}
+th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-family:var(--mono);font-size:.72rem;text-transform:uppercase;letter-spacing:.07em;color:var(--ink3)}
+.scroll{overflow-x:auto}
+ul.plain{list-style:none;padding:0;margin:1rem 0;display:grid;gap:.5rem}
+ul.plain li{display:flex;gap:.7rem;align-items:baseline}
+ul.plain a{font-family:var(--mono);font-size:.88rem;text-decoration:none;flex:none}
+ul.plain span{color:var(--ink2);font-size:.9rem}
+blockquote{margin:1rem 0;padding:.1rem 1rem;border-left:3px solid var(--rule);color:var(--ink2)}
+hr{border:0;border-top:1px solid var(--rule);margin:2.4rem 0}
+nav.toc{background:var(--card);border:1px solid var(--rule);border-radius:7px;padding:.4rem 1.15rem;margin:1.4rem 0}
+nav.toc h2{margin:.6rem 0 .2rem;font-size:1rem}
+nav.toc ul{margin:.3rem 0 .6rem;padding-left:1.2rem;font-size:.92rem}
+footer{margin-top:4rem;padding-top:1.2rem;border-top:1px solid var(--rule);
+font-size:.85rem;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav class="top">
+  <a class="brand" href="../ru/index.html">indexgap</a>
+  <a href="../ru/checks/index.html">Проверки</a>
+  <a href="../ru/commands/index.html">Команды</a>
+  <a href="../guide.ru.html">Руководство</a>
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
+  <a class="lang" href="../index.html" hreflang="en" lang="en">English</a>
+</nav>
+
+
+<h1>Контроль качества конвейеров программного SEO</h1>
+<p class="lede">Вы сгенерировали три тысячи страниц из датасета. Они лежат на диске,
+они в sitemap, а трафика нет. indexgap говорит, где они потерялись, — и какие числа на
+этих страницах ваш генератор выдумал.</p>
+
+<pre><code>pipx install indexgap
+cd your-project
+indexgap init
+indexgap check</code></pre>
+
+<h2>Проверка, которой нет больше нигде</h2>
+<p>Любой общий аудитор сайта скажет, что страница тонкая или title повторяется. Ни один
+не скажет, что на странице про визу стоит срок оформления, которого нет в строке данных,
+из которой она собрана. indexgap сравнивает числа на каждой странице с её строкой
+датасета, и вокруг этой проверки построен весь остальной пакет.</p>
+<p>Поэтому же <b>indexgap никогда не пишет текст страниц</b>. Если бы числа подставлял
+сам пакет, проверка проверяла бы собственный вывод и навсегда оставалась бы зелёной.</p>
+
+<h2>Что он ищет</h2>
+<ul class="plain"><li><a href="checks/index.html#invented-facts">Выдуманные факты</a><span>проверок: 11</span></li><li><a href="checks/index.html#indexing">Индексация и доступность</a><span>проверок: 16</span></li><li><a href="checks/index.html#content">Качество текста в масштабе</a><span>проверок: 8</span></li><li><a href="checks/index.html#head">Title, description и заголовки</a><span>проверок: 21</span></li><li><a href="checks/index.html#hreflang">hreflang и языковые версии</a><span>проверок: 17</span></li><li><a href="checks/index.html#aeo">ИИ-поиск и извлечение ответа</a><span>проверок: 17</span></li><li><a href="checks/index.html#robots">robots.txt и sitemap</a><span>проверок: 9</span></li><li><a href="checks/index.html#markets">Рынки и поисковики (doctor)</a><span>проверок: 2</span></li><li><a href="checks/index.html#engines">Покрытие индексов (engines)</a><span>проверок: 2</span></li><li><a href="checks/index.html#indexnow">IndexNow (doctor, portfolio)</a><span>проверок: 1</span></li><li><a href="checks/index.html#china">Материковый Китай и Baidu (doctor --market CN)</a><span>проверок: 5</span></li><li><a href="checks/index.html#bots">Поисковые и ИИ-боты (doctor --probe-bots, crawlers --import-format)</a><span>проверок: 2</span></li><li><a href="checks/index.html#freshness">Свежесть</a><span>проверок: 4</span></li><li><a href="checks/index.html#deploy">Что ломает деплой (indexgap diff)</a><span>проверок: 9</span></li><li><a href="checks/index.html#attribution">Учёт трафика из ИИ (check --forms)</a><span>проверок: 1</span></li><li><a href="checks/index.html#domains">Домен перед покупкой (domain-check)</a><span>проверок: 9</span></li><li><a href="checks/index.html#ctr">CTR (indexgap ctr-gap)</a><span>проверок: 2</span></li><li><a href="checks/index.html#measure">Замер ответов ИИ (prompts и cite --import-answers)</a><span>проверок: 10</span></li><li><a href="checks/index.html#entity">Бренд вне сайта (entity и cite --common-crawl)</a><span>проверок: 2</span></li><li><a href="checks/index.html#maps">Карты (indexgap maps)</a><span>проверок: 2</span></li><li><a href="checks/index.html#business">Типы бизнеса и покрытие страниц (check --profile)</a><span>проверок: 12</span></li></ul>
+<p><a href="checks/index.html">Все проверки (162) →</a></p>
+
+<h2>Находка — ещё не задача</h2>
+<p>На живом каталоге из 2 970 страниц аудит выдаёт 6 074 находки.
+<a href="commands/brief.html"><code>indexgap brief</code></a> превращает их в 966
+нарядов: находка, которая срабатывает почти на каждой странице, — это один дефект
+шаблона, а кластер из 24 почти-дублей — одно решение, а не 24.</p>
+
+<h2>Команды</h2>
+<p>От проверки файла ключей до появления первой страницы, через сам аудит, до воронки
+«обход — индекс» и замера того, цитирует ли вас ИИ-поиск.
+<a href="commands/index.html">Все команды (28) →</a></p>
+<p><a href="../guide.ru.html">Руководство</a> — длинная версия README: каждая команда
+подробно, CI, воронка и то, чего пакет не обещает.</p>
+
+<h2>Сколько стоит запуск</h2>
+<p>Python 3.9 и новее, только стандартная библиотека. Ни зависимостей, ни ключей API, ни
+телеметрии, ни аккаунта. Без явного флага ничего не уходит с вашей машины. Единственной
+команде, которая опрашивает ИИ-поисковики, нужны ваши ключи, и без <code>--send</code>
+она ничего не отправляет. Лицензия MIT.</p>
+
+<footer>
+  <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-21">2026-12-21</time>,
+  для indexgap 3.3.0.</p>
+  <p>indexgap 3.3.0 — контроль качества конвейеров программного SEO.
+  Python 3.9+, только стандартная библиотека. MIT.
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">Исходники на GitHub</a>.</p>
+  <p>Сайт собирается из реестра проверок самого пакета скриптом
+  <code>tools/build_docs.py</code>, поэтому он не может разойтись с кодом, который описывает.</p>
+</footer>
+</div>
+</body>
+</html>
