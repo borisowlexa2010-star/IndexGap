@@ -129,6 +129,7 @@ sitemap, на которые не ведёт ни одна ссылка. Есл�
 | `robots-blocks-page` | правило Disallow в robots.txt закрывает страницу из сборки (critical) |
 | `ai-crawler-blocked`, `robots-blocks-all` | robots.txt закрывает нужного краулера или весь сайт |
 | `robots-unreadable`, `no-robots`, `robots-no-sitemap` | robots.txt не прочитан, не найден или без строки `Sitemap:` |
+| `robots-yandex-unsupported`, `robots-clean-param-invalid`, `robots-clean-param-redundant` | robots.txt глазами Яндекса: больше 500 КБ, кириллица, Host и Crawl-delay (Яндекс не называет их поддерживаемыми), Clean-param не по синтаксису или только из utm_*, ysclid, yrclid |
 | `img-no-alt` | изображения без alt |
 
 robots.txt ищется рядом со страницами и уровнем выше; путь задаётся `--robots`.
@@ -186,7 +187,7 @@ indexgap check --out indexgap-baseline.json                # один раз; ф
 indexgap check --baseline indexgap-baseline.json --strict  # падает только на новых critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.2.0` с `root`, `site`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.3.0` с `root`, `site`,
 необязательными `baseline` и `args`.
 
 ## Перед деплоем
@@ -251,3 +252,28 @@ Canonical или склейка — только для строк с одним
 странице со строкой датасета; если бы их подставлял сам пакет, проверка
 проверяла бы себя. Чисел, которых нет в строке, в починенной странице быть
 не должно — нет данных, нет и раздела.
+
+## Входные файлы через коннекторы данных (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
+
+Самой проверке нужна только сборка. Коннекторы помогают с данными вокруг неё;
+IndexGap остаётся без сети и читает файлы. Перед платным вызовом спроси.
+
+* **Ahrefs** — `gsc-pages`, `gsc-keywords` или `gsc-ctr-by-position` (JSON или
+  CSV, поля как в ответе) → `indexgap ctr-gap`; `site-explorer-organic-keywords`
+  с `serp_features` → `ctr-gap --serp`; CSV из Keywords Explorer
+  (`matching-terms` или `related-terms`) → файл ключей для `indexgap plan`.
+* **DataForSEO `serp_organic_live_advanced`** — ответ по Google →
+  `ctr-gap --serp`. Покрывает только `google`, `bing` и `yahoo`; для выдачи Bing
+  и Yahoo импорта нет.
+* **Сборки нет?** Лучше `indexgap fetch`. Bright Data `web_fetch` умеет отдать
+  страницу как `html`, но без выполнения JavaScript и обрезанной на 40 000
+  символах (остаток дочитай по `snapshot_id` и `start` до сохранения), так что
+  сохранённая страница может отличаться от той, что видит браузер. Tavily
+  (`tavily_extract`) и Exa (`web_fetch_exa`) отдают только Markdown или текст:
+  никогда не подавай их в `indexgap check` — его проверки читают HTML.
+* **Tavily, Exa и Bright Data `search_engine`** (только Bing или Google) импорта
+  в IndexGap не имеют: результат поиска — не вход для проверки.
+
+**Яндекса нет ни в одном из них.** Для Яндекса — выгрузки Яндекс Вебмастера
+(`doctor --indexed yandex=ФАЙЛ`, «Эффективность → Страницы» для `timeline
+--search-performance`) и выгрузка Wordstat как файл ключей для `plan`.

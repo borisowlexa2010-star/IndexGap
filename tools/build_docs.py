@@ -13,6 +13,11 @@
 карточкой в справочнике. Живёт оно в реестре находок пакета
 (`indexgap.findings.TABLE`, поле `why`) рядом с весом, описанием и починкой.
 
+Русская версия — docs/ru/: те же страницы проверок и команд с русскими
+исходниками сообщений, починок и справки и русским «зачем» из
+`indexgap.findings.WHY_RU`. Каждая пара страниц ссылается друг на друга
+взаимными hreflang (ru, en, x-default = en), sitemap.xml перечисляет обе.
+
 Запуск:  python3 tools/build_docs.py
 """
 
@@ -892,12 +897,66 @@ def esc(text: str) -> str:
     return html.escape(text or "", quote=False)
 
 
+# Пары страниц на двух языках: путь → путь версии на другом языке. Заполняет
+# page(); из неё же sitemap.xml берёт альтернативы xhtml:link.
+ALTERNATES = {}
+
+# Подписи шаблона страницы на каждом языке.
+_CHROME = {
+    "en": {"checks": "Checks", "commands": "Commands", "guide": "Guide",
+           "home": "index.html", "checks_href": "checks/index.html",
+           "commands_href": "commands/index.html", "guide_href": "guide.html",
+           "switch": "Русский", "switch_lang": "ru",
+           "by": "By {author}. Updated {date},\n  for indexgap {version}.",
+           "tagline": "indexgap {version} — quality control for programmatic SEO pipelines.\n"
+                      "  Python 3.9+, standard library only. MIT.\n"
+                      '  <a href="{repo}">Source on GitHub</a>.',
+           "generated": "This site is generated from the package's own check registry by\n"
+                        "  <code>tools/build_docs.py</code>, so it cannot drift from the code it "
+                        "documents.",
+           "locale": "en_US"},
+    "ru": {"checks": "Проверки", "commands": "Команды", "guide": "Руководство",
+           "home": "ru/index.html", "checks_href": "ru/checks/index.html",
+           "commands_href": "ru/commands/index.html", "guide_href": "guide.ru.html",
+           "switch": "English", "switch_lang": "en",
+           "by": "Автор — {author}. Обновлено {date},\n  для indexgap {version}.",
+           "tagline": "indexgap {version} — контроль качества конвейеров программного SEO.\n"
+                      "  Python 3.9+, только стандартная библиотека. MIT.\n"
+                      '  <a href="{repo}">Исходники на GitHub</a>.',
+           "generated": "Сайт собирается из реестра проверок самого пакета скриптом\n"
+                        "  <code>tools/build_docs.py</code>, поэтому он не может разойтись с "
+                        "кодом, который описывает.",
+           "locale": "ru_RU"},
+}
+
+
+def _lang_of(path: str) -> str:
+    """Язык страницы по её пути: всё под ru/ и guide.ru.html — русское."""
+    return "ru" if path.startswith("ru/") or path.endswith(".ru.html") else "en"
+
+
 def page(path: str, title: str, description: str, body: str,
-         crumbs: str = "", lang: str = "en") -> None:
-    """Одна страница: свой title, свой description, canonical на себя."""
+         crumbs: str = "", lang: str = "en", alt: str = "") -> None:
+    """Одна страница: свой title, свой description, canonical на себя.
+
+    `alt` — путь той же страницы на другом языке. Тогда обе страницы пары
+    получают взаимные hreflang (ru, en и x-default = en) с абсолютными адресами
+    и переключатель языка в шапке.
+    """
     depth = path.count("/")
     up = "../" * depth
     url = f"{SITE}/{path}"
+    chrome = _CHROME[lang]
+    hreflang = ""
+    switch = ""
+    if alt:
+        ALTERNATES[path] = alt
+        en_path, ru_path = (path, alt) if lang == "en" else (alt, path)
+        hreflang = (f'\n<link rel="alternate" hreflang="en" href="{SITE}/{en_path}">'
+                    f'\n<link rel="alternate" hreflang="ru" href="{SITE}/{ru_path}">'
+                    f'\n<link rel="alternate" hreflang="x-default" href="{SITE}/{en_path}">')
+        switch = (f'\n  <a class="lang" href="{up}{alt}" hreflang="{chrome["switch_lang"]}" '
+                  f'lang="{chrome["switch_lang"]}">{chrome["switch"]}</a>')
     doc = f"""<!doctype html>
 <html lang="{lang}">
 <head>
@@ -905,8 +964,9 @@ def page(path: str, title: str, description: str, body: str,
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title>
 <meta name="description" content="{html.escape(description, quote=True)}">
-<link rel="canonical" href="{url}">
+<link rel="canonical" href="{url}">{hreflang}
 <meta property="og:type" content="article">
+<meta property="og:locale" content="{chrome["locale"]}">
 <meta property="og:title" content="{html.escape(title, quote=True)}">
 <meta property="og:description" content="{html.escape(description, quote=True)}">
 <meta property="og:url" content="{url}">
@@ -917,7 +977,7 @@ def page(path: str, title: str, description: str, body: str,
 <meta name="author" content="{AUTHOR}">
 <script type="application/ld+json">{{
  "@context":"https://schema.org","@type":"TechArticle",
- "headline":{json.dumps(title)},"description":{json.dumps(description)},
+ "headline":{json.dumps(title, ensure_ascii=lang == "en")},"description":{json.dumps(description, ensure_ascii=lang == "en")},
  "url":{json.dumps(url)},"inLanguage":"{lang}",
  "datePublished":"{PUBLISHED}","dateModified":"{MODIFIED}",
  "author":{{"@type":"Person","name":"{AUTHOR}"}},
@@ -929,22 +989,18 @@ def page(path: str, title: str, description: str, body: str,
 <body>
 <div class="wrap">
 <nav class="top">
-  <a class="brand" href="{up}index.html">indexgap</a>
-  <a href="{up}checks/index.html">Checks</a>
-  <a href="{up}commands/index.html">Commands</a>
-  <a href="{up}guide.html">Guide</a>
-  <a href="{REPO}">GitHub</a>
+  <a class="brand" href="{up}{chrome["home"]}">indexgap</a>
+  <a href="{up}{chrome["checks_href"]}">{chrome["checks"]}</a>
+  <a href="{up}{chrome["commands_href"]}">{chrome["commands"]}</a>
+  <a href="{up}{chrome["guide_href"]}">{chrome["guide"]}</a>
+  <a href="{REPO}">GitHub</a>{switch}
 </nav>
 {crumbs}
 {body}
 <footer>
-  <p>By {AUTHOR}. Updated <time datetime="{MODIFIED}">{MODIFIED}</time>,
-  for indexgap {esc(__version__)}.</p>
-  <p>indexgap {esc(__version__)} — quality control for programmatic SEO pipelines.
-  Python 3.9+, standard library only. MIT.
-  <a href="{REPO}">Source on GitHub</a>.</p>
-  <p>This site is generated from the package's own check registry by
-  <code>tools/build_docs.py</code>, so it cannot drift from the code it documents.</p>
+  <p>{chrome["by"].format(author=AUTHOR, date=f'<time datetime="{MODIFIED}">{MODIFIED}</time>', version=esc(__version__))}</p>
+  <p>{chrome["tagline"].format(version=esc(__version__), repo=REPO)}</p>
+  <p>{chrome["generated"]}</p>
 </footer>
 </div>
 </body>
@@ -1002,6 +1058,38 @@ LEVEL_OVERRIDES = {
 }
 
 
+# Те же тексты находок для русской версии сайта: код → сообщение.
+LEVEL_MESSAGES_RU = {
+    "page-removed": "страница была в старой сборке и пропала из новой, и ни один редирект "
+                    "её не покрывает",
+    "page-closed": "страница была открыта для индексации и теперь закрыта: noindex, "
+                   "canonical на другую страницу, черновик или принудительный 404 либо "
+                   "подмена главной, срабатывающие раньше файла",
+    "page-redirected": "страница пропала или её перекрывает принудительный редирект, и "
+                       "редирект уводит её адрес дальше",
+    "template-change": "title, H1, description, canonical или форма URL поменялись сразу на "
+                       "большинстве страниц одного шаблона URL",
+    "new-finding": "находка, которой у старой сборки не было",
+    "ai-crawler-blocked": "OAI-SearchBot закрыт: … (critical для ИИ-поисковых краулеров, "
+                          "warning для Google-Extended и YandexAdditional, info для "
+                          "краулеров обучения)",
+    "content-signal-blocks-ai-answers": "Content-Signal для User-agent: * — ai-input=no: "
+                                        "сайт просит не использовать его содержимое в "
+                                        "ответах ИИ (critical для * и ИИ-поисковых "
+                                        "краулеров, warning для других ИИ-агентов)",
+    "content-signal-blocks-search": "Content-Signal для User-agent: * — search=no: сайт "
+                                    "просит не строить по нему поисковый индекс (critical "
+                                    "для *, Googlebot и Bingbot, warning для других "
+                                    "поисковиков)",
+    "translations-parked": "… языковых версий закрыты noindex и canonical на оригинал — "
+                           "припаркованы, а не опубликованы",
+    "pagetype-missing": "нет страницы типа «цены» (pricing) — у сайтов профиля saas она "
+                        "обычно есть (warning или info — как тип оценивает профиль)",
+    "source-note": "то, что разборщику пришлось сказать вслух: файл прочитан как cp1251, "
+                   "фронтматтер не распознан, canonical не разбирается",
+}
+
+
 def collect() -> dict:
     """Реестр проверок из пакета: уровень и текст находки — из исходников."""
     # Все модули пакета, включая подпакеты, кроме словарей перевода.
@@ -1032,7 +1120,9 @@ def collect() -> dict:
     for code, extra in LEVEL_OVERRIDES.items():
         levels.setdefault(code, set()).update(extra["levels"])
         if extra.get("message") and code not in seen:
-            seen[code] = (max(extra["levels"], key=_RANK.get), extra["message"])
+            message = (LEVEL_MESSAGES_RU.get(code) if i18n.get_lang() == "ru" else
+                       None) or extra["message"]
+            seen[code] = (max(extra["levels"], key=_RANK.get), message)
 
     # объединение: часть проверок эмитится, но не имеет записи в FIX
     # Пропуск в одной из таблиц ловит tests/test_registry.py.
@@ -1194,10 +1284,11 @@ def check_page(code: str, data: dict, family: tuple, siblings: list) -> None:
 """
     desc = (f"{humanise(code)}: what indexgap reports, why it matters and how to "
             f"fix it. Reported as {level}.")
-    page(f"checks/{code}.html", f"{humanise(code)} — indexgap check", desc, body)
+    page(f"checks/{code}.html", f"{humanise(code)} — indexgap check", desc, body,
+         alt=f"ru/checks/{code}.html")
 
 
-def _help(command: str) -> str:
+def _help(command: str, lang: str = "") -> str:
     """Текст `--help` — одинаковый на любой машине.
 
     argparse печатает по-разному в зависимости от версии Python и ширины
@@ -1214,7 +1305,7 @@ def _help(command: str) -> str:
     buf = io.StringIO()
     try:
         with contextlib.redirect_stdout(buf), contextlib.redirect_stderr(buf):
-            cli.main([command, "--help"])
+            cli.main((["--lang", lang] if lang else []) + [command, "--help"])
     except SystemExit:
         pass
     finally:
@@ -1224,8 +1315,48 @@ def _help(command: str) -> str:
             os.environ["COLUMNS"] = was
 
     text = buf.getvalue().strip()
+    if lang:
+        text = _reflow_usage(text)
     # 3.9 говорит «optional arguments», 3.10+ — «options». Оставляем новое.
     return text.replace("\noptional arguments:", "\noptions:")
+
+
+def _reflow_usage(text: str, width: int = 80) -> str:
+    """Строка `usage` русской справки, перенесённая одинаково на любом Python.
+
+    С 3.13 argparse держит обязательный флаг вместе с его значением
+    (`--import-format {cloudflare,…}`) и переносит строку иначе, чем 3.9–3.12:
+    страница, собранная на другой версии, расходилась бы с той, что в
+    репозитории. Поэтому usage разбирается на единицы и переносится здесь.
+    """
+    head, sep, rest = text.partition("\n\n")
+    words = head.split()
+    if len(words) < 3:
+        return text
+    units, i = [], 3 if words[1:2] == ["indexgap"] else 2
+    prefix = " ".join(words[:i])
+    while i < len(words):
+        unit, depth = words[i], words[i].count("[") - words[i].count("]")
+        i += 1
+        while depth > 0 and i < len(words):
+            unit += " " + words[i]
+            depth += words[i].count("[") - words[i].count("]")
+            i += 1
+        # Обязательный флаг и его значение — одна единица, как в 3.13.
+        if unit.startswith("-") and i < len(words) and not words[i].startswith(("-", "[")):
+            unit += " " + words[i]
+            i += 1
+        units.append(unit)
+    lines, line = [], prefix
+    indent = " " * (len(prefix) + 1)
+    for unit in units:
+        if len(line) + 1 + len(unit) > width and line.strip() != prefix:
+            lines.append(line)
+            line = indent + unit
+        else:
+            line += " " + unit
+    lines.append(line)
+    return "\n".join(lines) + sep + rest
 
 
 _STATUS = {"covered": "covered", "added": "added in 2.0", "pending": "pending",
@@ -1459,10 +1590,407 @@ def guide_pages() -> None:
              "Полная версия README indexgap: команды подробно, CI, воронка, проверки и "
              "чего пакет не обещает.",
              f'{head}\n<nav class="toc"><h2>{label}</h2><ul>{contents}</ul></nav>\n{rest}',
-             lang=lang)
+             lang=lang, alt="guide.ru.html" if lang == "en" else "guide.html")
+
+
+# ── русская версия: docs/ru/ ─────────────────────────────────────────────────
+# Те же страницы проверок и команд, что и английские, с теми же адресами под
+# ru/. Тексты находок, починок и справка команд — русские исходники пакета
+# (`tr()` без перевода), «зачем» — `findings.WHY_RU`, семейства —
+# `findings.FAMILIES_RU`. Каждая страница пары ссылается на другую через
+# hreflang, и обе — на английскую как x-default.
+
+WHY_RU = findings.WHY_RU
+FAMILIES_RU = findings.FAMILIES_RU
+
+
+def ru_text(text: str) -> str:
+    """Русский «зачем» в HTML: экранирование и `код` в обратных кавычках."""
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", esc(text))
+
+
+def _first_sentence(text: str) -> str:
+    """Первое предложение русского описания находки — для description страницы."""
+    text = re.sub(r"`([^`]*)`", r"\1", text or "").strip()
+    found = re.match(r"(.+?[.!?])(\s|$)", text)
+    return (found.group(1) if found else text).strip()
+
+
+def _short_summary(text: str, limit: int = 55) -> str:
+    """Начало справки команды для title: до двоеточия, точки с запятой или скобки."""
+    short = re.split(r":|;| \(|\. ", text or "", maxsplit=1)[0].strip()
+    while len(short) > limit and "," in short:
+        short = short.rsplit(",", 1)[0].strip()
+    # Без запятых — по словам, и без висящего предлога в конце.
+    while len(short) > limit and " " in short:
+        short = short.rsplit(" ", 1)[0].strip()
+        while short.rsplit(" ", 1)[-1] in ("в", "во", "на", "по", "для", "и", "из", "с", "к"):
+            short = short.rsplit(" ", 1)[0].strip()
+    return short
+
+
+# Абзац о команде по-русски там, где одной строки справки мало: без него
+# страницы с короткой справкой почти совпадают друг с другом (near-duplicate
+# в собственной проверке indexgap над docs/). Пересказ английского описания.
+COMMAND_DETAIL_RU = {
+ "status": (
+  "То, что печатает `indexgap` без команды. Читает indexgap.json, молча прогоняет "
+  "проверку ради однострочной сводки, перечисляет шаги, для которых уже есть данные "
+  "(sitemap.xml сборки, выгрузки консолей рядом с конфигом, рынки, подключённые "
+  "ключи), и называет три следующие команды. В сеть не ходит и файлов не пишет, так "
+  "что запускать её можно когда угодно — обычно с неё начинается сессия."),
+ "profiles": (
+  "Пороги зависят от типа контента: справочная страница и посадочная не становятся "
+  "тонкими при одном и том же числе слов, а у сайта событий есть понятие "
+  "устаревания, которого нет у каталога товаров. Профили — именованные наборы "
+  "порогов, в которых записаны эти различия (catalog, events, ugc); выбор профиля "
+  "меняет и числа, и то, какие проверки вообще запускаются. Бизнес-профили — saas, "
+  "ecommerce, local, media, marketplace, app, devtools, ymyl — называют ещё и типы "
+  "страниц, которые ожидаются у такого сайта (цены, документация, сравнения, "
+  "карточки товаров, доставка и возврат, о редакции…); `check --profile` "
+  "раскладывает страницы по типам и сообщает о недостающих. Любое значение профиля "
+  "можно переопределить для проекта в indexgap.json — это и есть задуманный способ "
+  "не согласиться с порогом: поменять число, с которым идёт сравнение, а не "
+  "набивать страницы, пока они не перепрыгнут планку, которую вы не выбирали. "
+  "Команда печатает каждый профиль с его настоящими значениями, чтобы несогласие "
+  "было осознанным."),
+ "mcp": (
+  "Сервер Model Context Protocol на стандартной библиотеке: JSON-RPC 2.0 через stdin "
+  "и stdout, рукопожатие initialize (ревизии протокола с 2024-11-05 по 2025-11-25) и "
+  "ревизия без состояния 2026-07-28 с server/discover. Инструменты оборачивают check, "
+  "doctor, diff, cite --import-answers, markets, integrations, analytics, listings, "
+  "sitemap, prompts lint, profiles и список скиллов: команда выполняется в том же "
+  "процессе и возвращает свой JSON-отчёт. Отчёты пишутся в out_dir или в свежий "
+  "временный каталог; больше ничего не пишется. Пути в аргументах и out_dir должны "
+  "лежать внутри каталога, где запущен сервер, или каталога из INDEXGAP_MCP_ROOTS; "
+  "хранилище ключей и файлы .env не читаются никогда. Всё, что ходит в сеть, "
+  "отклоняется, если вызов не передал send: true. В stdout идёт только протокол: всё, "
+  "что печатают команды, уходит в журнал результата или в stderr."),
+}
+
+
+# Короткое название команды для title, где начало справки длиннее строки выдачи.
+COMMAND_TITLE_RU = {
+    "crawlers": "визиты ботов по индексам",
+    "fetch": "скачать живой сайт для check",
+    "timeline": "публикации и правки рядом с кликами",
+    "portfolio": "один прогон по всем проектам",
+    "plan": "разбор семантики до генерации",
+    "ctr-gap": "CTR ниже кривой самого сайта",
+    "sitemap": "sitemap с честным lastmod",
+    "profiles": "типы контента и их пороги",
+}
+
+
+def check_page_ru(code: str, data: dict, family: tuple, siblings: list) -> None:
+    level = data["level"] or "info"
+    fam_slug, fam_title = family[0], family[1]
+    measured = fam_slug == "measure"
+    china = fam_slug == "china"
+
+    behaviour = []
+    if china:
+        behaviour.append(
+            "Выдаётся <code>indexgap doctor --market CN</code> (или с "
+            "<code>\"markets\": [\"CN\"]</code> в indexgap.json), а не "
+            "<code>indexgap check</code>. Находки уровня страницы срабатывают только на "
+            "китайских страницах; сайт без них получает честную заметку.")
+    if measured:
+        behaviour.append(
+            "Выдаётся <code>indexgap prompts lint</code> или <code>indexgap cite "
+            "--import-answers</code>, а не <code>indexgap check</code>: она о наборе "
+            "вопросов или о собранных ответах ИИ, а не о странице сайта.")
+    elif data["site_level"] and code == "stale-year":
+        behaviour.append(
+            "Это находка <b>уровня раздела</b>: она принадлежит шаблону title раздела, "
+            "а не отдельной странице, и выдаётся один раз на раздел.")
+    elif data["site_level"]:
+        behaviour.append(
+            "Это находка <b>уровня сайта</b>: она принадлежит сайту, а не отдельной "
+            "странице, и выдаётся один раз, сколько бы страниц ни проверялось.")
+    if data["grouped"]:
+        behaviour.append(
+            "Чинится <b>группой</b>. Одну страницу из кластера дублей отдельно не "
+            "починить, поэтому <code>indexgap brief</code> пишет один наряд на кластер, "
+            "а не на каждую страницу.")
+    if measured or china:
+        pass
+    elif data["template_wide"] and not data["site_level"]:
+        behaviour.append(
+            "Сворачивается, когда срабатывает <b>по всему шаблону</b>. Если она есть на "
+            "90% страниц и больше — или одной языковой версии — сайта хотя бы из 20 "
+            "страниц, это свойство шаблона, и она выдаётся один раз, с числом страниц, "
+            "а не на каждой странице.")
+    elif not data["site_level"] and not data["grouped"]:
+        behaviour.append(
+            "Выдаётся <b>на каждой странице</b>, даже когда встречается часто. Для этой "
+            "находки появляться на многих страницах естественно и не доказывает одного "
+            "дефекта шаблона, так что свёртка спрятала бы настоящую работу.")
+    if data["shell_dependent"] and not measured and not china:
+        behaviour.append(
+            "Подавляется на оболочках JavaScript. Страница без текста в исходном HTML "
+            "сработала бы здесь по причине, о которой уже сказано как о "
+            "<code>js-shell</code>, а повторить это четыре раза не значит сообщить в "
+            "четыре раза больше.")
+
+    if data["fix"]:
+        fix_block = ("<h2>Как исправить</h2>"
+                     f'<div class="fix"><p>{esc(data["fix"])}</p></div>')
+    else:
+        fix_block = (
+            "<h2>Как исправить</h2><p>Готовой починки для этой находки в пакете пока "
+            "нет, поэтому <code>indexgap brief</code> выдаёт её без неё. Сама находка "
+            "всё равно говорит, что именно увидено.</p>")
+
+    others = "".join(
+        f'<li><a href="{c}.html">{esc(c)}</a><span>{esc(humanise(c))}</span></li>'
+        for c in siblings if c != code)
+
+    see = "Подробнее — "
+    if fam_slug == "markets":
+        finding = ("<pre><code>indexgap markets --market RU,KZ\n"
+                   "# indexgap.json: \"markets\": [\"RU\", \"KZ\"]\n"
+                   "indexgap doctor --sitemap ./public/sitemap.xml "
+                   "--indexed google=gsc.csv --indexed yandex=webmaster.csv</code></pre>"
+                   f'<p>{see}<a href="../commands/markets.html"><code>indexgap markets</code></a> '
+                   'и <a href="../commands/doctor.html"><code>indexgap doctor</code></a>.</p>')
+    elif fam_slug == "engines":
+        finding = ("<pre><code>indexgap engines --doctor indexgap-doctor.json "
+                   "--cite indexgap-cite.json\n"
+                   "indexgap engines --portfolio portfolio.json</code></pre>"
+                   f'<p>{see}<a href="../commands/engines.html"><code>indexgap engines</code></a>.</p>')
+    elif fam_slug == "indexnow":
+        finding = ("<pre><code>indexgap indexnow setup                 # один проект\n"
+                   "indexgap indexnow setup --portfolio portfolio.json\n"
+                   "indexgap doctor --sitemap ./public/sitemap.xml\n"
+                   "indexgap portfolio portfolio.json</code></pre>"
+                   f'<p>{see}<a href="../commands/indexnow.html"><code>indexgap indexnow</code></a>.</p>')
+    elif china:
+        finding = ("<pre><code>indexgap doctor ./public --site https://example.com --market CN\n"
+                   "indexgap doctor ./public --site https://example.com --market CN "
+                   "--probe-bots</code></pre>"
+                   f'<p>{see}<a href="../commands/doctor.html"><code>indexgap doctor</code></a>.</p>')
+    elif measured:
+        finding = ("<pre><code>indexgap prompts lint prompts.csv --brand brand.json\n"
+                   "indexgap cite --import-answers answers/ --prompts prompts.csv "
+                   "--brand brand.json --out cite.json</code></pre>"
+                   f'<p>{see}<a href="../commands/prompts.html"><code>indexgap prompts</code></a> '
+                   'и <a href="../commands/cite.html"><code>indexgap cite</code></a>.</p>')
+    elif fam_slug == "attribution":
+        finding = ("<pre><code>indexgap check --forms\nindexgap analytics --form</code></pre>"
+                   f'<p>{see}<a href="../commands/analytics.html"><code>indexgap analytics</code></a>: '
+                   "группа каналов GA4, сегмент Метрики и поле формы.</p>")
+    else:
+        finding = ("<pre><code>pipx install indexgap\ncd your-project\nindexgap init\n"
+                   "indexgap check</code></pre>\n"
+                   '<p>Потом <a href="../commands/brief.html"><code>indexgap brief</code></a> '
+                   "превращает каждую находку с этой страницы в наряд в\n"
+                   "<code>indexgap-briefs/</code> — с порогами, которым должен "
+                   "соответствовать результат, и командой, которой его проверить.</p>")
+    help_ru = str(findings.TABLE[code]["help"]) if code in findings.TABLE else ""
+    meaning = f"<p>Пояснение в отчёте: {ru_text(help_ru)}</p>" if help_ru else ""
+    body = f"""
+<h1>{esc(humanise(code))}</h1>
+<div class="meta">
+  <span class="tag {level}">{esc(level)}</span>{''.join(f' <span class="tag {a}">{esc(a)}</span>' for a in data.get('also', []))}
+  <span class="tag">{esc(code)}</span>
+  <span class="tag acc">{esc(fam_title)}</span>
+</div>
+<p class="lede">{ru_text(WHY_RU[code])}</p>
+
+<h2>Что сообщает indexgap</h2>
+<p>Находка выглядит так:</p>
+<pre><code>{esc(level)}  {esc(code)}  {esc(data['message'] or '—')}</code></pre>
+{meaning}
+{fix_block}
+
+<h2>Как она ведёт себя в масштабе</h2>
+{''.join(f'<p>{b}</p>' for b in behaviour)}
+
+<h2>Как её найти</h2>
+{finding}
+
+<h2>Другие проверки семейства «{esc(fam_title)}»</h2>
+<ul class="plain">{others}</ul>
+<p><a href="index.html">Все проверки</a> · <a href="index.html#{fam_slug}">{esc(fam_title)}</a></p>
+"""
+    # В description — первое предложение пояснения, если оно короткое и без
+    # примеров разметки: `{{city}}` в мета-описании — это уже незаполненный слот.
+    lead = _first_sentence(help_ru)
+    desc = f"Проверка {code} ({level}): что сообщает indexgap, зачем это чинить и как."
+    if lead and not re.search(r"[{}%$<>`]", lead) and len(lead) + len(desc) < 160:
+        desc = f"{lead} {desc}"
+    if len(desc) < 90:
+        desc += " Пример находки, починка и поведение в масштабе."
+    page(f"ru/checks/{code}.html", f"{humanise(code)} — проверка indexgap", desc, body,
+         lang="ru", alt=f"checks/{code}.html")
+
+
+def ru_pages(data: dict, helps: dict, summaries: dict) -> None:
+    """docs/ru/: главная, каталог проверок, страницы проверок и команд."""
+    no_why = [c for c in data if not WHY_RU.get(c)]
+    if no_why:
+        raise SystemExit(f"проверки без русского текста WHY_RU: {no_why}")
+
+    for family in FAMILIES_RU:
+        for code in family[3]:
+            check_page_ru(code, data[code], family, family[3])
+
+    counts = {"critical": 0, "warning": 0, "info": 0}
+    for v in data.values():
+        if v["level"]:
+            counts[v["level"]] += 1
+    sections = []
+    for slug, title, intro, codes in FAMILIES_RU:
+        rows = "".join(
+            f'<tr><td><a href="{c}.html"><code>{esc(c)}</code></a></td>'
+            f'<td><span class="tag {data[c]["level"] or "info"}">'
+            f'{esc(data[c]["level"] or "info")}</span></td>'
+            f'<td>{esc(data[c]["message"] or humanise(c))}</td></tr>'
+            for c in codes)
+        sections.append(
+            f'<h2 id="{slug}">{esc(title)}</h2><p>{ru_text(intro)}</p>'
+            f'<div class="scroll"><table><thead><tr><th>Проверка</th><th>Уровень</th>'
+            f'<th>Что сообщает</th></tr></thead><tbody>{rows}</tbody></table></div>')
+    page("ru/checks/index.html", "Все проверки indexgap",
+         f"Справочник по всем {len(data)} проверкам indexgap: уровень, условие и починка — "
+         "выдуманные числа, индексация, дубли, hreflang и готовность к ИИ-поиску.",
+         f"""
+<h1>Все проверки indexgap</h1>
+<p class="lede">{len(data)} проверок в {len(FAMILIES_RU)} семействах —
+{counts['critical']} critical, {counts['warning']} warning, {counts['info']} info.
+У каждой своя страница: что её вызывает, зачем её чинить и какую починку пакет
+отдаёт человеку или агенту.</p>
+<p>Список собирается из реестра самого пакета в момент сборки, так что это тот же
+набор проверок, который запускает установленная версия, а не их описание.</p>
+{''.join(sections)}
+""", lang="ru", alt="checks/index.html")
+
+    names = [name for name, _, _ in COMMANDS]
+    for i, name in enumerate(names):
+        nav = []
+        if i:
+            nav.append(f'<a href="{names[i-1]}.html">← {names[i-1]}</a>')
+        if i + 1 < len(names):
+            nav.append(f'<a href="{names[i+1]}.html">{names[i+1]} →</a>')
+        summary = summaries[name]
+        body = f"""
+<h1>indexgap {esc(name)}</h1>
+<div class="meta"><span class="tag acc">команда</span></div>
+<p class="lede">{esc(summary[:1].upper() + summary[1:])}.</p>
+{f"<p>{ru_text(COMMAND_DETAIL_RU[name])}</p>" if name in COMMAND_DETAIL_RU else ""}
+<p>Ниже — справка команды так, как её печатает <code>indexgap {esc(name)} --help</code>
+по-русски. Подробное описание с примерами и ограничениями — в
+<a href="../../guide.ru.html">руководстве</a> и на
+<a href="../../commands/{esc(name)}.html" hreflang="en" lang="en">английской странице команды</a>.</p>
+<h2>Запуск</h2>
+<pre><code>{esc(helps[name])}</code></pre>
+<h2>Остальной конвейер</h2>
+<ul class="plain">{''.join(
+   f'<li><a href="{n}.html">{esc(n)}</a><span>{esc(summaries[n])}</span></li>'
+   for n in names if n != name)}</ul>
+<p>{' · '.join(nav)}</p>
+"""
+        short = COMMAND_TITLE_RU.get(name) or _short_summary(summary)
+        page(f"ru/commands/{name}.html", f"indexgap {name} — {short}",
+             f"indexgap {name}: {short}. Флаги, запуск и место команды в конвейере "
+             "indexgap.", body, lang="ru", alt=f"commands/{name}.html")
+
+    rows = "".join(
+        f'<tr><td><a href="{n}.html"><code>indexgap {esc(n)}</code></a></td>'
+        f'<td>{esc(summaries[n])}</td></tr>' for n in names)
+    page("ru/commands/index.html", f"Команды indexgap: {len(names)}",
+         "Что делает каждая команда indexgap и где она стоит в конвейере — от проверки "
+         "датасета до замера цитирования в ИИ-поиске.",
+         f"""
+<h1>Команды indexgap: {len(names)}</h1>
+<p class="lede">Конвейер идёт в том же порядке, что и страницы: проверить датасет до
+генерации, проверить страницы после, превратить находки в наряды, потом публиковать
+и мерить.</p>
+<p>Порядок важнее, чем кажется. Большая часть того, что ломается на сгенерированном
+сайте, решается до того, как появится первая страница: два ключа с одним интентом
+становятся двумя страницами, которые конкурируют друг с другом, и никакой аудит потом
+не сделает их снова одной страницей. Для этого и нужен
+<a href="plan.html"><code>plan</code></a> — самая дешёвая команда в наборе.</p>
+<p>Всё, что после неё, рассчитано на уже существующие страницы.
+<a href="check.html"><code>check</code></a> — полный аудит,
+<a href="brief.html"><code>brief</code></a> превращает его находки в наряды, которые
+может взять человек или агент, а
+<a href="doctor.html"><code>doctor</code></a> прослеживает страницы через sitemap до того,
+что поисковики на самом деле проиндексировали, — шаг, который отвечает, почему
+правильные страницы всё равно ничего не приносят.</p>
+<div class="scroll"><table><thead><tr><th>Команда</th><th>Что делает</th></tr>
+</thead><tbody>{rows}</tbody></table></div>
+""", lang="ru", alt="commands/index.html")
+
+    fam_list = "".join(
+        f'<li><a href="checks/index.html#{slug}">{esc(title)}</a>'
+        f'<span>проверок: {len(codes)}</span></li>'
+        for slug, title, _, codes in FAMILIES_RU)
+    page("ru/index.html",
+         "indexgap — контроль качества программного SEO",
+         "Открытый CLI для аудита программного SEO: сверка чисел с датасетом, поломки "
+         "шаблона, почти-дубли и hreflang. Python, без зависимостей.",
+         f"""
+<h1>Контроль качества конвейеров программного SEO</h1>
+<p class="lede">Вы сгенерировали три тысячи страниц из датасета. Они лежат на диске,
+они в sitemap, а трафика нет. indexgap говорит, где они потерялись, — и какие числа на
+этих страницах ваш генератор выдумал.</p>
+
+<pre><code>pipx install indexgap
+cd your-project
+indexgap init
+indexgap check</code></pre>
+
+<h2>Проверка, которой нет больше нигде</h2>
+<p>Любой общий аудитор сайта скажет, что страница тонкая или title повторяется. Ни один
+не скажет, что на странице про визу стоит срок оформления, которого нет в строке данных,
+из которой она собрана. indexgap сравнивает числа на каждой странице с её строкой
+датасета, и вокруг этой проверки построен весь остальной пакет.</p>
+<p>Поэтому же <b>indexgap никогда не пишет текст страниц</b>. Если бы числа подставлял
+сам пакет, проверка проверяла бы собственный вывод и навсегда оставалась бы зелёной.</p>
+
+<h2>Что он ищет</h2>
+<ul class="plain">{fam_list}</ul>
+<p><a href="checks/index.html">Все проверки ({len(data)}) →</a></p>
+
+<h2>Находка — ещё не задача</h2>
+<p>На живом каталоге из 2 970 страниц аудит выдаёт 6 074 находки.
+<a href="commands/brief.html"><code>indexgap brief</code></a> превращает их в 966
+нарядов: находка, которая срабатывает почти на каждой странице, — это один дефект
+шаблона, а кластер из 24 почти-дублей — одно решение, а не 24.</p>
+
+<h2>Команды</h2>
+<p>От проверки файла ключей до появления первой страницы, через сам аудит, до воронки
+«обход — индекс» и замера того, цитирует ли вас ИИ-поиск.
+<a href="commands/index.html">Все команды ({len(names)}) →</a></p>
+<p><a href="../guide.ru.html">Руководство</a> — длинная версия README: каждая команда
+подробно, CI, воронка и то, чего пакет не обещает.</p>
+
+<h2>Сколько стоит запуск</h2>
+<p>Python 3.9 и новее, только стандартная библиотека. Ни зависимостей, ни ключей API, ни
+телеметрии, ни аккаунта. Без явного флага ничего не уходит с вашей машины. Единственной
+команде, которая опрашивает ИИ-поисковики, нужны ваши ключи, и без <code>--send</code>
+она ничего не отправляет. Лицензия MIT.</p>
+""", lang="ru", alt="index.html")
+
+
+def _ru_inputs() -> tuple:
+    """(справка, краткие описания) команд по-русски — из самого CLI."""
+    i18n.set_lang("ru")
+    try:
+        summaries = dict(cli.build_parser().command_help)
+        helps = {name: _help(name, lang="ru") for name, _, _ in COMMANDS}
+    finally:
+        i18n.set_lang("en")
+    missing = [name for name, _, _ in COMMANDS if not summaries.get(name)]
+    if missing:
+        raise SystemExit(f"команды без русской справки: {missing}")
+    return helps, summaries
 
 
 def build() -> None:
+    ALTERNATES.clear()
     if OUT.exists():
         shutil.rmtree(OUT)
     OUT.mkdir(parents=True)
@@ -1518,7 +2046,7 @@ the same set of checks the installed version runs — not a description of them.
     page("checks/index.html", "Every check indexgap runs",
          f"Reference for all {len(data)} checks in indexgap: level, trigger and fix "
          "for invented numbers, indexing, duplicates, hreflang and AI-search readiness.",
-         body)
+         body, alt="ru/checks/index.html")
 
     # ── страницы команд ──────────────────────────────────────────────────
     helps = {name: _help(name) for name, _, _ in COMMANDS}
@@ -1544,7 +2072,7 @@ the same set of checks the installed version runs — not a description of them.
 """
         page(f"commands/{name}.html", f"indexgap {name} — {summary.lower()}",
              f"{summary}. Usage, flags and where {name} sits in the indexgap pipeline.",
-             body)
+             body, alt=f"ru/commands/{name}.html")
 
     rows = "".join(
         f'<tr><td><a href="{n}.html"><code>indexgap {esc(n)}</code></a></td>'
@@ -1572,7 +2100,7 @@ sitemap to what search engines actually indexed — the step that answers why
 correct pages still earn nothing.</p>
 <div class="scroll"><table><thead><tr><th>Command</th><th>What it does</th></tr>
 </thead><tbody>{rows}</tbody></table></div>
-""")
+""", alt="ru/commands/index.html")
 
     # ── главная ──────────────────────────────────────────────────────────
     fam_list = "".join(
@@ -1632,19 +2160,43 @@ package does not claim.</p>
 telemetry, no account. Nothing leaves your machine without an explicit flag. The
 one command that queries AI search engines needs your own keys and sends nothing
 without <code>--send</code>. MIT licensed.</p>
-""")
+<p>This documentation is also available <a href="ru/index.html" hreflang="ru">in Russian</a>.</p>
+""", alt="ru/index.html")
 
     _traffic_guide()
     guide_pages()
 
+    # ── русская версия ───────────────────────────────────────────────────
+    ru_helps, ru_summaries = _ru_inputs()
+    i18n.set_lang("ru")
+    try:
+        data_ru = collect()
+    finally:
+        i18n.set_lang("en")
+    ru_pages(data_ru, ru_helps, ru_summaries)
+    unpaired = sorted(p for p, alt in ALTERNATES.items() if ALTERNATES.get(alt) != p)
+    if unpaired:
+        raise SystemExit(f"страницы без взаимной языковой пары: {unpaired}")
+
     # ── robots.txt и sitemap.xml ─────────────────────────────────────────
     urls = sorted(str(p.relative_to(OUT)).replace(os.sep, "/")
                   for p in OUT.rglob("*.html"))
+
+    def alternates(u: str) -> str:
+        # Пара на двух языках: каждая запись перечисляет обе версии и x-default.
+        if u not in ALTERNATES:
+            return ""
+        en, ru = (u, ALTERNATES[u]) if _lang_of(u) == "en" else (ALTERNATES[u], u)
+        return "".join(
+            f'\n    <xhtml:link rel="alternate" hreflang="{code}" href="{SITE}/{target}"/>'
+            for code, target in (("en", en), ("ru", ru), ("x-default", en)))
+
     entries = "".join(
-        f"  <url><loc>{SITE}/{u}</loc></url>\n" for u in urls)
+        f"  <url><loc>{SITE}/{u}</loc>{alternates(u)}</url>\n" for u in urls)
     (OUT / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"\n'
+        '        xmlns:xhtml="http://www.w3.org/1999/xhtml">\n'
         f"{entries}</urlset>\n", encoding="utf-8")
     (OUT / "robots.txt").write_text(
         f"User-agent: *\nAllow: /\n\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")

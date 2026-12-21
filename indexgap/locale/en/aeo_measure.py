@@ -250,11 +250,12 @@ MESSAGES = {
     "Поиск работает только в Conversations API, не в chat/completions. Le Chat ищет иначе — цифры близки, но не равны.":
         "Search works only in the Conversations API, not in chat/completions. Le Chat searches "
         "differently: the numbers are close, not equal.",
-    "Модель Алисы AI через Responses API AI Studio, поиск — инструмент web_search (расходует квоту Search API). Это API, а не Алиса в приложении: цифры близки, но не равны. YandexGPT и другие модели каталога задаются в indexgap.json: `cite.yandex.model`.":
+    "Модель Алисы AI через Responses API AI Studio, поиск — инструмент web_search (расходует квоту Search API). Это API, а не Алиса в приложении: цифры близки, но не равны. YandexGPT и другие модели каталога задаются в indexgap.json: `cite.yandex.model`; регион поиска, объём контекста и до пяти доменов — `cite.yandex.region`, `.search_context_size` и `.allowed_domains`.":
         "The Alice AI model through the AI Studio Responses API; search is the web_search "
         "tool (it uses Search API quota). This is the API, not Alice in the app: the numbers "
         "are close but not equal. YandexGPT and the folder's other models are set in "
-        "indexgap.json: `cite.yandex.model`.",
+        "indexgap.json: `cite.yandex.model`; the search region, context size and up to five "
+        "domains in `cite.yandex.region`, `.search_context_size` and `.allowed_domains`.",
     "для {a0} нужен ещё каталог облака: задай {a1} или `cite.yandex.folder` в indexgap.json":
         "{a0} also needs the cloud folder: set {a1} or `cite.yandex.folder` in indexgap.json",
     "ответ над обычной выдачей Google: копируй блок целиком вместе со ссылками":
@@ -270,15 +271,17 @@ MESSAGES = {
         "Alice AI (Yandex) is for Russian-language markets: ask in Russian.",
 
     # ── 1.33: ГигаЧат, Quark, Reddit Answers; Claude; Qwen; типы источников ──
-    "для русскоязычных рынков; только приложение: API почти не ставит источники":
-        "for Russian-speaking markets; app only: the API almost never cites sources",
+    "для русскоязычных рынков; только приложение: у GigaChat API нет встроенной функции веб-поиска":
+        "for Russian-speaking markets; app only: the GigaChat API has no web-search built-in "
+        "function",
     "ссылки ведут на ветки Reddit: меряется упоминание бренда и ссылки внутри веток":
         "links point to Reddit threads: it measures brand mentions and the links inside "
         "the threads",
-    "ГигаЧат (Сбер) — тоже для русскоязычных рынков. Собирай ответы только в приложении: через API ГигаЧат почти не ставит ссылок на источники, и замер ссылок по нему ничего не покажет.":
+    "ГигаЧат (Сбер) — тоже для русскоязычных рынков. Собирай ответы только в приложении: у GigaChat API нет встроенной функции веб-поиска (встроенные функции — text2image, get_file_content и text2model3d), поэтому ответы через API не опираются на поиск, и замер ссылок по ним ничего не покажет.":
         "GigaChat (Sber) is also for Russian-speaking markets. Collect its answers in the app "
-        "only: through the API GigaChat almost never links its sources, so measuring links "
-        "there shows nothing.",
+        "only: the GigaChat API has no web-search built-in function (its built-in functions "
+        "are text2image, get_file_content and text2model3d), so answers through the API are "
+        "not grounded in search and measuring links there shows nothing.",
     "Quark (Alibaba) — китайское приложение с ИИ-поиском: как и остальные китайские, спрашивай по-китайски.":
         "Quark (Alibaba) is a Chinese app with AI search: as with the other Chinese apps, ask "
         "in Chinese.",

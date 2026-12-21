@@ -218,3 +218,46 @@ suggest one without a review of its code.
 * **Ahrefs** — pass results pages with an AI Overview
   (`site-explorer-organic-keywords`, field `serp_features`) to `ctr-gap --serp`;
   do not count them as citations.
+
+## Input files from data connectors (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
+
+The connector produces a file; IndexGap reads it offline. Pass nothing to the
+connector that you would not pass to the person's own account, and ask before
+a paid call: every one of these is billed to the person.
+
+* **DataForSEO `ai_optimization_llm_response`** (llm_type `chat_gpt`, `claude`,
+  `gemini` or `perplexity`) returns one model answer per prompt. Save the
+  answers as one JSON file and import it:
+
+  ```json
+  {"schema": "indexgap.aeo-answers/v1", "collected_via": "api",
+   "answers": [{"engine": "chatgpt", "id": "p01", "prompt": "…", "sample": 1,
+                "collected_via": "api", "searched": true, "text": "…",
+                "urls": ["https://…"], "note": "DataForSEO llm_response, model …"}]}
+  ```
+
+  `indexgap cite --import-answers answers-dfs.json --prompts prompts.csv --brand brand.json`.
+  `id` is the prompt's id in prompts.csv; `searched` is the `web_search` you
+  sent (`false` marks an answer without search). This is an API measurement:
+  never add it to app answers (`answers/<engine>/`).
+* **DataForSEO `ai_opt_llm_ment_search`** (LLM mentions) returns aggregated
+  mention metrics, not answer texts, and covers only the platforms `chat_gpt`
+  and `google`. IndexGap has no import for it; do not present it as a `cite`
+  measurement.
+* **DataForSEO `serp_organic_live_advanced`** covers `google`, `bing` and
+  `yahoo` only. A Google response goes to `indexgap ctr-gap --serp` (AI Overview
+  rows); there is no IndexGap import for Bing or Yahoo results.
+* **Tavily (`tavily_search`) and Exa (`web_search_exa`)** return URLs and text
+  snippets without an engine or a position: they are not a SERP and not an AI
+  answer. Use them only to find the brand's off-site profiles, check each page,
+  and write its URL under `profiles` in brand.json for `indexgap entity --fetch`.
+* **Bright Data `search_engine`** searches `bing` or `google` only and returns
+  organic results without an AI answer; IndexGap has no import for it.
+* **Ahrefs** — see above: `site-explorer-organic-keywords` → `ctr-gap --serp`.
+
+**No Yandex or Alice in any of them.** None of these connectors returns Yandex
+results or Alice AI answers. For Yandex use the existing routes: Alice through
+`indexgap cite --provider yandex` (the person's Yandex Cloud key) or answers
+pasted into `answers/alice/`, the Yandex Webmaster export through
+`indexgap doctor --indexed yandex=FILE`, a Wordstat export as the keyword file
+of `indexgap plan`, and `indexgap analytics --metrika` for the Metrica segment.

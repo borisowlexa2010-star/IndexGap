@@ -6,7 +6,11 @@
 <title>Руководство indexgap — indexgap</title>
 <meta name="description" content="Полная версия README indexgap: команды подробно, CI, воронка, проверки и чего пакет не обещает.">
 <link rel="canonical" href="https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html">
+<link rel="alternate" hreflang="en" href="https://borisowlexa2010-star.github.io/IndexGap/guide.html">
+<link rel="alternate" hreflang="ru" href="https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html">
+<link rel="alternate" hreflang="x-default" href="https://borisowlexa2010-star.github.io/IndexGap/guide.html">
 <meta property="og:type" content="article">
+<meta property="og:locale" content="ru_RU">
 <meta property="og:title" content="Руководство indexgap — indexgap">
 <meta property="og:description" content="Полная версия README indexgap: команды подробно, CI, воронка, проверки и чего пакет не обещает.">
 <meta property="og:url" content="https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html">
@@ -17,9 +21,9 @@
 <meta name="author" content="Alexey Borisov">
 <script type="application/ld+json">{
  "@context":"https://schema.org","@type":"TechArticle",
- "headline":"\u0420\u0443\u043a\u043e\u0432\u043e\u0434\u0441\u0442\u0432\u043e indexgap \u2014 indexgap","description":"\u041f\u043e\u043b\u043d\u0430\u044f \u0432\u0435\u0440\u0441\u0438\u044f README indexgap: \u043a\u043e\u043c\u0430\u043d\u0434\u044b \u043f\u043e\u0434\u0440\u043e\u0431\u043d\u043e, CI, \u0432\u043e\u0440\u043e\u043d\u043a\u0430, \u043f\u0440\u043e\u0432\u0435\u0440\u043a\u0438 \u0438 \u0447\u0435\u0433\u043e \u043f\u0430\u043a\u0435\u0442 \u043d\u0435 \u043e\u0431\u0435\u0449\u0430\u0435\u0442.",
+ "headline":"Руководство indexgap — indexgap","description":"Полная версия README indexgap: команды подробно, CI, воронка, проверки и чего пакет не обещает.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html","inLanguage":"ru",
- "datePublished":"2026-08-29","dateModified":"2026-12-14",
+ "datePublished":"2026-08-29","dateModified":"2026-12-21",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -87,11 +91,12 @@ font-size:.85rem;color:var(--ink3)}
 <body>
 <div class="wrap">
 <nav class="top">
-  <a class="brand" href="index.html">indexgap</a>
-  <a href="checks/index.html">Checks</a>
-  <a href="commands/index.html">Commands</a>
-  <a href="guide.html">Guide</a>
+  <a class="brand" href="ru/index.html">indexgap</a>
+  <a href="ru/checks/index.html">Проверки</a>
+  <a href="ru/commands/index.html">Команды</a>
+  <a href="guide.ru.html">Руководство</a>
   <a href="https://github.com/borisowlexa2010-star/IndexGap">GitHub</a>
+  <a class="lang" href="guide.html" hreflang="en" lang="en">English</a>
 </nav>
 
 <h1>Руководство indexgap</h1>
@@ -267,7 +272,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -283,7 +288,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -428,6 +433,13 @@ indexgap plan keywords.csv --positions semrush.csv     # где под ключ 
 indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json</code></pre>
 <p>В выводе — ключи и частота по полосам позиций (1–3, 4–10, 11–20, 21–100, нет в выдаче), ключи рядом с топом и спрос без позиции по убыванию частоты. <code>plan</code> добавляет ключи плана, под которые трекер уже видит страницу в топ-20 (новая заготовка будет с ней конкурировать); <code>ctr-gap</code> — адреса трекера, которых нет в сборке, и ключи топ-20 без показов в выгрузке Search Console (другой поисковик или регион, либо спрос ниже порога панели). JSON — в <code>plan --json</code> и <code>ctr-gap --out</code>, ключ <code>positions</code>.</p>
 <p>Трекер узнаётся по шапке или имени файла; метка (<code>--positions serpstat=файл.csv</code>) сильнее, а неузнанный файл — ошибка со списком меток и увиденных заголовков. Позиции по датам в столбцах (Topvisor, Semrush <code>&lt;домен&gt;_ГГГГММДД</code> с <code>…_landing</code>) сводятся к последней дате, несколько строк одного ключа — к лучшей позиции. <code>indexgap/data/trackers.json</code> хранит страницу и дату по каждому трекеру. Формат сверен только у Ahrefs Rank Tracker (API v3 <code>rank-tracker/overview</code>, JSON <code>{"overviews": […]}</code> или CSV с <code>keyword, position, url, volume</code>); Topvisor, Semrush, SE Ranking, Serpstat, SISTRIX и Keys.so читаются по синонимам на русском и английском — их справка с проверяющей машины не открылась, — и вывод называет взятые столбцы.</p>
+<p><b>Topvisor API напрямую (3.3, экспериментальная).</b> <code>indexgap topvisor</code> читает Topvisor API v2 вместо выгрузки из интерфейса: позиции в Яндексе и Google, частоту и — если в проекте включён сбор ответов ИИ — тексты быстрых ответов Алисы AI и блока AI Overviews Google. Ключ — <code>TOPVISOR_API_KEY</code>, номер пользователя — <code>TOPVISOR_USER_ID</code> (Настройки аккаунта Топвизора → API; <code>indexgap integrations set TOPVISOR_API_KEY</code>). Запросы идут POST на <code>https://api.topvisor.com/v2/json/&lt;оператор&gt;/&lt;сервис&gt;/&lt;метод&gt;</code> с заголовками <code>User-Id</code> и <code>Authorization: bearer &lt;ключ&gt;</code>; без <code>--fetch</code> команда в сеть не ходит и печатает запросы.</p>
+<pre><code>indexgap topvisor projects --fetch                     # проекты, поисковики, индексы регионов
+indexgap topvisor positions --project-id 5046129 --regions 1,2 --from 2026-12-01 --fetch
+indexgap plan --positions topvisor=topvisor-positions.csv
+indexgap topvisor answers --project-id 5046129 --fetch # Алиса AI и AI Overviews
+indexgap cite --import-answers topvisor-answers.json --prompts prompts.csv --brand brand.json</code></pre>
+<p><code>positions</code> пишет <code>topvisor-positions.csv</code> (keyword, position, url, volume, date, engine, region, topvisor_region_index) из <code>get/positions_2/history</code>: строка на ключ, регион и дату, «--» (сайта нет в выдаче) — пустая позиция; его читают <code>plan --positions</code> и <code>ctr-gap --positions</code>. <code>answers</code> берёт последнюю дату проверки в периоде и поля <code>sf_ai_overview_title</code>, <code>sf_ai_overview_body</code>, <code>sf_ai_overview_links</code> метода <code>get/keywords_2/keywords</code> и пишет <code>topvisor-answers.json</code> для <code>cite --import-answers</code>: движок <code>alice</code> для регионов Яндекса, <code>aioverview</code> для Google, способ сбора <code>browser</code>; вопросы <code>prompts.csv</code> должны совпадать с ключами проекта. Тексты ответов Топвизор хранит один месяц. Источники и то, что ещё не сверено с живым ответом, — в <code>indexgap/data/topvisor.json</code>.</p>
 <hr>
 <h2 id="портфель-несколько-сайтов-за-один-прогон">Портфель: несколько сайтов за один прогон</h2>
 <p>Если сайтов несколько, отдельные отчёты отвечают только на вопрос «что не так у этого». Портфель отвечает на другой, которого в них не видно: <b>что ломается одинаково везде.</b> Одна и та же дыра в перелинковке на четырёх разных нишах — это уже не баг проекта, а свойство того, как эти проекты собираются.</p>
@@ -480,7 +492,7 @@ indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json</co
   run: |
     indexgap integrations --json &gt; integrations.json   # только источники, без значений
     indexgap indexnow push --source manifest --send</code></pre>
-<p><b>Коннекторы.</b> IndexGap не ставит и не вызывает MCP-серверы — он читает файлы, которые агент выгрузил через коннектор. <code>indexgap integrations --connectors</code> показывает для Ahrefs, DataForSEO, Cloudflare, Crunchbase, Bright Data, Brave, Perplexity, Topvisor, Bing Webmaster, Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so и Similarweb, есть ли официальный MCP, как его подключить, какая команда читает выгрузку и в каком формате и что проверено. Например: Ahrefs <code>gsc-pages</code> → <code>ctr-gap</code>; ответ SERP API DataForSEO (Google Organic) → <code>ctr-gap --serp</code>; файлы Logpush → <code>crawlers --import-format cloudflare</code>; Bing — через <code>indexgap bing pull</code>, а не неофициальный MCP; ключи из любого трекера → <code>plan</code>, выгрузки позиций → <code>plan --positions</code> и <code>ctr-gap --positions</code>. Неофициальный сервер получает ваш ключ API — сначала прочитайте его код.</p>
+<p><b>Коннекторы.</b> IndexGap не ставит и не вызывает MCP-серверы — он читает файлы, которые агент выгрузил через коннектор. <code>indexgap integrations --connectors</code> показывает для Ahrefs, DataForSEO, Cloudflare, Crunchbase, Bright Data, Brave, Perplexity, Topvisor, Bing Webmaster, Semrush, Serpstat, SE Ranking, SISTRIX, SpyFu, Keys.so и Similarweb, есть ли официальный MCP, как его подключить, какая команда читает выгрузку и в каком формате и что проверено. Например: Ahrefs <code>gsc-pages</code> → <code>ctr-gap</code>; ответ SERP API DataForSEO (Google Organic) → <code>ctr-gap --serp</code>; файлы Logpush → <code>crawlers --import-format cloudflare</code>; Bing — через <code>indexgap bing pull</code>, а не неофициальный MCP; Topvisor — через <code>indexgap topvisor</code>; ключи из любого трекера → <code>plan</code>, выгрузки позиций → <code>plan --positions</code> и <code>ctr-gap --positions</code>. Неофициальный сервер получает ваш ключ API — сначала прочитайте его код.</p>
 <hr>
 <h2 id="настройка-под-свою-нишу">Настройка под свою нишу</h2>
 <p>Пакет не знает заранее, чем вы торгуете. Тур меряется в рублях и ночах, квартира — в квадратных метрах, станок — в киловаттах и штуках. Поэтому нишевое в код не зашито, а берётся из двух мест.</p>
@@ -546,7 +558,7 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.2.0
+  rev: v3.3.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -573,13 +585,13 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # ходит в сеть: это его задача</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> и <code>portfolio</code> пишут файлы только по <code>out=</code> (у <code>ctr_gap</code> ещё <code>targets=</code>, у <code>crawlers</code> — <code>json_out=</code> для JSON и <code>out=</code> для CSV). <code>cite</code> без <code>send=True</code> ничего не отправляет; <code>api.commands()</code> у каждой команды называет функцию, которая её выполняет (<code>function</code>).</p>
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-14">2026-12-14</time>,
-  for indexgap 3.2.0.</p>
-  <p>indexgap 3.2.0 — quality control for programmatic SEO pipelines.
-  Python 3.9+, standard library only. MIT.
-  <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
-  <p>This site is generated from the package's own check registry by
-  <code>tools/build_docs.py</code>, so it cannot drift from the code it documents.</p>
+  <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-21">2026-12-21</time>,
+  для indexgap 3.3.0.</p>
+  <p>indexgap 3.3.0 — контроль качества конвейеров программного SEO.
+  Python 3.9+, только стандартная библиотека. MIT.
+  <a href="https://github.com/borisowlexa2010-star/IndexGap">Исходники на GitHub</a>.</p>
+  <p>Сайт собирается из реестра проверок самого пакета скриптом
+  <code>tools/build_docs.py</code>, поэтому он не может разойтись с кодом, который описывает.</p>
 </footer>
 </div>
 </body>

@@ -37,6 +37,7 @@ deprecated it has no effect.
 | `listings` | directories and platforms for the product |
 | `maps` | map listings and their statistics exports |
 | `timeline` | publication and edit history next to impressions |
+| `topvisor` | the Topvisor API: projects, positions and AI answers (not yet run against a live account) |
 
 The finding codes of the experimental commands are experimental too:
 `api.finding(code).stability` (or the `stability` field of `indexgap.findings.TABLE`)
@@ -141,6 +142,7 @@ Since 2.4 one flag name means one thing in every command. The rules:
 | `doctor` | `--live`, `--probe-bots`, `--probe-robots`, `--verify-bots` |
 | `indexnow` | `--fetch` (download the sitemap from a URL) |
 | `bing` | `--fetch` (download the sitemap from a URL) |
+| `topvisor` | `--fetch` (read the Topvisor API: projects, positions, AI answers) |
 | `cite` | `--fetch` (download the cited pages) |
 | `listings` | `--fetch` (download the listing pages) |
 | `entity` | `--fetch` (download the profiles, Wikidata by QID) |

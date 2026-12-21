@@ -545,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -569,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -1223,6 +1223,36 @@ Semrush, SE Ranking, Serpstat, SISTRIX и Keys.so читаются по сино
 русском и английском — их справка с проверяющей машины не открылась, — и вывод
 называет взятые столбцы.
 
+**Topvisor API напрямую (3.3, экспериментальная).** `indexgap topvisor` читает
+Topvisor API v2 вместо выгрузки из интерфейса: позиции в Яндексе и Google,
+частоту и — если в проекте включён сбор ответов ИИ — тексты быстрых ответов
+Алисы AI и блока AI Overviews Google. Ключ — `TOPVISOR_API_KEY`, номер
+пользователя — `TOPVISOR_USER_ID` (Настройки аккаунта Топвизора → API;
+`indexgap integrations set TOPVISOR_API_KEY`). Запросы идут POST на
+`https://api.topvisor.com/v2/json/<оператор>/<сервис>/<метод>` с заголовками
+`User-Id` и `Authorization: bearer <ключ>`; без `--fetch` команда в сеть не
+ходит и печатает запросы.
+
+```bash
+indexgap topvisor projects --fetch                     # проекты, поисковики, индексы регионов
+indexgap topvisor positions --project-id 5046129 --regions 1,2 --from 2026-12-01 --fetch
+indexgap plan --positions topvisor=topvisor-positions.csv
+indexgap topvisor answers --project-id 5046129 --fetch # Алиса AI и AI Overviews
+indexgap cite --import-answers topvisor-answers.json --prompts prompts.csv --brand brand.json
+```
+
+`positions` пишет `topvisor-positions.csv` (keyword, position, url, volume,
+date, engine, region, topvisor_region_index) из `get/positions_2/history`:
+строка на ключ, регион и дату, «--» (сайта нет в выдаче) — пустая позиция; его
+читают `plan --positions` и `ctr-gap --positions`. `answers` берёт последнюю
+дату проверки в периоде и поля `sf_ai_overview_title`, `sf_ai_overview_body`,
+`sf_ai_overview_links` метода `get/keywords_2/keywords` и пишет
+`topvisor-answers.json` для `cite --import-answers`: движок `alice` для
+регионов Яндекса, `aioverview` для Google, способ сбора `browser`; вопросы
+`prompts.csv` должны совпадать с ключами проекта. Тексты ответов Топвизор
+хранит один месяц. Источники и то, что ещё не сверено с живым ответом, — в
+`indexgap/data/topvisor.json`.
+
 ---
 
 ## Портфель: несколько сайтов за один прогон
@@ -1364,8 +1394,9 @@ SpyFu, Keys.so и Similarweb, есть ли официальный MCP, как �
 команда читает выгрузку и в каком формате и что проверено. Например: Ahrefs
 `gsc-pages` → `ctr-gap`; ответ SERP API DataForSEO (Google Organic) →
 `ctr-gap --serp`; файлы Logpush → `crawlers --import-format cloudflare`; Bing — через
-`indexgap bing pull`, а не неофициальный MCP; ключи из любого трекера → `plan`,
-выгрузки позиций → `plan --positions` и `ctr-gap --positions`.
+`indexgap bing pull`, а не неофициальный MCP; Topvisor — через `indexgap topvisor`;
+ключи из любого трекера → `plan`, выгрузки позиций → `plan --positions` и
+`ctr-gap --positions`.
 Неофициальный сервер получает ваш ключ API — сначала прочитайте его код.
 
 ---
@@ -1594,7 +1625,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.2.0
+  rev: v3.3.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

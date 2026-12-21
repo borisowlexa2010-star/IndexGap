@@ -199,3 +199,45 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
   Crunchbase часто закрыта входом, а коннектор её читает.
 * **Ahrefs** — выдачу с AI Overview (`site-explorer-organic-keywords`, поле
   `serp_features`) передавай в `ctr-gap --serp`, а не считай цитированием.
+
+## Входные файлы через коннекторы данных (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
+
+Коннектор делает файл, IndexGap читает его без сети. Не передавай коннектору
+ничего, чего не передал бы в аккаунт самого человека, и спрашивай перед платным
+вызовом: каждый из этих вызовов оплачивает человек.
+
+* **DataForSEO `ai_optimization_llm_response`** (llm_type `chat_gpt`, `claude`,
+  `gemini` или `perplexity`) возвращает один ответ модели на вопрос. Сохрани
+  ответы одним файлом JSON и импортируй его:
+
+  ```json
+  {"schema": "indexgap.aeo-answers/v1", "collected_via": "api",
+   "answers": [{"engine": "chatgpt", "id": "p01", "prompt": "…", "sample": 1,
+                "collected_via": "api", "searched": true, "text": "…",
+                "urls": ["https://…"], "note": "DataForSEO llm_response, модель …"}]}
+  ```
+
+  `indexgap cite --import-answers answers-dfs.json --prompts prompts.csv --brand brand.json`.
+  `id` — id вопроса в prompts.csv; `searched` — тот `web_search`, который ты
+  отправил (`false` помечает ответ без поиска). Это замер API: никогда не
+  складывай его с ответами из приложений (`answers/<engine>/`).
+* **DataForSEO `ai_opt_llm_ment_search`** (упоминания в LLM) отдаёт сводные
+  метрики упоминаний, а не тексты ответов, и только для платформ `chat_gpt` и
+  `google`. Импорта для него в IndexGap нет; не выдавай его за замер `cite`.
+* **DataForSEO `serp_organic_live_advanced`** — только `google`, `bing` и
+  `yahoo`. Ответ по Google идёт в `indexgap ctr-gap --serp` (строки с AI
+  Overview); для выдачи Bing и Yahoo импорта в IndexGap нет.
+* **Tavily (`tavily_search`) и Exa (`web_search_exa`)** отдают адреса и
+  фрагменты текста без поисковика и позиции: это не выдача и не ответ ИИ.
+  Используй их только чтобы найти профили бренда вне сайта, проверь каждую
+  страницу и впиши её адрес в `profiles` в brand.json для `indexgap entity --fetch`.
+* **Bright Data `search_engine`** ищет только в `bing` или `google` и отдаёт
+  обычную выдачу без ответа ИИ; импорта для него в IndexGap нет.
+* **Ahrefs** — см. выше: `site-explorer-organic-keywords` → `ctr-gap --serp`.
+
+**Яндекса и Алисы нет ни в одном из них.** Ни один из этих коннекторов не
+отдаёт выдачу Яндекса или ответы Алисы AI. Для Яндекса — существующие пути:
+Алиса через `indexgap cite --provider yandex` (ключ Yandex Cloud человека) или
+ответы, вставленные в `answers/alice/`; выгрузка Яндекс Вебмастера —
+`indexgap doctor --indexed yandex=ФАЙЛ`; выгрузка Wordstat — файл ключей для
+`indexgap plan`; сегмент Метрики — `indexgap analytics --metrika`.

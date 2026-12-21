@@ -177,7 +177,9 @@ PROVIDERS = {
         "note": N_("Модель Алисы AI через Responses API AI Studio, поиск — инструмент "
                    "web_search (расходует квоту Search API). Это API, а не Алиса "
                    "в приложении: цифры близки, но не равны. YandexGPT и другие модели "
-                   "каталога задаются в indexgap.json: `cite.yandex.model`."),
+                   "каталога задаются в indexgap.json: `cite.yandex.model`; регион поиска, "
+                   "объём контекста и до пяти доменов — `cite.yandex.region`, "
+                   "`.search_context_size` и `.allowed_domains`."),
     },
 }
 
@@ -435,7 +437,8 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
         # каталог — заголовком x-project и в адресе модели.
         headers = {"Authorization": f"Bearer {key}", "x-project": folder}
         target = model if model.startswith("gpt://") else f"gpt://{folder}/{model}"
-        payload = {"model": target, "input": prompt, "tools": [{"type": "web_search"}]}
+        payload = {"model": target, "input": prompt,
+                   "tools": [_yandex_search_tool((cfg or {}).get(name))]}
     else:
         raise SourceError(tr("неизвестный провайдер: {a0}", a0=name))
 
@@ -465,6 +468,52 @@ def ask(name: str, prompt: str, cfg: dict = None, env: dict = None) -> dict:
         # Без поиска ссылок-источников нет: адрес в тексте — из памяти модели.
         return {"urls": [], "text": text, "searched": False}
     return {"urls": _urls_anywhere(data), "text": text}
+
+
+# Настройки инструмента web_search AI Studio — как страна и язык у Brave
+# Answers: регион поиска (`user_location.region`), объём контекста поиска
+# (`search_context_size`: low, medium, high) и до пяти доменов
+# (`filters.allowed_domains`). По документации AI Studio:
+# https://yandex.cloud/ru/docs/ai-studio/concepts/agents/tools/websearch
+YANDEX_CONTEXT_SIZES = ("low", "medium", "high")
+YANDEX_MAX_DOMAINS = 5
+
+
+def _yandex_search_tool(own) -> dict:
+    """
+    Инструмент web_search для `cite.yandex`. Без настроек — ровно
+    `{"type": "web_search"}`, как и раньше; заданное, но неверное значение —
+    ошибка, а не молча другой замер.
+    """
+    own = own if isinstance(own, dict) else {}
+    # Ключи можно писать и плоско (`region`, `allowed_domains`), и так, как
+    # их называет API (`user_location.region`, `filters.allowed_domains`).
+    location = own.get("user_location") if isinstance(own.get("user_location"), dict) else {}
+    filters = own.get("filters") if isinstance(own.get("filters"), dict) else {}
+    tool = {"type": "web_search"}
+    region = own.get("region", location.get("region"))
+    if region not in (None, ""):
+        tool["user_location"] = {"region": str(region).strip()}
+    size = own.get("search_context_size")
+    if size not in (None, ""):
+        size = str(size).strip().lower()
+        if size not in YANDEX_CONTEXT_SIZES:
+            raise SourceError(tr("`cite.yandex.search_context_size` — одно из {a0}, а задано "
+                                 "«{a1}»", a0=", ".join(YANDEX_CONTEXT_SIZES), a1=size))
+        tool["search_context_size"] = size
+    domains = own.get("allowed_domains", filters.get("allowed_domains"))
+    if domains not in (None, "", []):
+        if isinstance(domains, str):
+            domains = [domains]
+        if not isinstance(domains, (list, tuple)):
+            raise SourceError(tr("`cite.yandex.allowed_domains` — список доменов"))
+        domains = [str(d).strip() for d in domains if str(d).strip()]
+        if len(domains) > YANDEX_MAX_DOMAINS:
+            raise SourceError(tr("`cite.yandex.allowed_domains`: не больше {a0} доменов, а "
+                                 "задано {a1}", a0=YANDEX_MAX_DOMAINS, a1=len(domains)))
+        if domains:
+            tool["filters"] = {"allowed_domains": domains}
+    return tool
 
 
 def _claude_answer(data) -> dict:

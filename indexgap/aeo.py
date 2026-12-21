@@ -185,6 +185,35 @@ AI_SEARCH_AGENTS = {"oai-searchbot", "perplexitybot", "claude-searchbot", "bingb
 AI_ANSWER_AGENTS = {"google-extended", "yandexadditional"}
 
 
+def _robots_aliases() -> dict:
+    """
+    {другое имя в robots.txt: основное}: из `aliases` в bots.json.
+
+    Яндекс документирует и `YandexAdditional`, и `YandexAdditionalBot`; запрет
+    для любого из них убирает материалы из ответов Алисы AI за 2–14 дней
+    (https://yandex.ru/support/webmaster/ru/adding-site/indexing-prohibition).
+    Раньше группа `User-agent: YandexAdditionalBot` не узнавалась вовсе.
+    """
+    from . import refdata
+    found = {}
+    for bot in refdata.load("bots.json").get("bots") or ():
+        main = bot.get("token") or str(bot.get("name") or "").lower()
+        for alias in bot.get("aliases") or ():
+            found[str(alias).lower()] = main
+    return found
+
+
+# Другие имена тех же агентов в robots.txt. Ключи `rules` из `parse_robots`
+# не переписываются: имя группы остаётся таким, каким его написал сайт.
+ROBOTS_ALIASES = _robots_aliases()
+
+
+def _agent_entries(rules: dict, agent: str) -> list:
+    """Группы агента: своя и групп с его другими именами (`YandexAdditionalBot`)."""
+    names = [agent] + sorted(a for a, main in ROBOTS_ALIASES.items() if main == agent)
+    return [(name, rules[name]) for name in names if rules.get(name)]
+
+
 # Опечатки, которые парсер Google принимает за настоящие директивы.
 _FIELD_TYPOS = {"dissallow": "disallow", "dissalow": "disallow", "disalow": "disallow",
                 "diasllow": "disallow", "disallaw": "disallow",
@@ -245,16 +274,22 @@ def parse_robots(text: str) -> dict:
     User-agent она не относится ни к кому.
     """
     rules, sitemaps, signals = {}, [], {}
+    # Сведения для проверок Яндекса (`check_robots_yandex`). Ключи новые, смысл
+    # прежних не меняется.
+    clean_params, unsupported, cyrillic = [], [], []
     current = []
     previous_was_agent = False
-    for raw in text.splitlines():
+    for number, raw in enumerate(text.splitlines(), 1):
         line = raw.split("#", 1)[0].strip()
+        if line and _CYRILLIC.search(line):
+            cyrillic.append(number)
         if not line:
             # RFC 9309 и парсер Google пропускают пустые строки и строки из
             # одного комментария: `User-agent: Googlebot`, пустая строка,
             # `User-agent: *` — одна группа, а не Googlebot без правил.
             continue
-        if ":" in line:
+        has_colon = ":" in line
+        if has_colon:
             field, _, value = line.partition(":")
         else:
             # `Disallow /` без двоеточия Google читает как `Disallow: /`,
@@ -296,7 +331,15 @@ def parse_robots(text: str) -> dict:
             # двумя `User-agent` склеивал группы, и запрет для одного бота
             # читался как «сайт закрыт целиком» — на типовом robots рунета.
             previous_was_agent = False
-    return {"found": True, "rules": rules, "sitemaps": sitemaps, "signals": signals}
+            if field == "clean-param":
+                # Clean-param у Яндекса межсекционная: действует, где бы ни
+                # стояла (https://yandex.ru/support/webmaster/ru/robot-workings/clean-param).
+                clean_params.append({"line": number, "value": value})
+            elif has_colon and field:
+                unsupported.append({"line": number, "field": field})
+    return {"found": True, "rules": rules, "sitemaps": sitemaps, "signals": signals,
+            "clean_params": clean_params, "unsupported": unsupported,
+            "cyrillic": cyrillic, "size": len(text.encode("utf-8"))}
 
 
 # `/`, `/*` и `/$` запрещают весь сайт. Строгое сравнение с «/» пропускало
@@ -344,8 +387,12 @@ def _search_bot_closed(entry: dict) -> bool:
 
 
 # Поисковики, у которых бывает своя группа правил в robots.txt.
+# YandexComBot и YaComBot — роботы Яндекса для нерусскоязычного сегмента
+# (https://yandex.ru/support/webmaster/ru/robot-workings/check-yandex-robots).
 _SEARCH_ENGINES = ("googlebot", "bingbot", "yandex", "yandexbot", "duckduckbot",
-                   "baiduspider", "slurp", "applebot")
+                   "baiduspider", "slurp", "applebot", "yandexcombot", "yacombot")
+
+_CYRILLIC = lazy_re(r"[\u0400-\u04ff\u0500-\u052f]")
 
 
 _PCT = lazy_re(r"%[0-9a-fA-F]{2}")
@@ -532,6 +579,16 @@ def check_robots(robots: dict, pages=None) -> list:
         else:
             issues.append(("critical", "robots.txt", "robots-blocks-all",
                            tr("Disallow: / для всех агентов — сайт закрыт от всех поисковиков целиком")))
+        if (_yandex_in_scope(robots) and not rules.get("yandexcombot")
+                and not {"yandex", "yandexbot"} & set(allowed)):
+            # YandexComBot по справке Яндекса правил `User-agent: *` не
+            # соблюдает: звёздочка его не закрывает. Фраза добавляется, только
+            # когда robots.txt пишет о Яндексе, — прежний вывод не меняется.
+            level, where, code, message = issues[-1]
+            issues[-1] = (level, where, code, message + tr(
+                ". YandexComBot (робот Яндекса для нерусскоязычного сегмента) правил "
+                "`User-agent: *` не соблюдает: чтобы закрыть сайт и от него, нужна своя "
+                "группа `User-agent: YandexComBot`"))
     elif "googlebot" in rules and _site_closed(robots, "googlebot", pages):
         # Своя группа Googlebot с `Disallow: /` закрывает сайт от Google, даже
         # если под звёздочкой всё открыто. Раньше об этом молчали все три
@@ -551,24 +608,136 @@ def check_robots(robots: dict, pages=None) -> list:
     for agent, why in sorted(AI_AGENTS.items()):
         entry = rules.get(agent)
         search = agent in AI_SEARCH_AGENTS
-        if entry and (_search_bot_closed(entry) if search else _blocks_everything(entry)):
-            if agent == "yandexadditional":
-                # Своя находка, а не ещё одна `ai-crawler-blocked`: запрет
-                # касается одного ассистента, у которого свой рынок, и чинится
-                # одной строкой. Общая находка за этого бота не выдаётся —
-                # одно правило не считается дважды.
+        if agent == "yandexadditional":
+            # Своя находка, а не ещё одна `ai-crawler-blocked`: запрет
+            # касается одного ассистента, у которого свой рынок, и чинится
+            # одной строкой. Общая находка за этого бота не выдаётся —
+            # одно правило не считается дважды. `YandexAdditionalBot` —
+            # то же имя (ROBOTS_ALIASES).
+            closed = [name for name, group in _agent_entries(rules, agent)
+                      if _blocks_everything(group)]
+            if agent in closed:
                 issues.append(("warning", "robots.txt", "yandex-additional-blocked",
                                tr("robots.txt закрывает YandexAdditional: Алиса AI не возьмёт "
                                   "материалы сайта в свои ответы; на поиск Яндекса не влияет")))
-                continue
+            elif closed:
+                issues.append(("warning", "robots.txt", "yandex-additional-blocked",
+                               tr("robots.txt закрывает {a0}: Алиса AI не возьмёт материалы "
+                                  "сайта в свои ответы; на поиск Яндекса не влияет",
+                                  a0="YandexAdditionalBot")))
+            continue
+        if entry and (_search_bot_closed(entry) if search else _blocks_everything(entry)):
             level = ("critical" if search
                      else "warning" if agent in AI_ANSWER_AGENTS else "info")
             issues.append((level, "robots.txt", "ai-crawler-blocked",
                            tr("{a0} закрыт: {a1}", a0=agent, a1=tr(why))))
     issues += check_content_signals(robots, pages)
+    issues += check_robots_yandex(robots)
     if not robots.get("sitemaps"):
         issues.append(("info", "robots.txt", "robots-no-sitemap",
                        tr("в robots.txt не указан Sitemap — строка `Sitemap: https://…/sitemap.xml` стоит копейки")))
+    return issues
+
+
+def _yandex_in_scope(robots: dict) -> bool:
+    """robots.txt пишет о Яндексе: группа какого-то его робота или Clean-param."""
+    names = set(robots.get("rules") or {})
+    return bool(robots.get("clean_params")) or any(
+        n.startswith("yandex") or n == "yacombot" for n in names)
+
+
+# Директивы, которые Яндекс перечисляет как поддерживаемые
+# (https://yandex.ru/support/webmaster/ru/controlling-robot/robots-txt).
+YANDEX_DIRECTIVES = ("user-agent", "disallow", "allow", "sitemap", "clean-param")
+# Предел размера robots.txt у Яндекса: 500 КБ. Файл, который не соответствует
+# требованиям, Яндекс считает разрешающим всё.
+YANDEX_ROBOTS_LIMIT = 500 * 1024
+# Clean-param: `p0[&p1&p2&..&pn] [path]`, в префиксе пути только
+# `A-Za-z0-9.-/*_`, правило не длиннее 500 символов
+# (https://yandex.ru/support/webmaster/ru/robot-workings/clean-param).
+CLEAN_PARAM_LIMIT = 500
+_CLEAN_PARAM_PATH = lazy_re(r"^[A-Za-z0-9./*_-]+$")
+# Метки, которые Яндекс по той же справке удаляет сам: правило только из них
+# ничего не добавляет.
+_AUTO_DROPPED = frozenset({"ysclid", "yrclid"})
+
+
+# Как директивы пишутся обычно: в находке имя узнаётся легче.
+_DIRECTIVE_NAMES = {"host": "Host", "crawl-delay": "Crawl-delay", "request-rate": "Request-rate",
+                    "visit-time": "Visit-time", "noindex": "Noindex"}
+
+
+def _auto_dropped(param: str) -> bool:
+    param = param.lower()
+    return param in _AUTO_DROPPED or param.startswith("utm_")
+
+
+def clean_param_problem(value: str) -> str:
+    """Что не так со строкой Clean-param, или пустая строка."""
+    parts = (value or "").split()
+    if not parts:
+        return tr("нет ни одного параметра")
+    if len(value) > CLEAN_PARAM_LIMIT:
+        return tr("правило длиннее {a0} символов", a0=CLEAN_PARAM_LIMIT)
+    if len(parts) > 2:
+        return tr("после параметров и префикса пути есть лишнее: «{a0}»", a0=" ".join(parts[2:]))
+    if any(not p for p in parts[0].split("&")):
+        return tr("пустой параметр между знаками `&`")
+    if len(parts) == 2 and not _CLEAN_PARAM_PATH.match(parts[1]):
+        return tr("в префиксе пути «{a0}» есть символы кроме A-Za-z0-9.-/*_", a0=parts[1])
+    return ""
+
+
+def check_robots_yandex(robots: dict) -> list:
+    """
+    Что в robots.txt Яндекс читает не так, как ждёт автор.
+
+    `robots-yandex-unsupported` (инфо) — файл больше 500 КБ, кириллица в
+    правилах, директивы, которых Яндекс не называет поддерживаемыми (Host,
+    Crawl-delay…); `robots-clean-param-invalid` — Clean-param не по синтаксису;
+    `robots-clean-param-redundant` — Clean-param только из utm_*, ysclid и
+    yrclid, которые Яндекс удаляет сам. Content-Signal здесь не называется:
+    это пожелание для ИИ-краулеров, о нём свои находки.
+    """
+    if not robots.get("found"):
+        return []
+    issues = []
+    size = robots.get("size") or 0
+    if size > YANDEX_ROBOTS_LIMIT:
+        issues.append(("info", "robots.txt", "robots-yandex-unsupported",
+                       tr("robots.txt весит {a0} КБ, больше предела Яндекса в 500 КБ: по "
+                          "справке Яндекса файл, который не соответствует требованиям, "
+                          "считается разрешающим всё", a0=size // 1024)))
+    lines = robots.get("cyrillic") or []
+    if lines:
+        issues.append(("info", "robots.txt", "robots-yandex-unsupported",
+                       tr("кириллица в robots.txt (строки {a0}): Яндекс запрещает её в файле — "
+                          "домены пишутся в Punycode, адреса в процентной кодировке (%D0%BA…)",
+                          a0=", ".join(str(n) for n in lines[:10]))))
+    fields = sorted({_DIRECTIVE_NAMES.get(u["field"], u["field"])
+                     for u in robots.get("unsupported") or ()
+                     if u.get("field") not in YANDEX_DIRECTIVES + ("content-signal",)})
+    if fields:
+        issues.append(("info", "robots.txt", "robots-yandex-unsupported",
+                       tr("директивы {a0}: Яндекс не называет их среди поддерживаемых "
+                          "(User-agent, Disallow, Allow, Sitemap, Clean-param)",
+                          a0=", ".join(fields))))
+    redundant = []
+    for item in robots.get("clean_params") or ():
+        problem = clean_param_problem(item["value"])
+        if problem:
+            issues.append(("warning", "robots.txt", "robots-clean-param-invalid",
+                           tr("строка {a0}, Clean-param «{a1}»: {a2}",
+                              a0=item["line"], a1=item["value"][:80], a2=problem)))
+            continue
+        params = item["value"].split()[0].split("&")
+        if all(_auto_dropped(p) for p in params):
+            redundant.append(str(item["line"]))
+    if redundant:
+        issues.append(("info", "robots.txt", "robots-clean-param-redundant",
+                       tr("Clean-param (строки {a0}) перечисляет только utm_*, ysclid или "
+                          "yrclid — такие метки Яндекс удаляет сам, правило ничего не "
+                          "добавляет", a0=", ".join(redundant))))
     return issues
 
 
@@ -616,7 +785,7 @@ def check_content_signals(robots: dict, pages=None) -> list:
                           "строить по нему поисковый индекс и не показывать его в "
                           "результатах поиска. Если запрет задуман только для ИИ, нужен "
                           "search=yes и ai-train=no или ai-input=no", a0=", ".join(search))))
-    answers = _signal_agents(robots, "ai-input", set(AI_AGENTS), pages)
+    answers = _signal_agents(robots, "ai-input", set(AI_AGENTS) | set(ROBOTS_ALIASES), pages)
     if answers:
         level = ("critical" if "*" in answers or AI_SEARCH_AGENTS & set(answers)
                  else "warning")

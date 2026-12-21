@@ -1,0 +1,28 @@
+{
+  "result": {
+    "keywords": [
+      {
+        "id": "80764821",
+        "name": "программа для счетов",
+        "volume:213:0:1": "1200",
+        "volume:213:1:3": "800",
+        "positionsData": {
+          "2026-12-10:5046129:1": {"position": 7, "relevant_url": "https://lumenly.example/invoices/"},
+          "2026-12-14:5046129:1": {"position": 4, "relevant_url": "https://lumenly.example/invoices/"},
+          "2026-12-14:5046129:2": {"position": 12, "relevant_url": "https://lumenly.example/invoices/"}
+        }
+      },
+      {
+        "id": "80764822",
+        "name": "выставить счёт онлайн",
+        "volume:213:0:1": "300",
+        "positionsData": {
+          "2026-12-14:5046129:1": {"position": "--", "relevant_url": ""},
+          "2026-12-14:5046129:2": {"position": "--"}
+        }
+      }
+    ]
+  },
+  "nextOffset": 2,
+  "total": 3
+}

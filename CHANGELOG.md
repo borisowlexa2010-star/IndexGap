@@ -1,5 +1,107 @@
 # Changelog
 
+## 3.3.0 — 2026-12-21
+
+### Added
+
+* **A Russian documentation site, `docs/ru/`.** `tools/build_docs.py` now also builds
+  `docs/ru/index.html`, `docs/ru/checks/<code>.html` for every check (162 pages and the catalogue) and
+  `docs/ru/commands/<name>.html` for every command, with `<html lang="ru">` and Russian
+  titles and descriptions. Finding messages, fixes and command help come from the
+  package's Russian source strings, so the Russian pages cannot drift from the code
+  either. Each English page and its Russian twin (and `guide.html` with
+  `guide.ru.html`) link to each other with reciprocal `hreflang` (`en`, `ru`,
+  `x-default` = English, absolute URLs), keep a self-referencing canonical and carry a
+  language switcher; `docs/sitemap.xml` lists the Russian pages with `xhtml:link`
+  alternates. The build fails if a pair is not mutual. `indexgap check docs` over the
+  built site reports no hreflang finding and no critical finding on the new pages.
+* **A Russian `why` for every finding.** `indexgap.findings.WHY_RU` (from the new
+  module `indexgap/findings_ru.py`) holds the Russian text of why each finding is worth
+  fixing, `indexgap.findings.FAMILIES_RU` the Russian family titles and introductions,
+  and `Finding.why_ru` carries the text on each record. `FIELDS` and the English `why`
+  are unchanged. As with the English text, the docs build fails when a code has no
+  Russian `why`, and `tests/test_docs_ru.py` names the missing codes.
+* **Connector-aware skills.** `indexgap-cite`, `indexgap-engines` and `indexgap-review`
+  (English and Russian) gained a section on producing IndexGap input files with the
+  data connectors an agent may have — DataForSEO, Tavily, Exa, Bright Data and Ahrefs —
+  with the exact formats the commands already read: DataForSEO `llm_response` answers
+  as an `indexgap.aeo-answers/v1` file for `cite --import-answers` (collected via the
+  API, never mixed with app answers), a Google SERP response for `ctr-gap --serp`,
+  Ahrefs exports for `ctr-gap`, `crawlers --import-format ahrefs-bot` and `plan`. The
+  limits are stated as the connectors' own schemas give them: DataForSEO SERP covers
+  Google, Bing and Yahoo only, LLM mentions cover `chat_gpt` and `google` only and give
+  no answer texts, Bright Data searches Bing or Google only, Tavily and Exa return no
+  engine or position; none of them covers Yandex or Alice, for which the skills point to
+  the Yandex Webmaster, Wordstat and Metrica routes and `cite --provider yandex`. The
+  package itself stays offline and standard-library only.
+* **robots.txt as Yandex reads it.** Three new `robots` findings, from Yandex's own
+  help pages. `robots-yandex-unsupported` (info) — a robots.txt over 500 KB (a file
+  that does not meet Yandex's requirements is treated as allowing everything),
+  Cyrillic characters in the file (Yandex wants Punycode domains and percent-encoded
+  paths) and directives Yandex does not list as supported, such as Host and
+  Crawl-delay (supported: User-agent, Disallow, Allow, Sitemap, Clean-param;
+  Content-Signal is left to its own findings).
+  `robots-clean-param-invalid` (warning) — a Clean-param line outside the documented
+  `p0[&p1…] [path]` syntax: no parameter, an empty one, extra words, a path prefix
+  with characters other than `A-Za-z0-9.-/*_`, or over 500 characters.
+  `robots-clean-param-redundant` (info) — a rule listing only utm_*, ysclid or
+  yrclid, which Yandex removes itself. `aeo.parse_robots` gains the keys
+  `clean_params`, `unsupported`, `cyrillic` and `size`; the existing keys are
+  unchanged. Sources: https://yandex.ru/support/webmaster/ru/controlling-robot/robots-txt
+  and https://yandex.ru/support/webmaster/ru/robot-workings/clean-param.
+* **YandexComBot and YaComBot** in `data/bots.json` — Yandex's search robots for the
+  non-Russian-language segment, with the YandexBot reverse-DNS domains. YandexComBot
+  does not obey `User-agent: *` rules: when robots.txt closes the site under `*` and
+  talks about Yandex (a Yandex group or Clean-param) without a YandexComBot group,
+  the `robots-blocks-all` message gains one sentence saying so; the plain
+  `User-agent: *` / `Disallow: /` message is unchanged. Yandex entries carry `asn`
+  (AS13238, AS208722, AS212066), and `follows_star` records whether a bot obeys `*`.
+  Source: https://yandex.ru/support/webmaster/ru/robot-workings/check-yandex-robots.
+* **`cite --provider yandex`: search region, context size and domains.**
+  `cite.yandex.region`, `.search_context_size` (low, medium, high) and
+  `.allowed_domains` (at most five) in indexgap.json are passed to the web_search tool
+  as `user_location.region`, `search_context_size` and `filters.allowed_domains`
+  (the API-shaped `user_location` and `filters` objects are read too). Unset, the
+  request is exactly what it was. Source:
+  https://yandex.cloud/ru/docs/ai-studio/concepts/agents/tools/websearch.
+* **GigaChat in `bots.json`** as an `unverified` entry, like xAI: Sber publishes no
+  crawler name, User-Agent or address ranges, so nothing is recognised.
+
+### Fixed
+
+* **`User-agent: YandexAdditionalBot` now raises `yandex-additional-blocked`.** Yandex
+  documents both `YandexAdditional` and `YandexAdditionalBot`, and a disallow for either
+  keeps the content out of Alice AI answers (within 2–14 days); only the first was
+  matched. The name is an `aliases` entry of YandexAdditional in `bots.json`
+  (`aeo.ROBOTS_ALIASES`), and Content-Signal `ai-input=no` for it is counted too. Source:
+  https://yandex.ru/support/webmaster/ru/adding-site/indexing-prohibition.
+* **The GigaChat note in the answer-collection pack** no longer says the API "almost
+  never cites sources": the GigaChat API has no web-search built-in function — its
+  built-ins are text2image, get_file_content and text2model3d
+  (https://developers.sber.ru/docs/ru/gigachat/guides/functions/calling-builtin-functions).
+  The engine key and folder names are unchanged.
+
+### Added — Topvisor API
+
+* **`indexgap topvisor projects|positions|answers`** (experimental): reads the Topvisor
+  API v2 directly (`TOPVISOR_API_KEY` and `TOPVISOR_USER_ID`; POST to
+  `https://api.topvisor.com/v2/json/<operator>/<service>/<method>` with the `User-Id` and
+  `Authorization: bearer <key>` headers). Only reads, and only with `--fetch` (or
+  `--online`); without it the command prints the requests it would send.
+* `topvisor projects` lists projects with their search engines and region indexes
+  (`get/projects_2/projects`, `show_searchers_and_regions`).
+* `topvisor positions --project-id ID [--regions 1,2] [--from] [--to]` turns
+  `get/positions_2/history` (`positionsData` keyed `date:project:region index`, position
+  a number or `--`) into `topvisor-positions.csv` with keyword, position, url, volume,
+  date, engine, region — the file `plan --positions` and `ctr-gap --positions` read.
+* `topvisor answers --project-id ID` reads the Alice AI quick answers and Google AI
+  Overviews texts (`sf_ai_overview_title`, `sf_ai_overview_body`, `sf_ai_overview_links`
+  of `get/keywords_2/keywords` on the last check date) into `topvisor-answers.json` for
+  `cite --import-answers` (engines `alice` and `aioverview`, collected via `browser`).
+* `indexgap/data/topvisor.json` records the documentation pages read and what is not yet
+  checked against a live response; the Topvisor entry of `integrations --connectors` and
+  `integrations` lists the direct API.
+
 ## 3.2.0 — 2026-12-14
 
 ### Added

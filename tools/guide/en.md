@@ -518,7 +518,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -542,7 +542,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.2.0
+- uses: borisowlexa2010-star/IndexGap@v3.3.0
   with:
     root: out
     site: https://example.com
@@ -1117,6 +1117,36 @@ Semrush, SE Ranking, Serpstat, SISTRIX and Keys.so are read by RU/EN aliases
 because their help pages could not be opened, and the output names the columns
 it took.
 
+**The Topvisor API directly (3.3, experimental).** `indexgap topvisor` reads the
+Topvisor API v2 instead of a web-UI export: Yandex and Google rankings, search
+volumes and — when the project collects AI answers — the texts of Alice AI quick
+answers and Google AI Overviews. The key is `TOPVISOR_API_KEY`, the user ID
+`TOPVISOR_USER_ID` (Topvisor account settings → API;
+`indexgap integrations set TOPVISOR_API_KEY`). Requests are POSTs to
+`https://api.topvisor.com/v2/json/<operator>/<service>/<method>` with the
+`User-Id` and `Authorization: bearer <key>` headers; without `--fetch` nothing
+goes to the network and the requests are printed.
+
+```bash
+indexgap topvisor projects --fetch                     # projects, engines, region indexes
+indexgap topvisor positions --project-id 5046129 --regions 1,2 --from 2026-12-01 --fetch
+indexgap plan --positions topvisor=topvisor-positions.csv
+indexgap topvisor answers --project-id 5046129 --fetch # Alice AI and AI Overviews
+indexgap cite --import-answers topvisor-answers.json --prompts prompts.csv --brand brand.json
+```
+
+`positions` writes `topvisor-positions.csv` (keyword, position, url, volume,
+date, engine, region, topvisor_region_index) from `get/positions_2/history`: a
+row per keyword, region and date, with "--" (not in the results) as an empty
+position; `plan --positions` and `ctr-gap --positions` read it. `answers` takes
+the last check date in the period and the `sf_ai_overview_title`,
+`sf_ai_overview_body`, `sf_ai_overview_links` fields of `get/keywords_2/keywords`
+and writes `topvisor-answers.json` for `cite --import-answers`: engine `alice`
+for Yandex regions, `aioverview` for Google, collected via `browser`; the
+`prompts.csv` prompts must match the project's keywords. Topvisor keeps the
+answer texts for one month. Sources, and what is not yet checked against a live
+response, are in `indexgap/data/topvisor.json`.
+
 ---
 
 ## Portfolio
@@ -1234,7 +1264,8 @@ and Similarweb, whether an official MCP exists, how to connect it, which command
 reads its output and in which format, and what was verified. Examples: Ahrefs
 `gsc-pages` → `ctr-gap`; a DataForSEO Google Organic SERP response →
 `ctr-gap --serp`; Logpush files → `crawlers --import-format cloudflare`; Bing through
-`indexgap bing pull` rather than an unofficial MCP; keyword exports from any
+`indexgap bing pull` rather than an unofficial MCP; Topvisor through
+`indexgap topvisor`; keyword exports from any
 tracker → `plan`, position exports → `plan --positions` and
 `ctr-gap --positions`. Unofficial servers get your API key — review their code first.
 
@@ -1406,7 +1437,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.2.0
+  rev: v3.3.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

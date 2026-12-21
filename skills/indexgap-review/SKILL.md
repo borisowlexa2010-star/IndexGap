@@ -130,6 +130,7 @@ Machine readability (switch it off with `--no-aeo`):
 | `robots-blocks-page` | a Disallow rule in robots.txt blocks a page in the build (critical) |
 | `ai-crawler-blocked`, `robots-blocks-all` | robots.txt blocks a crawler you need, or the whole site |
 | `robots-unreadable`, `no-robots`, `robots-no-sitemap` | robots.txt was not read, not found, or has no `Sitemap:` line |
+| `robots-yandex-unsupported`, `robots-clean-param-invalid`, `robots-clean-param-redundant` | robots.txt as Yandex reads it: over 500 KB, Cyrillic, Host and Crawl-delay (not listed as supported by Yandex), a Clean-param outside the syntax or listing only utm_*, ysclid, yrclid |
 | `img-no-alt` | images without alt text |
 
 robots.txt is looked for next to the pages and one level up; the path goes in
@@ -187,7 +188,7 @@ indexgap check --out indexgap-baseline.json                # once; commit the fi
 indexgap check --baseline indexgap-baseline.json --strict  # fails only on new critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.2.0` with `root`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.3.0` with `root`,
 `site`, and optional `baseline` and `args`.
 
 ## Before a deploy
@@ -253,3 +254,28 @@ the text to reach it.
 compares the numbers on a page with the dataset row; if the package supplied
 them, the check would be checking itself. A fixed page holds no number that is
 absent from its row — no data, no section.
+
+## Input files from data connectors (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
+
+The review itself needs only the build. Connectors help with the inputs
+around it; IndexGap stays offline and reads the files. Ask before any paid call.
+
+* **Ahrefs** — `gsc-pages`, `gsc-keywords` or `gsc-ctr-by-position` (JSON or
+  CSV, fields as returned) → `indexgap ctr-gap`; `site-explorer-organic-keywords`
+  with `serp_features` → `ctr-gap --serp`; Keywords Explorer
+  `matching-terms` or `related-terms` CSV → the keyword file of `indexgap plan`.
+* **DataForSEO `serp_organic_live_advanced`** — a Google response →
+  `ctr-gap --serp`. It covers `google`, `bing` and `yahoo` only; there is no
+  import for Bing or Yahoo results.
+* **No build to check?** Prefer `indexgap fetch`. Bright Data `web_fetch` can
+  return a page as `html`, but without JavaScript rendering and cut at 40,000
+  characters (read the rest with its `snapshot_id` and `start` before saving),
+  so a saved page may not be the page a browser sees. Tavily (`tavily_extract`)
+  and Exa (`web_fetch_exa`) return Markdown or text only: never feed them to
+  `indexgap check`, whose checks read the HTML.
+* **Tavily, Exa and Bright Data `search_engine`** (Bing or Google only) have no
+  IndexGap import: a search result is not a check input.
+
+**No Yandex in any of them.** For Yandex use the Yandex Webmaster exports
+(`doctor --indexed yandex=FILE`, Performance → Pages for `timeline
+--search-performance`) and a Wordstat export as the keyword file of `plan`.

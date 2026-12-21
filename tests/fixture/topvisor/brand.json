@@ -1,0 +1,7 @@
+{
+  "brand": "Lumenly",
+  "domain": "https://lumenly.example/",
+  "market": "RU",
+  "category_words": ["счета"],
+  "competitors": {"Keystone": "keystone.example", "Gatehouse": "gatehouse.example"}
+}

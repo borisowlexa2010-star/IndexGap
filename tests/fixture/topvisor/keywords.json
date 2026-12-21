@@ -1,0 +1,24 @@
+{
+  "result": [
+    {
+      "id": "80764821",
+      "name": "программа для счетов",
+      "sf_ai_overview_title:2026-12-14:5046129:1": "Программы для выставления счетов",
+      "sf_ai_overview_body:2026-12-14:5046129:1": "Для фрилансера подойдут Lumenly и Keystone: оба выставляют счета и напоминают об оплате.",
+      "sf_ai_overview_links:2026-12-14:5046129:1": ["https://lumenly.example/invoices/", "https://keystone.example/"],
+      "sf_ai_overview_title:2026-12-14:5046129:2": "",
+      "sf_ai_overview_body:2026-12-14:5046129:2": "Популярные сервисы: Keystone и Gatehouse.",
+      "sf_ai_overview_links:2026-12-14:5046129:2": ["https://keystone.example/pricing"]
+    },
+    {
+      "id": "80764822",
+      "name": "выставить счёт онлайн",
+      "sf_ai_overview_title:2026-12-14:5046129:1": null,
+      "sf_ai_overview_body:2026-12-14:5046129:1": null,
+      "sf_ai_overview_links:2026-12-14:5046129:1": null,
+      "sf_ai_overview_title:2026-12-14:5046129:2": null,
+      "sf_ai_overview_body:2026-12-14:5046129:2": null,
+      "sf_ai_overview_links:2026-12-14:5046129:2": null
+    }
+  ]
+}

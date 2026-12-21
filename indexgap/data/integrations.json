@@ -1,5 +1,5 @@
 {
-  "source": "Official API documentation of each service, checked on the date below: platform.openai.com/docs/api-reference/models, docs.mistral.ai/api, api-docs.deepseek.com, docs.anthropic.com/en/api/models-list, aistudio.yandex.ru/docs/en/ai-studio/api/Models/listModels, docs.perplexity.ai/api-reference/models-get, ai.google.dev/api/models, docs.x.ai, alibabacloud.com/help/en/model-studio/list-models, yandex.ru/dev/webmaster/doc, developers.cloudflare.com/api, api-dashboard.search.brave.com (Search and Answers), ziyuan.baidu.com, indexnow.org/documentation, learn.microsoft.com/bingwebmaster (getting-access, api-protocols; see data/bing.json)",
+  "source": "Official API documentation of each service, checked on the date below: platform.openai.com/docs/api-reference/models, docs.mistral.ai/api, api-docs.deepseek.com, docs.anthropic.com/en/api/models-list, aistudio.yandex.ru/docs/en/ai-studio/api/Models/listModels, docs.perplexity.ai/api-reference/models-get, ai.google.dev/api/models, docs.x.ai, alibabacloud.com/help/en/model-studio/list-models, yandex.ru/dev/webmaster/doc, developers.cloudflare.com/api, api-dashboard.search.brave.com (Search and Answers), ziyuan.baidu.com, indexnow.org/documentation, learn.microsoft.com/bingwebmaster (getting-access, api-protocols; see data/bing.json), topvisor.com/ru/api/v2 (intro, first-call; see data/topvisor.json)",
   "date": "2026-12-04",
   "_comment": "Two lists. group (ai, index, cdn, markets, other) is what the user wants to do, for integrations setup; cost is free, free_tier or paid. `cite` adds the key page and the free check to providers that indexgap/cite.py PROVIDERS already declares (a provider missing here is still listed, without a link). `integrations` are the other services; an entry whose variable a cite provider also reads is merged into that provider instead of being listed twice. free_check is a request that costs nothing; null means the only check is a paid or quota-spending one, and --send skips it.",
   "cite": {
@@ -140,6 +140,22 @@
                   "en": "recrawl only through IndexNow or by hand in the Webmaster interface"},
       "free_check": {"method": "GET", "url": "https://api.webmaster.yandex.net/v4/user", "auth": "oauth", "expect": ["user_id"]},
       "date": "2026-12-04"
+    },
+    {
+      "name": "topvisor",
+      "group": "other",
+      "cost": "paid",
+      "title": "Topvisor API",
+      "env": ["TOPVISOR_API_KEY"],
+      "extra_env": ["TOPVISOR_USER_ID"],
+      "host": "api.topvisor.com",
+      "docs_url": "https://topvisor.com/ru/api/v2/",
+      "what_for": {"ru": "позиции в Яндексе и Google, частота и ответы Алисы AI и AI Overviews из проектов Топвизора: indexgap topvisor projects|positions|answers (заголовки User-Id и Authorization: bearer)",
+                   "en": "Yandex and Google rankings, search volumes and Alice AI and AI Overviews answers from Topvisor projects: indexgap topvisor projects|positions|answers (User-Id and Authorization: bearer headers)"},
+      "without": {"ru": "позиции Топвизора только выгрузкой из интерфейса: indexgap plan --positions topvisor=FILE",
+                  "en": "Topvisor rankings only as an export from the web UI: indexgap plan --positions topvisor=FILE"},
+      "free_check": null,
+      "date": "2026-12-21"
     },
     {
       "name": "cloudflare",
