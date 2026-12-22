@@ -545,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.3.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.0
   with:
     root: out
     site: https://example.com
@@ -569,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.3.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.0
   with:
     root: out
     site: https://example.com
@@ -1570,7 +1570,8 @@ Skills → добавить скилл. Готовые ZIP прикладыва�
 
 **MCP.** `indexgap mcp` — сервер на stdio без зависимостей. Инструменты —
 `check`, `doctor`, `diff`, `cite_import`, `markets`, `integrations`,
-`analytics`, `listings`, `sitemap`, `prompts_lint`, `profiles`, `skills`; каждый
+`analytics`, `listings`, `sitemap`, `prompts_lint`, `profiles`, `skills`,
+`topvisor_projects`, `topvisor_positions`, `topvisor_answers`; каждый
 возвращает JSON отчёта. Отчёты пишутся в `out_dir` (иначе во временный каталог),
 в сеть инструмент ходит только с `send: true`. Пути в аргументах и `out_dir` —
 только внутри каталога, где запущен сервер, или каталогов из `INDEXGAP_MCP_ROOTS`
@@ -1625,7 +1626,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.3.0
+  rev: v3.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

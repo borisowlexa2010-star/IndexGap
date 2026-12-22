@@ -564,6 +564,16 @@ def cmd_topvisor(args):
         print(tr("  JSON → {a0}; дальше: indexgap cite --import-answers {a0} --prompts "
                  "prompts.csv --brand brand.json — вопросы набора должны совпадать с "
                  "ключами проекта", a0=out))
+        counts = topvisor.answers_by_region(result)
+        for region, count in counts:
+            print(tr("    регион {a0}: {a1}, {a2} — ответов {a3}", a0=region["index"],
+                     a1=region["engine"], a2=region["name"], a3=count))
+        if result["answers"] and any(r["engine"] == "yandex" and not n for r, n in counts):
+            print(tr("  Алиса AI: по региону Яндекса ответов нет. Обычно это значит, что в "
+                     "проекте Топвизора не включён сбор ответов ИИ для Яндекса."))
+        if len([1 for _r, n in counts if n]) > 1:
+            print(tr("  Ответы из разных регионов лягут в замер как повторы одного вопроса; "
+                     "для одного рынка выбери его через --regions."))
         if not result["answers"]:
             print(tr("  Ответов нет: в проекте не включён сбор ответов ИИ или блока не "
                      "было. Тексты Топвизор хранит один месяц."))

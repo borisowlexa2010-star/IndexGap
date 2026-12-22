@@ -89,6 +89,13 @@ _INDEXED = P("indexed", "array", "--indexed",
 _DATASET = P("dataset", "string", "--dataset", N_("семантика (CSV или XLSX) для сверки фактов"), "path")
 _SEND = P("send", "boolean", "-",
           N_("разрешить сеть: без него аргументы, которые ходят в сеть, отклоняются"))
+_TV_PROJECT = P("project_id", "string", "--project-id",
+                N_("номер проекта Топвизора (его даёт topvisor_projects)"), "required")
+_TV_REGIONS = P("regions", "string", "--regions",
+                N_("индексы регионов через запятую, например 1,2; по умолчанию все"))
+_TV_FROM = P("from", "string", "--from", N_("начало периода, ГГГГ-ММ-ДД; по умолчанию 30 дней назад"))
+_TV_TO = P("to", "string", "--to", N_("конец периода, ГГГГ-ММ-ДД; по умолчанию сегодня"))
+_TV_FETCH = P("fetch", "boolean", "--fetch", N_("сходить в Topvisor API"), "net")
 
 TOOLS = [
     {"name": "doctor", "command": ["doctor"], "api": "doctor",
@@ -188,6 +195,29 @@ TOOLS = [
                 P("fetch", "boolean", "--fetch", N_("скачать страницы из listings"), "net"),
                 P("online", "boolean", "--online", N_("все чтения из сети команды; здесь — то же, что fetch"), "net"),
                 _SEND]},
+    {"name": "topvisor_projects", "command": ["topvisor", "projects"],
+     "out": ("--out", "topvisor-projects.json"),
+     "title": N_("Топвизор: проекты и регионы"),
+     "about": N_("Проекты аккаунта Топвизора с поисковиками и индексами регионов — их ждут "
+                 "topvisor_positions и topvisor_answers. Только чтение. Сеть — с fetch и "
+                 "send: true; без них показывает запросы, которые ушли бы. Ключи "
+                 "TOPVISOR_API_KEY и TOPVISOR_USER_ID берутся из окружения или хранилища."),
+     "params": [_TV_FETCH, _SEND]},
+    {"name": "topvisor_positions", "command": ["topvisor", "positions"],
+     "out": ("--out", "topvisor-positions.csv"),
+     "title": N_("Топвизор: позиции в Яндексе и Google"),
+     "about": N_("История позиций проекта Топвизора: ключ, позиция, адрес, частота, дата, "
+                 "поисковик, регион. CSV в out_dir читает indexgap plan --positions. Только "
+                 "чтение. Сеть — с fetch и send: true; без них показывает запросы."),
+     "params": [_TV_PROJECT, _TV_REGIONS, _TV_FROM, _TV_TO, _TV_FETCH, _SEND]},
+    {"name": "topvisor_answers", "command": ["topvisor", "answers"],
+     "out": ("--out", "topvisor-answers.json"),
+     "title": N_("Топвизор: ответы Алисы AI и Google AI Overviews"),
+     "about": N_("Тексты и источники ответов ИИ по ключам проекта Топвизора на последнюю "
+                 "дату проверки; файл из out_dir читает cite_import. Нужен включённый в "
+                 "проекте сбор ответов ИИ. Только чтение. Сеть — с fetch и send: true; без "
+                 "них показывает запросы."),
+     "params": [_TV_PROJECT, _TV_REGIONS, _TV_FROM, _TV_TO, _TV_FETCH, _SEND]},
     {"name": "sitemap", "command": ["sitemap"], "api": "sitemap", "out": "dir",
      "title": N_("Собрать sitemap"),
      "about": N_("Собирает sitemap из найденных страниц в out_dir (шарды, честный lastmod); "

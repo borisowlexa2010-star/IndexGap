@@ -316,6 +316,8 @@ def read(spec: str) -> dict:
     col = resolve(header, tracker)
     merged = {}
     latest = ""
+    market_col = _market_columns(header)
+    markets = {}
     for raw in body:
         def get(i):
             return raw[i] if 0 <= i < len(raw) else ""
@@ -339,25 +341,25 @@ def read(spec: str) -> dict:
             url = _url(get(col["url"]))
         volume = _volume(get(col["volume"])) if col["volume"] >= 0 else None
         latest = max(latest, day)
-        key = keyword.lower()
         row = {"keyword": keyword, "url": url, "position": position, "volume": volume,
                "date": day}
-        old = merged.get(key)
-        if old is None:
-            merged[key] = row
-            continue
-        if day > old["date"]:
-            if row["volume"] is None:
-                row["volume"] = old["volume"]
-            merged[key] = row
-            continue
-        if day < old["date"]:
-            continue
-        if position is not None and (old["position"] is None or position < old["position"]):
-            old["position"], old["url"] = position, url or old["url"]
-        if volume is not None and (old["volume"] is None or volume > old["volume"]):
-            old["volume"] = volume
+        if market_col:
+            where = {f: str(get(i)).strip() for f, i in market_col.items()}
+            slot = markets.setdefault(tuple(sorted(where.items())), dict(where, merged={}))
+            _merge(slot["merged"], dict(row))
+            row["market"] = market_name(where)
+        _merge(merged, row)
+    if len(markets) < 2:
+        # Рынок один — свод и есть разрез, подписывать строки незачем.
+        markets = {}
+        for row in merged.values():
+            row.pop("market", None)
     notes = []
+    if markets:
+        notes.append(tr("{a0}: в файле несколько поисковиков и регионов ({a1}). Общий свод "
+                        "берёт по ключу лучшую позицию и наибольшую частоту из всех, и они "
+                        "могут быть из разных мест; решай по разрезу ниже.",
+                        a0=os.path.basename(path), a1=len(markets)))
     if not tracker.get("confirmed"):
         notes.append(tr("{a0}: формат выгрузки не сверен с документацией вендора — столбцы "
                         "найдены по синонимам: ключ «{a1}», позиция «{a2}», адрес «{a3}», "
@@ -372,7 +374,50 @@ def read(spec: str) -> dict:
                         "только число ключей.", a0=os.path.basename(path)))
     return {"file": path, "tracker": tracker["id"], "title": tracker["title"],
             "confirmed": bool(tracker.get("confirmed")), "date": latest,
-            "rows": list(merged.values()), "notes": notes}
+            "rows": list(merged.values()), "notes": notes,
+            "markets": [{"engine": m.get("engine", ""), "region": m.get("region", ""),
+                         "region_index": m.get("region_index", ""),
+                         "rows": list(m["merged"].values())} for m in markets.values()]}
+
+
+def _market_columns(header: list) -> dict:
+    """
+    Столбцы поисковика и региона — только точные имена (их пишет `indexgap
+    topvisor positions`): догадка по вхождению приняла бы за регион что угодно.
+    """
+    names = [_norm(h) for h in header]
+    found = {f: names.index(n) for f, n in (("engine", "engine"), ("region", "region"),
+                                            ("region_index", "topvisor_region_index"))
+             if n in names}
+    return found if "engine" in found else {}
+
+
+def market_name(item: dict) -> str:
+    name = ", ".join(x for x in (item.get("engine"), item.get("region")) if x)
+    return f"{name} (#{item['region_index']})" if item.get("region_index") else name
+
+
+def _merge(merged: dict, row: dict) -> None:
+    """Строка ключа в свод: последняя дата, лучшая позиция, наибольшая частота."""
+    key = row["keyword"].lower()
+    old = merged.get(key)
+    if old is None:
+        merged[key] = row
+        return
+    if row["date"] > old["date"]:
+        if row["volume"] is None:
+            row["volume"] = old["volume"]
+        merged[key] = row
+        return
+    if row["date"] < old["date"]:
+        return
+    if row["position"] is not None and (old["position"] is None
+                                        or row["position"] < old["position"]):
+        old["position"], old["url"] = row["position"], row["url"] or old["url"]
+        if "market" in row:
+            old["market"] = row["market"]
+    if row["volume"] is not None and (old["volume"] is None or row["volume"] > old["volume"]):
+        old["volume"] = row["volume"]
 
 
 def _label(header: list, i: int) -> str:
@@ -381,7 +426,7 @@ def _label(header: list, i: int) -> str:
 
 def load(specs: list) -> dict:
     """Несколько выгрузок → {"files": [...], "rows": [...]}; один ключ — одна строка."""
-    out = {"files": [], "rows": [], "notes": []}
+    out = {"files": [], "rows": [], "notes": [], "markets": []}
     seen = {}
     for spec in specs or ():
         got = read(spec)
@@ -389,6 +434,7 @@ def load(specs: list) -> dict:
                              "title": got["title"], "confirmed": got["confirmed"],
                              "date": got["date"], "rows": len(got["rows"])})
         out["notes"] += got["notes"]
+        out["markets"] += [dict(m, tracker=got["tracker"]) for m in got["markets"]]
         for row in got["rows"]:
             key = row["keyword"].lower()
             old = seen.get(key)
@@ -451,6 +497,19 @@ def gap(rows: list, pages: dict = None, site: str = "", queries: set = None) -> 
             "no_impressions": order(unseen) if queries is not None else None}
 
 
+def gap_by_market(markets: list) -> list:
+    """Тот же разрыв отдельно по каждому поисковику и региону выгрузки."""
+    out = []
+    for market in markets or ():
+        got = gap(market["rows"])
+        out.append({"engine": market["engine"], "region": market["region"],
+                    "region_index": market["region_index"],
+                    "date": max((r["date"] for r in market["rows"]), default=""),
+                    **{k: got[k] for k in ("keywords", "volume", "has_volume", "bands",
+                                           "near", "absent")}})
+    return sorted(out, key=lambda m: (m["engine"], m["region"], m["region_index"]))
+
+
 def overlap(rows: list, keywords: list) -> list:
     """Ключи датасета, у которых трекер уже видит страницу в топ-20: риск каннибализации."""
     known = {r["keyword"].lower(): r for r in rows}
@@ -480,6 +539,8 @@ def item_line(row: dict) -> str:
     pos = "—" if row["position"] is None else row["position"]
     vol = "—" if row["volume"] is None else row["volume"]
     where = f" → {row['url']}" if row["url"] else ""
+    if row.get("market") and row["position"] is not None:
+        where = f" [{row['market']}]" + where
     return tr("«{a0}»: позиция {a1}, частота {a2}{a3}", a0=row["keyword"], a1=pos, a2=vol,
               a3=where)
 
@@ -518,6 +579,19 @@ def render(loaded: dict, result: dict, limit: int = TOP) -> list:
                         "другой поисковик или регион трекера, либо спрос ниже порога "
                         "панели:", a0=len(result["no_impressions"])))
         lines += ["    " + item_line(r) for r in result["no_impressions"][:limit]]
+    for market in gap_by_market(loaded.get("markets")):
+        bands = market["bands"]
+        lines.append(tr("  {a0}: 1–3 — {a1}, 4–10 — {a2}, 11–20 — {a3}, 21–100 — {a4}, "
+                        "нет в выдаче — {a5}", a0=market_name(market),
+                        a1=bands["1–3"]["keywords"], a2=bands["4–10"]["keywords"],
+                        a3=bands["11–20"]["keywords"], a4=bands["21–100"]["keywords"],
+                        a5=bands[ABSENT]["keywords"]))
+        if market["near"]:
+            lines.append(tr("    рядом с топом:"))
+            lines += ["      " + item_line(r) for r in market["near"][:3]]
+        if market["absent"]:
+            lines.append(tr("    спрос без позиции:"))
+            lines += ["      " + item_line(r) for r in market["absent"][:3]]
     lines.append(tr("  Частота — оценка трекера, а не показы: разрыв — подсказка, где "
                     "спрос, а не прогноз трафика."))
     return lines

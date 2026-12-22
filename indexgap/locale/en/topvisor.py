@@ -78,4 +78,32 @@ MESSAGES = {
         "(topvisor-answers.json), projects — optional JSON",
     "действительно сходить в Topvisor API; без него — пробный прогон, который печатает запросы":
         "actually call the Topvisor API; without it — a dry run that prints the requests",
+    '    регион {a0}: {a1}, {a2} — ответов {a3}':
+        '    region {a0}: {a1}, {a2} — answers {a3}',
+    '  Алиса AI: по региону Яндекса ответов нет. Обычно это значит, что в проекте Топвизора не включён сбор ответов ИИ для Яндекса.':
+        '  Alice AI: no answers for a Yandex region. This usually means that AI answer collection is not turned on for Yandex in the Topvisor project.',
+    '  Ответы из разных регионов лягут в замер как повторы одного вопроса; для одного рынка выбери его через --regions.':
+        '  Answers from different regions enter the measurement as repeats of one prompt; for a single market, pick it with --regions.',
+    'Топвизор: проекты и регионы':
+        'Topvisor: projects and regions',
+    'Проекты аккаунта Топвизора с поисковиками и индексами регионов — их ждут topvisor_positions и topvisor_answers. Только чтение. Сеть — с fetch и send: true; без них показывает запросы, которые ушли бы. Ключи TOPVISOR_API_KEY и TOPVISOR_USER_ID берутся из окружения или хранилища.':
+        "The Topvisor account's projects with search engines and region indexes, which topvisor_positions and topvisor_answers need. Read-only. The network needs fetch and send: true; without them it shows the requests it would send. TOPVISOR_API_KEY and TOPVISOR_USER_ID come from the environment or the key store.",
+    'Топвизор: позиции в Яндексе и Google':
+        'Topvisor: Yandex and Google rankings',
+    'История позиций проекта Топвизора: ключ, позиция, адрес, частота, дата, поисковик, регион. CSV в out_dir читает indexgap plan --positions. Только чтение. Сеть — с fetch и send: true; без них показывает запросы.':
+        'The ranking history of a Topvisor project: keyword, position, URL, volume, date, engine, region. indexgap plan --positions reads the CSV in out_dir. Read-only. The network needs fetch and send: true; without them it shows the requests.',
+    'Топвизор: ответы Алисы AI и Google AI Overviews':
+        'Topvisor: Alice AI and Google AI Overviews answers',
+    'Тексты и источники ответов ИИ по ключам проекта Топвизора на последнюю дату проверки; файл из out_dir читает cite_import. Нужен включённый в проекте сбор ответов ИИ. Только чтение. Сеть — с fetch и send: true; без них показывает запросы.':
+        "Texts and sources of AI answers for a Topvisor project's keywords on the last check date; cite_import reads the file in out_dir. AI answer collection must be on in the project. Read-only. The network needs fetch and send: true; without them it shows the requests.",
+    'номер проекта Топвизора (его даёт topvisor_projects)':
+        'the Topvisor project ID (topvisor_projects returns it)',
+    'индексы регионов через запятую, например 1,2; по умолчанию все':
+        'region indexes separated by commas, e.g. 1,2; all by default',
+    'начало периода, ГГГГ-ММ-ДД; по умолчанию 30 дней назад':
+        'start of the period, YYYY-MM-DD; 30 days ago by default',
+    'конец периода, ГГГГ-ММ-ДД; по умолчанию сегодня':
+        'end of the period, YYYY-MM-DD; today by default',
+    'сходить в Topvisor API':
+        'call the Topvisor API',
 }

@@ -100,7 +100,8 @@ def _run(args) -> Result:
                "demand": demand, "tracked": tracked, "position_gap": position_gap,
                "pages": pages}
     if position_gap is not None:
-        position_gap = {"files": tracked["files"], **position_gap}
+        position_gap = {"files": tracked["files"], **position_gap,
+                        "markets": trackers.gap_by_market(tracked["markets"])}
     data = stamp({"curve": result["levels"], "targets": result["targets"],
             "issues": _serialize_issues(result["issues"]),
             "curve_ref": result["curve_ref"], "compare": comparison,
