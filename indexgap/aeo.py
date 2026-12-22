@@ -29,13 +29,14 @@ import json
 import math
 import os
 import re
-from collections import Counter
+from collections import Counter, defaultdict
 
 from .checks import is_shell
-from .core import SENTENCE_SPLIT
+from .core import SENTENCE_SPLIT, tokenize
 from .settings import display_width, text_volume
 from .i18n import N_, tr
 from .lazyre import lazy_re
+from .subject import Said
 
 CONFIG = {
     "answer_min": 40,           # символов в прямом ответе
@@ -43,6 +44,7 @@ CONFIG = {
     "shell_words": 100,         # меньше слов при N скриптах — пустой JS-каркас
     "shell_scripts": 3,
     "long_paragraph": 900,      # символов без подзаголовка — плохо извлекается
+    "template_answer_pages": 5,  # столько страниц с одним ответом — шаблон, а не совпадение
     "question_share": 0.3,      # доля вопросных подзаголовков, ниже которой стоит сказать
 }
 
@@ -857,7 +859,46 @@ def _is_dateline(text: str) -> bool:
         if _BY_MONTH.match(text):
             return False
         return sum(1 for w in re.findall(r"[^\W\d_]+", text) if w[0].islower()) < 8
-    return bool(re.search(r"\d{4}", text)) and bool(_DATE_ONLY.match(text)) and len(text) < 40
+    if re.search(r"\d{4}", text) and _DATE_ONLY.match(text) and len(text) < 40:
+        return True
+    # «فريق التحرير · آخر تحديث 5 ديسمبر 2026 · 3 دقائق قراءة» — та же подпись на языке,
+    # которого нет в списке слов: части через точку-разделитель, одна из них с
+    # годом, и ни одного законченного предложения.
+    parts = [p for p in _BYLINE_SEP.split(text) if p.strip()]
+    return (len(parts) >= 2 and not _SENTENCE_END.search(text)
+            and any(re.search(r"(?<!\d)(?:19|20)\d\d(?!\d)", p) and len(p) <= 50 for p in parts))
+
+
+_BYLINE_SEP = lazy_re(r"\s[·•|]\s")
+_SENTENCE_END = lazy_re(r"[.!?…؟۔।](?=\s|$)|[。！？]")
+
+
+def _is_pointer(text: str, anchors) -> bool:
+    """
+    Строка-указатель: «Общий гид: <ссылка>» — подпись и ссылка, без
+    предложения. На живом каталоге она стояла над ответом, и первым абзацем
+    считалась она, а не сам ответ.
+    """
+    if len(text) > 160:
+        return False
+    # Вопрос в самой ссылке («Гид: как заполнить форму?») — её название, а
+    # точка в ней или до неё — уже предложение.
+    return any(len(a) >= 8 and len(a) >= 0.3 * len(text) and text.endswith(a)
+               and not _SENTENCE_END.search(text[:len(text) - len(a)])
+               and not a.endswith((".", "。", "।", "۔"))
+               for a in anchors)
+
+
+def answer_paragraph(page) -> str:
+    """
+    Абзац, который читается как ответ страницы: первый не короче двадцати
+    знаков, не подпись с датой и не строка-указатель. Если кроме указателей
+    ничего нет, ответом считается первый из них. Нет абзацев — пустая строка.
+    """
+    found = [p for p in (page.paragraphs or []) if len(p) > 20 and not _is_dateline(p)]
+    anchors = {a.strip() for a in getattr(page, "anchors", None) or ()}
+    return next((p for p in found if not _is_pointer(p.strip(), anchors)),
+                found[0] if found else "")
 
 
 def check_answer(page, cfg: dict = None) -> list:
@@ -872,11 +913,10 @@ def check_answer(page, cfg: dict = None) -> list:
     # Строка «Updated September 2026» или «Published 12 March · 5 min read»
     # перед первым абзацем — не ответ: на 98% страниц каталога первым
     # абзацем бралась она, и `answer-short` закрывал собой `answer-preamble`.
-    paragraphs = [p for p in (page.paragraphs or []) if len(p) > 20 and not _is_dateline(p)]
-    if not paragraphs:
+    first = answer_paragraph(page)
+    if not first:
         return [("warning", page.url, "no-answer",
                  tr("не нашёл ни одного абзаца — цитировать нечего"))]
-    first = paragraphs[0]
     issues = []
     # Типографский апостроф — тот же апостроф: «Let’s dive» не узнавалось.
     # Кавычки любого вида («“„‹) и эмодзи перед разгоном его не отменяют.
@@ -895,6 +935,69 @@ def check_answer(page, cfg: dict = None) -> list:
     elif len(first) > answer_max:
         issues.append(("info", page.url, "answer-long",
                        tr("первый абзац {a0} символов — для цитирования лучше уложить ответ в {a1}", a0=len(first), a1=answer_max)))
+    return issues
+
+
+_ANSWER_WORDS = 60      # дальше первых слов ответ не сравнивается
+_ANSWER_KEPT = 8        # общих слов, с которых совпадение что-то значит
+
+
+def check_template_answers(pages: list, cfg: dict = None) -> list:
+    """
+    Один ответ на многих страницах, где меняется только название из H1.
+
+    `same-opening` сравнивает начало дословно, поэтому «Доставка в Alpha
+    зависит от…» и «Доставка в Beta зависит от…» для неё разные. ИИ-поиску
+    цитировать здесь нечего: замени название — и ответ останется верным.
+
+    Ответ с числом не трогаем: «бесплатно от 30 евро» может быть одинаковым
+    честно, а разные числа и так делают ответы разными. Нужны пять разных H1:
+    региональные версии одной страницы — не шаблон.
+    """
+    from .content import SLOT_MARK, _inflected
+    cfg = {**CONFIG, **(cfg or {})}
+    by_lang = defaultdict(list)
+    for page in pages:
+        by_lang[(getattr(page, "lang", "") or "").lower()].append(page)
+    issues = []
+    for lang in sorted(by_lang):
+        group = by_lang[lang]
+        if len(group) < cfg["template_answer_pages"]:
+            continue
+        names, df = {}, Counter()
+        for page in group:
+            h1 = next((t for level, t in page.headings or [] if level == 1), "")
+            names[page.url] = frozenset(w.lower() for w in tokenize(h1)
+                                        if len(w) >= 2 or w.isdigit())
+            df.update(names[page.url])
+        answers = defaultdict(list)
+        for page in group:
+            slots = {w for w in names[page.url] if df[w] < len(group) / 2}
+            if not slots:
+                continue
+            kept = []
+            for word in tokenize(answer_paragraph(page))[:_ANSWER_WORDS]:
+                word = word.lower()
+                if word in slots or _inflected(word, slots):
+                    if not kept or kept[-1] != SLOT_MARK:
+                        kept.append(SLOT_MARK)
+                    continue
+                # «14a» и «b2b» — имена, а не числа.
+                if word[0].isdigit() and not any(c.isalpha() for c in word):
+                    kept = []
+                    break
+                kept.append(word)
+            if SLOT_MARK in kept and len(kept) - kept.count(SLOT_MARK) >= _ANSWER_KEPT:
+                answers[tuple(kept)].append(page.url)
+        for kept, urls in sorted(answers.items()):
+            if len({names[u] for u in urls}) < cfg["template_answer_pages"]:
+                continue
+            sample = " ".join("…" if w == SLOT_MARK else w for w in kept[:12])
+            for url in sorted(urls):
+                others = sorted(u for u in urls if u != url)
+                issues.append(("warning", url, "template-answer", Said(
+                    tr("ответ тот же ещё у {a0} страниц, меняется только название: «{a1}»",
+                       a0=len(others), a1=sample), others[:10], total=len(others))))
     return issues
 
 
@@ -1633,6 +1736,7 @@ def run(pages: list, robots_path: str = "", cfg: dict = None) -> dict:
         issues += check_microdata(page)
         issues += check_provenance(page)
         issues += check_price_text(page)
+    issues += check_template_answers([p for p in pages if not is_shell(p, cfg)], cfg)
     return {
         "issues": issues,
         "robots": robots,

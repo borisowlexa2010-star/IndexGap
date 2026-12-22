@@ -445,7 +445,7 @@ AEO_CODES = frozenset({
     "no-robots", "no-structure", "robots-blocks-all", "robots-blocks-page",
     "price-not-text", "robots-no-sitemap", "robots-unreadable",
     "yandex-additional-blocked", "robots-yandex-unsupported", "robots-clean-param-invalid",
-    "robots-clean-param-redundant",
+    "robots-clean-param-redundant", "template-answer",
     "content-signal-blocks-search", "content-signal-blocks-ai-answers"})
 
 

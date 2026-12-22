@@ -432,6 +432,39 @@ class TestMarkets(Temp):
         with open(report, encoding="utf-8") as fh:
             self.assertEqual(len(json.load(fh)["positions"]["markets"]), 2)
 
+    def test_wrong_page_ranks_for_an_assigned_keyword(self):
+        path = self.write(
+            "лампа,5,https://www.lumenly.example/lamps/,900,2026-12-20,yandex,Москва,1\n"
+            "лампа,8,https://lumenly.example/blog/lamps,900,2026-12-20,google,Москва,2\n"
+            "торшер,3,https://lumenly.example/floor,50,2026-12-20,google,Москва,2\n"
+            "бра,,,70,2026-12-20,google,Москва,2\n")
+        dataset, report = self.path("keys.csv"), self.path("plan.json")
+        with open(dataset, "w", encoding="utf-8") as fh:
+            fh.write("keyword,Target URL,source_url\nЛампа,/lamps,https://a.example/x\n"
+                     "бра,/wall,\nторшер,,https://a.example/y\n")
+        code, out = self.run_cli(["plan", dataset, "--positions", path, "--json-out", report])
+        self.assertEqual(code, 0, out)
+        with open(report, encoding="utf-8") as fh:
+            got = json.load(fh)["positions"]["wrong_page"]
+        self.assertEqual(got["checked"], 2)
+        self.assertEqual([(w["keyword"], w["expected"], w["market"]) for w in got["wrong"]],
+                         [("лампа", "/lamps", "google, Москва (#2)")])
+        self.assertIn("1 из 2 позиций", out)
+        self.assertIn("назначена: /lamps", out)
+
+    def test_no_page_column_no_comparison(self):
+        path = self.write("лампа,5,https://lumenly.example/a,9,2026-12-20,google,Москва,2\n")
+        self.assertIsNone(trackers.wrong_page(trackers.load([path]), trackers.assigned_pages(
+            [{"keyword": "лампа", "source_url": "https://a.example/x"}], "keyword")))
+        # Без датасета адреса взяты из самого трекера: сверка молчит.
+        code, out = self.run_cli(["plan", "--positions", path])
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("назначен", out)
+
+    def test_all_assigned_pages_rank(self):
+        self.assertEqual(len(trackers.render_wrong({"checked": 3, "wrong": []})), 1)
+        self.assertEqual(trackers.render_wrong({"checked": 0, "wrong": []}), [])
+
     def test_same_city_twice_is_two_markets(self):
         path = self.write("лампа,5,,,2026-12-20,google,Москва,2\n"
                           "лампа,9,,,2026-12-20,google,Москва,30\n")

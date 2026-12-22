@@ -93,4 +93,10 @@ MESSAGES = {
     "выдаче» здесь значит «глубже {a0}»":
         "    ! nothing in the file ranks below position {a0}: the tracker may not check any "
         "deeper, so \"not ranking\" here means \"deeper than {a0}\"",
+    '  Назначенная страница ранжируется по всем проверенным позициям: {a0}':
+        '  The assigned page ranks in every position checked: {a0}',
+    '  Ранжируется не та страница, что назначена запросу: {a0} из {a1} позиций (первые {a2}). По каждой реши: усилить назначенную или закрепить запрос за той, что уже в выдаче:':
+        '  A page other than the one assigned to the keyword ranks: {a0} of {a1} positions (first {a2}). Decide for each: strengthen the assigned page, or give the keyword to the one already ranking:',
+    '      назначена: {a0}':
+        '      assigned: {a0}',
 }

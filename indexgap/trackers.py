@@ -528,6 +528,80 @@ def overlap(rows: list, keywords: list) -> list:
     return sorted(out, key=lambda r: (r["position"], r["keyword"]))
 
 
+# Столбцы датасета, где стоит страница, назначенная запросу. Только точные
+# имена: `source_url` или `image_url` — адреса о другом.
+PAGE_COLUMNS = ("url", "page", "page_url", "target_url", "landing", "landing_page", "target",
+                "target_page", "target_path", "страница", "адрес", "адрес_страницы", "целевая_страница",
+                "целевой_url", "посадочная", "посадочная_страница")
+
+
+def assigned_pages(rows: list, keyword_field: str) -> dict:
+    """{ключ в нижнем регистре: назначенный адрес} из датасета; нет столбца — пусто."""
+    fields = {}
+    for row in rows:
+        for name in row:
+            fields.setdefault(re.sub(r"[\s-]+", "_", str(name or "").strip().lower()), name)
+    column = next((fields[c] for c in PAGE_COLUMNS
+                   if c in fields and fields[c] != keyword_field), None)
+    out = {}
+    for row in rows if column else ():
+        keyword = " ".join(str(row.get(keyword_field) or "").lower().split())
+        url = _url(row.get(column))
+        if keyword and url:
+            out.setdefault(keyword, url)
+    return out
+
+
+def _same_page(one: str, other: str) -> bool:
+    """Один адрес: `/a` и `https://site.example/a/` — да, чужой хост — нет."""
+    from urllib.parse import urljoin
+    if one.startswith("/"):
+        one = urljoin(other, one)
+    elif other.startswith("/"):
+        other = urljoin(one, other)
+    return url_key(one) == url_key(other)
+
+
+def wrong_page(loaded: dict, assigned: dict) -> dict:
+    """
+    Запросы, по которым ранжируется не та страница, что им назначена.
+
+    Каждый рынок отдельно: в Яндексе может стоять нужная страница, а в Google —
+    соседняя. `checked` — позиций с адресом у ключей, которым страница назначена.
+    """
+    if not assigned:
+        return None
+    markets = loaded.get("markets") or [{"rows": loaded["rows"]}]
+    checked, wrong = 0, []
+    for market in markets:
+        for row in market["rows"]:
+            want = assigned.get(" ".join(row["keyword"].lower().split()))
+            if not want or not row["url"] or row["position"] is None:
+                continue
+            checked += 1
+            if not _same_page(row["url"], want):
+                wrong.append(dict(row, expected=want, market=market_name(market)))
+    wrong.sort(key=lambda r: (-(r["volume"] or 0), r["position"], r["keyword"], r["market"]))
+    return {"checked": checked, "wrong": wrong}
+
+
+def render_wrong(result: dict, limit: int = TOP) -> list:
+    if not result or not result["checked"]:
+        return []
+    wrong = result["wrong"]
+    if not wrong:
+        return [tr("  Назначенная страница ранжируется по всем проверенным позициям: {a0}",
+                   a0=result["checked"])]
+    lines = [tr("  Ранжируется не та страница, что назначена запросу: {a0} из {a1} позиций "
+                "(первые {a2}). По каждой реши: усилить назначенную или закрепить запрос за "
+                "той, что уже в выдаче:", a0=len(wrong), a1=result["checked"],
+                a2=min(limit, len(wrong)))]
+    for row in wrong[:limit]:
+        lines.append("    " + item_line(row))
+        lines.append(tr("      назначена: {a0}", a0=row["expected"]))
+    return lines
+
+
 def as_dataset(rows: list) -> dict:
     """Строки трекера как датасет `plan`: keyword, url, position, volume."""
     fields = ["keyword", "url", "position", "volume"]

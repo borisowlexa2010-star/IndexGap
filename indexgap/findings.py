@@ -1107,6 +1107,20 @@ _TABLE = {
   why=("If the opening paragraph does not answer the page's own question, there "
        "is nothing on the page that can be lifted as an answer — regardless of "
        "how good the rest is.")),
+ "template-answer": dict(
+  family="aeo", weight=12, scope="page", stability="stable",
+  help=N_("Первый ответ одинаков у многих страниц: меняется только название."),
+  fix=N_("Начни ответ с того, что верно только для этой страницы: числа, срока, условия или "
+         "«да/нет» из её строки данных. Проверка простая: замени название — если ответ "
+         "остался верным, он ничего не говорит об этой странице."),
+  why=("“Delivery to Alpha depends on the route and the season” is true of every city, "
+       "so an answer engine has no reason to quote your Alpha page for it. The check "
+       "replaces the words of the page's H1 with a mark and compares the first answer "
+       "within one language; five pages with different H1s and the same answer are a "
+       "template. An answer that contains a number is not reported: a shared price or "
+       "deadline can be honestly the same. `same-opening` compares the opening word for "
+       "word and does not see a substituted name. The number of pages is "
+       "`template_answer_pages` in the `aeo` settings.")),
  "answer-short": dict(
   family="aeo", weight=26, scope="page", stability="stable",
   help=N_("Первый абзац слишком короткий для самостоятельного ответа."),

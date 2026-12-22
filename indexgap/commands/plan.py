@@ -56,7 +56,8 @@ def _run(args) -> Result:
     elif not args.dataset:
         raise SourceError(tr("Нужен датасет с семантикой (CSV или XLSX) или выгрузка трекера "
                              "позиций: --positions topvisor.csv"))
-    if args.dataset:
+    own_dataset = bool(args.dataset)
+    if own_dataset:
         data = generate.read_dataset(args.dataset)
     else:
         data = trackers.as_dataset(positions["rows"])
@@ -82,14 +83,17 @@ def _run(args) -> Result:
     lines = data.get("lines")
     audit = generate.audit_dataset(rows, fields, args.keyword, cfg, lines=lines)
 
-    position_gap = ranked = None
+    position_gap = ranked = wrong = None
     if positions is not None:
         position_gap = trackers.gap(positions["rows"])
         ranked = trackers.overlap(positions["rows"], [k for _i, k, _s, _r in audit["keep"]])
+        # Без датасета адреса взяты из самого трекера: сверять их не с чем.
+        if own_dataset:
+            wrong = trackers.wrong_page(positions, trackers.assigned_pages(rows, args.keyword))
 
     result = Result(stamp({
         "positions": None if positions is None else {
-            "files": positions["files"], "gap": position_gap, "ranked": ranked,
+            "files": positions["files"], "gap": position_gap, "ranked": ranked, "wrong_page": wrong,
             "markets": trackers.gap_by_market(positions["markets"])},
         "total": audit["total"],
         "keep": [{"row": lines[i] if lines else i + 2, "keyword": k, "slug": s,
@@ -99,7 +103,7 @@ def _run(args) -> Result:
         "near_synonyms": [{"kept": a, "dropped": b} for a, b, _ in audit["near_synonyms"]],
         "warnings": audit["warnings"],
     }), context={"options": args, "audit": audit, "positions": positions,
-                 "position_gap": position_gap, "ranked": ranked})
+                 "position_gap": position_gap, "ranked": ranked, "wrong_page": wrong})
 
     if args.write:
         text = tr(generate.DEFAULT_BRIEF)
