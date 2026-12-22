@@ -518,7 +518,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.3.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.0
   with:
     root: out
     site: https://example.com
@@ -542,7 +542,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.3.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.0
   with:
     root: out
     site: https://example.com
@@ -1386,7 +1386,8 @@ under Customize → Skills. Every GitHub release carries the same ZIPs
 
 **MCP.** `indexgap mcp` is a stdio server with no dependencies. Its tools are
 `check`, `doctor`, `diff`, `cite_import`, `markets`, `integrations`,
-`analytics`, `listings`, `sitemap`, `prompts_lint`, `profiles` and `skills`; each
+`analytics`, `listings`, `sitemap`, `prompts_lint`, `profiles`, `skills`,
+`topvisor_projects`, `topvisor_positions` and `topvisor_answers`; each
 returns the command's JSON report. Reports go to `out_dir` (or a temporary
 directory), and a tool touches the network only with `send: true`. Paths in tool
 arguments and `out_dir` must lie inside the folder the server starts in, or in
@@ -1437,7 +1438,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.3.0
+  rev: v3.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

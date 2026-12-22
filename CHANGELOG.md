@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.4.0 — 2026-12-22
+
+### Added
+
+* **Three Topvisor MCP tools:** `topvisor_projects`, `topvisor_positions` and
+  `topvisor_answers` run the same reads as `indexgap topvisor`. They touch the network
+  only with `fetch: true` and `send: true`; without them they show the requests.
+* **Tracker positions broken down by search engine and region.** When a `--positions` file
+  has `engine` and `region` columns with several values (what `indexgap topvisor positions`
+  writes), `plan` and `ctr-gap` add the position bands, the keywords close to the top and
+  the demand without a position for each one, and `markets` in the JSON. The overall
+  summary is unchanged, but it takes the best position across all of them, so a keyword
+  ranking only in Google in one country looked close to the top in Yandex too: its lines
+  now name the engine and region the position comes from.
+* `topvisor answers` prints the number of answers per region, says when a Yandex region
+  returned none, and warns when several regions would enter `cite` as repeats of a prompt.
+
+### Fixed
+
+* `topvisor answers` wrote the answers' HTML (`<b>`, `<br>`, `<u>`) into the text that
+  `cite --import-answers` reads; it is now plain text with line breaks.
+* `indexgap/data/topvisor.json`: response shapes checked against the live API. Still not
+  confirmed: Alice AI answers for Yandex regions.
+
 ## 3.3.0 — 2026-12-21
 
 ### Added

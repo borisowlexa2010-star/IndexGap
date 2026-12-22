@@ -23,7 +23,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"The indexgap guide \u2014 indexgap","description":"The long form of the indexgap README: commands in detail, CI, the funnel, the checks and what the package does not claim.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-21",
+ "datePublished":"2026-08-29","dateModified":"2026-12-22",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -237,7 +237,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Exit codes: <code>0</code> — the run finished (findings or not); <code>1</code> — <code>--strict</code> and there are critical findings (only new ones, with <code>--baseline</code>); <code>2</code> — the input is wrong: a directory or a file that is not there (a typo in <code>--sitemap</code> or <code>--robots</code> included), a site address without a scheme, a foreign file where a report would be written, or a portfolio where no project could be checked; <code>130</code> — interrupted. The JSON carries <code>"schema": 2</code>; it changes only when the meaning of a field does. Steps of the funnel and cross-engine rows have stable <code>id</code>s — the <code>name</code> beside them is translated. For machines, run with <code>--lang en</code>.</p>
 <p>On GitHub it is one step. The summary — counts, new critical findings, the most frequent checks — appears on the run page, and the HTML report is kept as an artifact:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.3.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.0
   with:
     root: out
     site: https://example.com
@@ -253,7 +253,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.3.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.0
   with:
     root: out
     site: https://example.com
@@ -429,7 +429,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 <div class="scroll"><table><thead><tr><th><code>--agent</code></th><th><code>--global</code></th><th><code>--project</code></th></tr></thead><tbody><tr><td><code>claude-code</code> (default)</td><td><code>~/.claude/skills/</code></td><td><code>.claude/skills/</code></td></tr><tr><td><code>codex</code></td><td><code>~/.agents/skills/</code></td><td><code>.agents/skills/</code> and a block in <code>AGENTS.md</code></td></tr><tr><td><code>cursor</code></td><td><code>~/.agents/skills/</code></td><td><code>.cursor/skills/</code> and <code>.cursor/rules/indexgap.mdc</code></td></tr><tr><td><code>gemini</code></td><td><code>~/.gemini/skills/</code></td><td><code>.gemini/skills/</code> and a section in <code>GEMINI.md</code></td></tr><tr><td><code>generic</code></td><td><code>~/.agents/skills/</code></td><td><code>.agents/skills/</code> and a block in <code>AGENTS.md</code></td></tr></tbody></table></div>
 <p>Only the block between <code>&lt;!-- BEGIN indexgap skills --&gt;</code> and <code>&lt;!-- END indexgap skills --&gt;</code> is written into <code>AGENTS.md</code>, <code>GEMINI.md</code> and the Cursor rule: the rest of the file is left alone, and a second run replaces the block instead of adding a copy. <code>--only review,cite</code> installs some of the skills, <code>--lang en</code> the English ones.</p>
 <p><b>claude.ai and Claude Desktop.</b> <code>skills pack</code> writes one ZIP per skill with an <code>&lt;name&gt;/SKILL.md</code> folder inside, the layout custom skill uploads take. Upload it under Customize → Skills. Every GitHub release carries the same ZIPs (<code>indexgap-review.zip</code> in English, <code>indexgap-review.ru.zip</code> in Russian).</p>
-<p><b>MCP.</b> <code>indexgap mcp</code> is a stdio server with no dependencies. Its tools are <code>check</code>, <code>doctor</code>, <code>diff</code>, <code>cite_import</code>, <code>markets</code>, <code>integrations</code>, <code>analytics</code>, <code>listings</code>, <code>sitemap</code>, <code>prompts_lint</code>, <code>profiles</code> and <code>skills</code>; each returns the command's JSON report. Reports go to <code>out_dir</code> (or a temporary directory), and a tool touches the network only with <code>send: true</code>. Paths in tool arguments and <code>out_dir</code> must lie inside the folder the server starts in, or in the folders listed in <code>INDEXGAP_MCP_ROOTS</code> (separated like <code>PATH</code>); the key store and <code>.env</code> files are never read, and key values in results show as <code>***</code>. A server started from the home directory or the filesystem root without <code>INDEXGAP_MCP_ROOTS</code> warns about it once on stderr.</p>
+<p><b>MCP.</b> <code>indexgap mcp</code> is a stdio server with no dependencies. Its tools are <code>check</code>, <code>doctor</code>, <code>diff</code>, <code>cite_import</code>, <code>markets</code>, <code>integrations</code>, <code>analytics</code>, <code>listings</code>, <code>sitemap</code>, <code>prompts_lint</code>, <code>profiles</code>, <code>skills</code>, <code>topvisor_projects</code>, <code>topvisor_positions</code> and <code>topvisor_answers</code>; each returns the command's JSON report. Reports go to <code>out_dir</code> (or a temporary directory), and a tool touches the network only with <code>send: true</code>. Paths in tool arguments and <code>out_dir</code> must lie inside the folder the server starts in, or in the folders listed in <code>INDEXGAP_MCP_ROOTS</code> (separated like <code>PATH</code>); the key store and <code>.env</code> files are never read, and key values in results show as <code>***</code>. A server started from the home directory or the filesystem root without <code>INDEXGAP_MCP_ROOTS</code> warns about it once on stderr.</p>
 <pre><code>claude mcp add --scope user indexgap -- uvx indexgap mcp      # Claude Code</code></pre>
 <p>Claude Desktop (<code>claude_desktop_config.json</code>) and Cursor (<code>.cursor/mcp.json</code>):</p>
 <pre><code>{"mcpServers": {"indexgap": {"command": "uvx", "args": ["indexgap", "mcp"]}}}</code></pre>
@@ -445,7 +445,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 /plugin install indexgap@indexgap</code></pre>
 <p>As a <a href="https://pre-commit.com">pre-commit</a> hook, run before each push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.3.0
+  rev: v3.4.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -472,9 +472,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # reads the network: that is its job</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> and <code>portfolio</code> write files only when given <code>out=</code> (plus <code>targets=</code> for <code>ctr_gap</code>, and <code>json_out=</code> for the JSON and <code>out=</code> for the CSV in <code>crawlers</code>). <code>cite</code> sends nothing without <code>send=True</code>; <code>api.commands()</code> names the function that runs each command (<code>function</code>).</p>
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-21">2026-12-21</time>,
-  for indexgap 3.3.0.</p>
-  <p>indexgap 3.3.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-22">2026-12-22</time>,
+  for indexgap 3.4.0.</p>
+  <p>indexgap 3.4.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

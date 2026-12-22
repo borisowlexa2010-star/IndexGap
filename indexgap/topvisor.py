@@ -20,16 +20,17 @@ Topvisor API v2: `indexgap topvisor projects|positions|answers`.
 печатает, какие запросы ушли бы. Запросы к API бесплатны, но ключ выдаётся
 только после пополнения баланса Топвизора.
 
-Что по документации подтвердить не удалось (поля ПС и регионов в ответе
-`show_searchers_and_regions`, имя поля частоты в ответе, отдают ли поля
-`sf_ai_overview_*` ответ Алисы для регионов Яндекса), читается терпимо и
-печатается как непроверенное.
+Формы ответов сверены с живым API. Не подтверждено одно: приходит ли в полях
+`sf_ai_overview_*` быстрый ответ Алисы AI для регионов Яндекса — пока сбор
+ответов ИИ в проекте не включён, поля пусты.
 """
 
 from __future__ import annotations
 
 import datetime
+import html
 import json
+import re
 
 from . import keys, refdata
 from .core import SourceError, json_request, write_dicts, write_file
@@ -432,6 +433,30 @@ def _links(value) -> list:
     return out
 
 
+_BREAK = re.compile(r"<(?:br|/p|/li|/div|/h[1-6]|/tr)\b[^<>]*>", re.I)
+_TAG = re.compile(r"</?[a-z][a-z0-9]*(?:\s[^<>]*)?/?>", re.I)
+
+
+def plain_text(value) -> str:
+    """
+    Ответ ИИ без разметки: API отдаёт его в HTML (`<b>`, `<br>`, `<u>`), а
+    разбор брендов и цитат ждёт текст. «Цена <5» — не тег и остаётся.
+    """
+    text = _TAG.sub("", _BREAK.sub("\n", str(value or "")))
+    text = html.unescape(text).replace("\u2060", "").replace("\u200b", "")
+    lines = [" ".join(line.split()) for line in text.split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(lines)).strip()
+
+
+def answers_by_region(result: dict) -> list:
+    """[(регион, сколько ответов)] — ноль виден, а не прячется в общем числе."""
+    counts = {}
+    for item in result.get("answers") or ():
+        index = str(item.get("source") or "").split(":")[2:3]
+        counts[index[0] if index else ""] = counts.get(index[0] if index else "", 0) + 1
+    return [(r, counts.get(str(r["index"]), 0)) for r in result.get("regions") or ()]
+
+
 def answers_from_keywords(items: list, project_id, regions: list, day: str) -> list:
     """
     Ключи с полями sf_ai_overview_* → ответы в форме `cite --import-answers`
@@ -450,8 +475,8 @@ def answers_from_keywords(items: list, project_id, regions: list, day: str) -> l
             if not engine:
                 continue
             tail = f"{day}:{project_id}:{region['index']}"
-            title = str(item.get(f"sf_ai_overview_title:{tail}") or "").strip()
-            body = str(item.get(f"sf_ai_overview_body:{tail}") or "").strip()
+            title = plain_text(item.get(f"sf_ai_overview_title:{tail}"))
+            body = plain_text(item.get(f"sf_ai_overview_body:{tail}"))
             urls = _links(item.get(f"sf_ai_overview_links:{tail}"))
             if not (title or body or urls):
                 continue

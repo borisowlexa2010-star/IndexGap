@@ -81,4 +81,12 @@ MESSAGES = {
     "трафика.":
         "  Volume is the tracker's estimate, not impressions: the gap shows where demand is, "
         "not a traffic forecast.",
+    '{a0}: в файле несколько поисковиков и регионов ({a1}). Общий свод берёт по ключу лучшую позицию и наибольшую частоту из всех, и они могут быть из разных мест; решай по разрезу ниже.':
+        '{a0}: the file holds several search engines and regions ({a1}). The overall summary takes the best position and the highest volume per keyword across all of them, and the two may come from different places; decide by the breakdown below.',
+    '  {a0}: 1–3 — {a1}, 4–10 — {a2}, 11–20 — {a3}, 21–100 — {a4}, нет в выдаче — {a5}':
+        '  {a0}: 1–3 — {a1}, 4–10 — {a2}, 11–20 — {a3}, 21–100 — {a4}, not ranking — {a5}',
+    '    рядом с топом:':
+        '    close to the top:',
+    '    спрос без позиции:':
+        '    demand without a position:',
 }

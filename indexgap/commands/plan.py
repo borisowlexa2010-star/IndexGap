@@ -89,7 +89,8 @@ def _run(args) -> Result:
 
     result = Result(stamp({
         "positions": None if positions is None else {
-            "files": positions["files"], "gap": position_gap, "ranked": ranked},
+            "files": positions["files"], "gap": position_gap, "ranked": ranked,
+            "markets": trackers.gap_by_market(positions["markets"])},
         "total": audit["total"],
         "keep": [{"row": lines[i] if lines else i + 2, "keyword": k, "slug": s,
                   "intent": generate.query_intent(k)}

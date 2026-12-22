@@ -400,6 +400,85 @@ class TestCli(Temp):
         self.assertTrue(args.fetch)
 
 
+class TestMarkets(Temp):
+    """Поисковики и регионы не должны сливаться в одну обманчивую позицию."""
+
+    HEAD = "keyword,position,url,volume,date,engine,region,topvisor_region_index\n"
+
+    def write(self, body):
+        path = self.path("topvisor-positions.csv")
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(self.HEAD + body)
+        return path
+
+    def test_each_market_keeps_its_own_position_and_date(self):
+        path = self.write(
+            "лампа,,,900,2026-12-20,yandex,Москва,1\n"
+            "лампа,11,https://lumenly.example/kz,50,2026-12-21,google,Алматы,7\n"
+            "лампа,30,https://lumenly.example/kz,50,2026-12-20,google,Алматы,7\n")
+        loaded = trackers.load([path])
+        self.assertEqual(loaded["rows"][0]["position"], 11)
+        google, yandex = trackers.gap_by_market(loaded["markets"])
+        self.assertEqual((google["engine"], google["near"][0]["position"]), ("google", 11))
+        self.assertEqual(google["near"][0]["volume"], 50)
+        self.assertEqual((yandex["engine"], yandex["date"]), ("yandex", "2026-12-20"))
+        self.assertEqual(yandex["absent"][0]["volume"], 900)
+        out = "\n".join(trackers.render(loaded, trackers.gap(loaded["rows"])))
+        self.assertIn("[google, Алматы (#7)]", out)
+        self.assertIn("yandex, Москва (#1): 1–3 — 0", out)
+        report = self.path("plan.json")
+        code, printed = self.run_cli(["plan", "--positions", path, "--json", report])
+        self.assertEqual(code, 0, printed)
+        with open(report, encoding="utf-8") as fh:
+            self.assertEqual(len(json.load(fh)["positions"]["markets"]), 2)
+
+    def test_same_city_twice_is_two_markets(self):
+        path = self.write("лампа,5,,,2026-12-20,google,Москва,2\n"
+                          "лампа,9,,,2026-12-20,google,Москва,30\n")
+        got = trackers.gap_by_market(trackers.load([path])["markets"])
+        self.assertEqual([m["region_index"] for m in got], ["2", "30"])
+
+    def test_one_market_is_not_labelled(self):
+        loaded = trackers.load([self.write("лампа,5,,10,2026-12-20,yandex,Москва,1\n")])
+        self.assertEqual(loaded["markets"], [])
+        self.assertNotIn("market", loaded["rows"][0])
+
+
+class TestLiveShapes(Temp):
+    def test_answer_html_becomes_text(self):
+        self.assertEqual(
+            topvisor.plain_text("Цена <5 и >3.<br><b>• Lumenly:</b> <u>лампы</u> &amp; "
+                                "свет\u2060<br><br><br>Итог"),
+            "Цена <5 и >3.\n• Lumenly: лампы & свет\n\nИтог")
+
+    def test_regions_without_answers_are_counted(self):
+        got = topvisor.answers_by_region({
+            "regions": [{"index": 1}, {"index": 2}],
+            "answers": [{"source": "topvisor:9:2:2026-12-20"}]})
+        self.assertEqual([n for _r, n in got], [0, 1])
+
+    def test_mcp_tools_need_send_for_the_network(self):
+        from indexgap import mcp_server
+        args = {"project_id": str(PROJECT), "regions": "1", "from": "2026-12-01",
+                "to": "2026-12-20"}
+        got = mcp_server.call_tool("topvisor_positions", dict(args, fetch=True))
+        self.assertTrue(got["isError"])
+        got = mcp_server.call_tool("topvisor_positions", args)["structuredContent"]
+        self.assertEqual(got["exit_code"], 0)
+        self.assertIn("get/positions_2/history", got["log"])
+        api = FakeApi()
+        with mock.patch.object(topvisor, "_http",
+                               side_effect=lambda url, body, k, u: api(url, body)), \
+                mock.patch.dict(os.environ, {"TOPVISOR_API_KEY": "tok-0123456789",
+                                             "TOPVISOR_USER_ID": "42"}):
+            got = mcp_server.call_tool("topvisor_positions",
+                                       dict(args, fetch=True, send=True))["structuredContent"]
+        self.assertEqual(got["exit_code"], 0, got)
+        self.assertIn("topvisor-positions.csv", got["files"])
+        self.assertTrue(got["data"])
+        self.assertNotIn("tok-0123456789", json.dumps(got))
+
+
 class TestWindow(unittest.TestCase):
     def test_defaults_and_validation(self):
         import datetime
