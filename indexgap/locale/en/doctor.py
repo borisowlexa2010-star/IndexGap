@@ -445,4 +445,6 @@ MESSAGES = {
     "{a0} (индекс {a1}): браузер получил страницу, а этот бот — {a2}. Похоже, его не пускает CDN или защита от ботов, хотя robots.txt тут ни при чём":
         "{a0} (index {a1}): the browser got the page and this bot got {a2}. The CDN or bot "
         "protection looks to be refusing it; robots.txt has nothing to do with it",
+    'ответ тот же ещё у {a0} страниц, меняется только название: «{a1}»':
+        'the same answer appears on {a0} more pages with only the name changed: “{a1}”',
 }

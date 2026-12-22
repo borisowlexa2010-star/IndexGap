@@ -706,6 +706,87 @@ class Answer(Base):
         self.assertIn("answer-long", self.answer(html_g13(long_zh, lang="zh", tail=False)))
 
 
+class TestAnswerParagraph(Base):
+    ANSWER = "Tenants in Springfield pay a deposit of two months and get it back in ten days."
+
+    def first(self, body, **kw):
+        return aeo.answer_paragraph(self.page(html_g13(body, tail=False, **kw)))
+
+    def test_label_with_a_link_is_not_the_answer(self):
+        link = "<p>General guide for every city: <a href='/g/'>how rent deposits work?</a></p>"
+        self.assertEqual(self.first(link + f"<p>{self.ANSWER}</p>"), self.ANSWER)
+        # Кроме указателя ничего нет — оценивать остаётся его.
+        self.assertTrue(self.first(link).startswith("General guide"))
+
+    def test_sentence_ending_with_a_link_is_an_answer(self):
+        text = "Deposits are capped by law. Read <a href='/g/'>the full deposit guide</a>"
+        self.assertTrue(self.first(f"<p>{text}</p><p>{self.ANSWER}</p>").startswith("Deposits"))
+
+    def test_byline_in_any_language(self):
+        for line in ("فريق التحرير · آخر تحديث 5 ديسمبر 2026 · 3 دقائق قراءة",
+                     "Redakcja · Aktualizacja 5 grudnia 2026 · 3 min czytania"):
+            with self.subTest(line=line):
+                self.assertEqual(self.first(f"<p>{line}</p><p>{self.ANSWER}</p>"), self.ANSWER)
+        kept = "Rent rose in 2026 · the deposit did not change. Tenants still pay two months."
+        self.assertEqual(self.first(f"<p>{kept}</p>"), kept)
+
+
+class TestTemplateAnswers(unittest.TestCase):
+    CITIES = ("Springfield", "Riverton", "Lakewood", "Fairview", "Greenville", "Ashford")
+
+    def codes(self, answer, **kw):
+        return aeo.check_template_answers(self.pages(answer, **kw))
+
+    def pages(self, answer, h1="Moving to {c}", lang="en", cities=CITIES):
+        root = tempfile.mkdtemp(prefix="indexgap-template-answer-")
+        self.addCleanup(shutil.rmtree, root, True)
+        for i, city in enumerate(cities):
+            os.makedirs(os.path.join(root, f"p{i}"))
+            text = answer(city, i) if callable(answer) else answer.format(c=city)
+            with open(os.path.join(root, f"p{i}", "index.html"), "w", encoding="utf-8") as fh:
+                fh.write(f"<!doctype html><html lang='{lang}'><head><title>{city}</title></head>"
+                         f"<body><main><h1>{h1.format(c=city)}</h1><p>{text}</p>"
+                         f"<p>{TEXT}</p></main></body></html>")
+        return core.load_pages(root, "https://moving.example")[0]
+
+    SAME = "The cost of moving to {c} depends on the distance, the season and the volume of things."
+
+    def test_only_the_name_changes(self):
+        found = self.codes(self.SAME)
+        self.assertEqual([i[2] for i in found], ["template-answer"] * 6)
+        self.assertIn("«the cost of moving to … depends", found[0][3])
+        self.assertEqual(found[0][3].total, 5)
+
+    def test_russian_case_forms_are_the_same_name(self):
+        found = self.codes(
+            lambda c, i: f"Стоимость переезда в {c[:-1]}е зависит от расстояния, сезона и "
+                         "объёма вещей, которые нужно перевезти.",
+            h1="Переезд: {c}", lang="ru",
+            cities=("Самара", "Калуга", "Вологда", "Тула", "Пенза"))
+        self.assertEqual(len(found), 5)
+
+    def test_own_fact_or_a_number_is_not_a_template(self):
+        self.assertEqual(self.codes(lambda c, i: f"Moving to {c} costs {900 + i} euros on "
+                                    "average for a two-room flat with packing included."), [])
+        self.assertEqual(self.codes("Moving to {c} is free from 300 euros for every customer "
+                                    "who books the packing service in advance."), [])
+        why = ("by ferry", "through the tunnel", "over the pass", "by the coast road",
+               "by night train", "along the canal")
+        self.assertEqual(self.codes(lambda c, i: f"Movers reach {c} {why[i]}, so the price "
+                                    "depends on the season and the volume of things."), [])
+
+    def test_four_pages_or_one_h1_are_not_enough(self):
+        self.assertEqual(self.codes(self.SAME, cities=self.CITIES[:4]), [])
+        # Региональные версии одной страницы: H1 один.
+        self.assertEqual(self.codes("The cost of moving depends on the distance, the season "
+                                    "and the volume of things.", h1="Moving abroad"), [])
+
+    def test_threshold_is_a_setting(self):
+        pages = self.pages(self.SAME, cities=self.CITIES[:3])
+        found = aeo.run(pages, cfg={"template_answer_pages": 3})["issues"]
+        self.assertEqual(sum(1 for i in found if i[2] == "template-answer"), 3)
+
+
 class Questions(unittest.TestCase):
     def test_wrapped_questions(self):
         for text in ("«Можно ли сдать квартиру в субаренду?»", "“Can I sublet?”",

@@ -54,7 +54,8 @@ EVIDENCE = ("doctor", "cite", "visits", "logs")
 # срабатывает почти везде, вопрос к порогу, а не к страницам.
 THRESHOLD_CODES = {"thin", "low-uniqueness", "title-short", "title-long",
                    "description-length", "answer-short", "answer-long",
-                   "deep", "similar", "near-duplicate", "template-skeleton"}
+                   "deep", "similar", "near-duplicate", "template-skeleton",
+                   "template-answer"}
 
 
 def read_portfolio(path: str) -> list:

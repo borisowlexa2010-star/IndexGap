@@ -123,6 +123,7 @@ Machine readability (switch it off with `--no-aeo`):
 |---|---|
 | `js-shell` | almost no text in the source HTML against a pile of scripts; AI-search crawlers do not execute JavaScript |
 | `answer-preamble`, `answer-short`, `answer-long`, `no-answer` | the first paragraph is a run-up, outside the quotable range, or not found |
+| `template-answer` | the first answer is the same on five pages or more with only the name changed: open each with a fact from its own data row (a number, a deadline, a condition, yes/no). No fact in the data — ask for it, do not invent one |
 | `no-question-headings` | fewer than a third of the subheadings are questions |
 | `long-paragraph`, `no-structure` | the block is hard to quote whole |
 | `jsonld-broken`, `jsonld-faq-invisible`, `jsonld-no-type` | markup does not parse, does not match the text, or has no `@type` |
@@ -188,7 +189,7 @@ indexgap check --out indexgap-baseline.json                # once; commit the fi
 indexgap check --baseline indexgap-baseline.json --strict  # fails only on new critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.4.1` with `root`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.5.0` with `root`,
 `site`, and optional `baseline` and `args`.
 
 ## Before a deploy

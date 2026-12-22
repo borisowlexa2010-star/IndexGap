@@ -122,6 +122,7 @@ sitemap, на которые не ведёт ни одна ссылка. Есл�
 |---|---|
 | `js-shell` | в исходном HTML почти нет текста при куче скриптов; краулеры ИИ-поиска не исполняют JavaScript |
 | `answer-preamble`, `answer-short`, `answer-long`, `no-answer` | первый абзац — разгон, вне диапазона цитирования или не найден |
+| `template-answer` | первый ответ одинаков у пяти и более страниц, меняется только название: начни каждый с факта из своей строки данных (число, срок, условие, «да/нет»). Факта в данных нет — спроси, не выдумывай |
 | `no-question-headings` | вопросов среди подзаголовков меньше трети |
 | `long-paragraph`, `no-structure` | блок трудно процитировать целиком |
 | `jsonld-broken`, `jsonld-faq-invisible`, `jsonld-no-type` | разметка не парсится, не совпадает с текстом или без `@type` |
@@ -187,7 +188,7 @@ indexgap check --out indexgap-baseline.json                # один раз; ф
 indexgap check --baseline indexgap-baseline.json --strict  # падает только на новых critical
 ```
 
-GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.4.1` с `root`, `site`,
+GitHub Action: `uses: borisowlexa2010-star/IndexGap@v3.5.0` с `root`, `site`,
 необязательными `baseline` и `args`.
 
 ## Перед деплоем

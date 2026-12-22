@@ -1008,4 +1008,8 @@ MESSAGES = {
         "hasShippingService (ShippingService with shippingConditions) — or in the "
         "Offer of each product: hasMerchantReturnPolicy and shippingDetails. Or set "
         "them in Merchant Center.",
+    'Первый ответ одинаков у многих страниц: меняется только название.':
+        'The first answer is the same on many pages: only the name changes.',
+    'Начни ответ с того, что верно только для этой страницы: числа, срока, условия или «да/нет» из её строки данных. Проверка простая: замени название — если ответ остался верным, он ничего не говорит об этой странице.':
+        'Open the answer with something true of this page only: a number, a deadline, a condition or a yes/no from its data row. A simple test: swap the name — if the answer is still true, it says nothing about this page.',
 }

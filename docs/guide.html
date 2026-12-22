@@ -237,7 +237,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Exit codes: <code>0</code> — the run finished (findings or not); <code>1</code> — <code>--strict</code> and there are critical findings (only new ones, with <code>--baseline</code>); <code>2</code> — the input is wrong: a directory or a file that is not there (a typo in <code>--sitemap</code> or <code>--robots</code> included), a site address without a scheme, a foreign file where a report would be written, or a portfolio where no project could be checked; <code>130</code> — interrupted. The JSON carries <code>"schema": 2</code>; it changes only when the meaning of a field does. Steps of the funnel and cross-engine rows have stable <code>id</code>s — the <code>name</code> beside them is translated. For machines, run with <code>--lang en</code>.</p>
 <p>On GitHub it is one step. The summary — counts, new critical findings, the most frequent checks — appears on the run page, and the HTML report is kept as an artifact:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.4.1
+- uses: borisowlexa2010-star/IndexGap@v3.5.0
   with:
     root: out
     site: https://example.com
@@ -253,7 +253,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.4.1
+- uses: borisowlexa2010-star/IndexGap@v3.5.0
   with:
     root: out
     site: https://example.com
@@ -357,6 +357,7 @@ indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json
 indexgap plan keywords.csv --positions semrush.csv     # warn where a page already ranks
 indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json</code></pre>
 <p>The output gives keywords and volume per position band (1–3, 4–10, 11–20, 21–100, not ranking), the keywords close to the top and the demand with no position, sorted by volume. <code>plan</code> adds the planned keywords for which a page already ranks in the top 20 (a new stub would compete with it); <code>ctr-gap</code> adds tracker URLs that are missing from the build and top-20 keywords that have no impressions in the Search Console export (another engine or region, or demand below the console threshold). JSON goes to <code>plan --json</code> and <code>ctr-gap --out</code> under <code>positions</code>.</p>
+<p>If the dataset has a page column (<code>url</code>, <code>page</code>, <code>target_url</code>, <code>landing_page</code>, …), <code>plan</code> (3.5) also compares the page you assigned to each keyword with the page in the tracker, per search engine and region, and lists the keywords where another one ranks (<code>positions.wrong_page</code>). That is a decision, not an error: strengthen the assigned page, or give the keyword to the one that already ranks.</p>
 <p>The tracker is recognised by the header or the file name; a label (<code>--positions serpstat=file.csv</code>) wins, and an unrecognised file is an error that lists the known labels and the headers it saw. Positions by date in columns (Topvisor, Semrush <code>&lt;domain&gt;_YYYYMMDD</code> with <code>…_landing</code>) are reduced to the latest date; several rows per keyword to the best position. <code>indexgap/data/trackers.json</code> records the page and date for each tracker. Only the Ahrefs Rank Tracker format is confirmed (API v3 <code>rank-tracker/overview</code>, JSON <code>{"overviews": […]}</code> or CSV with <code>keyword, position, url, volume</code>); Topvisor, Semrush, SE Ranking, Serpstat, SISTRIX and Keys.so are read by RU/EN aliases because their help pages could not be opened, and the output names the columns it took.</p>
 <p><b>The Topvisor API directly (3.3, experimental).</b> <code>indexgap topvisor</code> reads the Topvisor API v2 instead of a web-UI export: Yandex and Google rankings, search volumes and — when the project collects AI answers — the texts of Alice AI quick answers and Google AI Overviews. The key is <code>TOPVISOR_API_KEY</code>, the user ID <code>TOPVISOR_USER_ID</code> (Topvisor account settings → API; <code>indexgap integrations set TOPVISOR_API_KEY</code>). Requests are POSTs to <code>https://api.topvisor.com/v2/json/&lt;operator&gt;/&lt;service&gt;/&lt;method&gt;</code> with the <code>User-Id</code> and <code>Authorization: bearer &lt;key&gt;</code> headers; without <code>--fetch</code> nothing goes to the network and the requests are printed.</p>
 <pre><code>indexgap topvisor projects --fetch                     # projects, engines, region indexes
@@ -445,7 +446,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 /plugin install indexgap@indexgap</code></pre>
 <p>As a <a href="https://pre-commit.com">pre-commit</a> hook, run before each push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.4.1
+  rev: v3.5.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -473,8 +474,8 @@ api.fetch("https://lumenly.example", "live")              # reads the network: t
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> and <code>portfolio</code> write files only when given <code>out=</code> (plus <code>targets=</code> for <code>ctr_gap</code>, and <code>json_out=</code> for the JSON and <code>out=</code> for the CSV in <code>crawlers</code>). <code>cite</code> sends nothing without <code>send=True</code>; <code>api.commands()</code> names the function that runs each command (<code>function</code>).</p>
 <footer>
   <p>By Alexey Borisov. Updated <time datetime="2026-12-22">2026-12-22</time>,
-  for indexgap 3.4.1.</p>
-  <p>indexgap 3.4.1 — quality control for programmatic SEO pipelines.
+  for indexgap 3.5.0.</p>
+  <p>indexgap 3.5.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

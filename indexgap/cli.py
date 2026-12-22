@@ -1137,6 +1137,8 @@ def cmd_plan(args):
                      "старую:", a0=len(ranked)))
             for row in ranked[:10]:
                 print(f"    {trackers.item_line(row)}")
+        for line in trackers.render_wrong(ctx["wrong_page"]):
+            print(line)
 
     if args.json:
         _write_json(args.json, {k: v for k, v in result.items() if k != "tasks"})

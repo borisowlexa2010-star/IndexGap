@@ -518,7 +518,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.4.1
+- uses: borisowlexa2010-star/IndexGap@v3.5.0
   with:
     root: out
     site: https://example.com
@@ -542,7 +542,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.4.1
+- uses: borisowlexa2010-star/IndexGap@v3.5.0
   with:
     root: out
     site: https://example.com
@@ -1105,6 +1105,12 @@ impressions in the Search Console export (another engine or region, or demand
 below the console threshold). JSON goes to `plan --json` and `ctr-gap --out`
 under `positions`.
 
+If the dataset has a page column (`url`, `page`, `target_url`, `landing_page`, …),
+`plan` (3.5) also compares the page you assigned to each keyword with the page in
+the tracker, per search engine and region, and lists the keywords where another one
+ranks (`positions.wrong_page`). That is a decision, not an error: strengthen the
+assigned page, or give the keyword to the one that already ranks.
+
 The tracker is recognised by the header or the file name; a label
 (`--positions serpstat=file.csv`) wins, and an unrecognised file is an error
 that lists the known labels and the headers it saw. Positions by date in
@@ -1438,7 +1444,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.4.1
+  rev: v3.5.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

@@ -545,7 +545,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.4.1
+- uses: borisowlexa2010-star/IndexGap@v3.5.0
   with:
     root: out
     site: https://example.com
@@ -569,7 +569,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.4.1
+- uses: borisowlexa2010-star/IndexGap@v3.5.0
   with:
     root: out
     site: https://example.com
@@ -1212,6 +1212,12 @@ indexgap ctr-gap gsc.zip --dir ./public --positions ahrefs-rank-tracker.json
 или регион, либо спрос ниже порога панели). JSON — в `plan --json` и
 `ctr-gap --out`, ключ `positions`.
 
+Есть в датасете столбец страницы (`url`, `page`, `target_url`, `посадочная`, …) —
+`plan` (3.5) сверит назначенную запросу страницу с той, что стоит в трекере, по
+каждому поисковику и региону, и покажет запросы, где ранжируется другая
+(`positions.wrong_page`). Это не ошибка, а решение: усилить назначенную или закрепить
+запрос за той, что уже в выдаче.
+
 Трекер узнаётся по шапке или имени файла; метка (`--positions serpstat=файл.csv`)
 сильнее, а неузнанный файл — ошибка со списком меток и увиденных заголовков.
 Позиции по датам в столбцах (Topvisor, Semrush `<домен>_ГГГГММДД` с `…_landing`)
@@ -1626,7 +1632,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.4.1
+  rev: v3.5.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

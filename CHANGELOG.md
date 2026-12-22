@@ -1,5 +1,26 @@
 # Changelog
 
+## 3.5.0 — 2026-12-22
+
+### Added
+
+* **`template-answer`:** five or more pages in one language open with the same answer and
+  only the name from the H1 changes ("Delivery to Alpha depends on the route and the
+  season"). There is nothing in such an answer for an AI search engine to quote.
+  `same-opening` compares word for word and never saw it. Answers with a number are not
+  reported; the threshold is `template_answer_pages` in the `aeo` settings.
+* **`plan --positions` shows where the wrong page ranks.** When the dataset has a page
+  column (`url`, `page`, `target_url`, `landing_page`, …), the assigned page is compared with
+  the one in the tracker export, per search engine and region (`positions.wrong_page` in the
+  JSON).
+
+### Changed
+
+* The answer checks (`answer-short`, `answer-long`, `answer-preamble`) now judge the real first
+  answer. A label with a link ("General guide: how deposits work") and a byline with a date in
+  any language no longer count as the first paragraph. On sites with such lines
+  `answer-short` drops, and `answer-long` may rise because the real answer is measured now.
+
 ## 3.4.1 — 2026-12-22
 
 ### Fixed

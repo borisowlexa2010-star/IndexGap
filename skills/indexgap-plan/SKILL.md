@@ -134,6 +134,11 @@ suggest one without a review of its code.
   tracker is recognised by its header; if not, label it:
   `--positions semrush=file.csv`. Only the Ahrefs format is confirmed: for the
   others check in the output which columns were taken.
+* The dataset already says which page is meant for each keyword (a `url`, `page` or
+  `target_url` column)? Pass it together with `--positions`: `plan` lists the
+  keywords for which **another page ranks**, per engine and region. For each, decide
+  before writing anything new: strengthen the assigned page and link to it with that
+  query, or give the keyword to the page that already ranks. Do not create a third.
 * **Topvisor (Yandex and Google)** needs no manual export when the keys
   `TOPVISOR_API_KEY` and `TOPVISOR_USER_ID` are set: `indexgap topvisor projects
   --fetch` returns the project ID and region indexes, `indexgap topvisor positions
