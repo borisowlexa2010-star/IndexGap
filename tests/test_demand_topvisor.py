@@ -438,6 +438,18 @@ class TestMarkets(Temp):
         got = trackers.gap_by_market(trackers.load([path])["markets"])
         self.assertEqual([m["region_index"] for m in got], ["2", "30"])
 
+    def test_shallow_check_is_not_called_absent(self):
+        path = self.write("лампа,9,,,2026-12-20,google,Москва,2\n"
+                          "люстра,,,,2026-12-20,google,Москва,2\n"
+                          "лампа,55,,,2026-12-20,yandex,Москва,1\n"
+                          "люстра,,,,2026-12-20,yandex,Москва,1\n")
+        loaded = trackers.load([path])
+        google, yandex = trackers.gap_by_market(loaded["markets"])
+        self.assertEqual((google["deepest"], google["shallow"]), (9, True))
+        self.assertFalse(yandex["shallow"])
+        out = "\n".join(trackers.render(loaded, trackers.gap(loaded["rows"])))
+        self.assertEqual(out.count("глубже 9"), 1)
+
     def test_one_market_is_not_labelled(self):
         loaded = trackers.load([self.write("лампа,5,,10,2026-12-20,yandex,Москва,1\n")])
         self.assertEqual(loaded["markets"], [])

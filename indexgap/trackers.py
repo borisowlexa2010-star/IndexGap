@@ -42,6 +42,8 @@ _KEYWORD_AVOID = ("difficulty", "kd", "intent", "_prev", "count", "words", "froz
 BANDS = (("1–3", 1, 3), ("4–10", 4, 10), ("11–20", 11, 20), ("21–100", 21, 100))
 ABSENT = "absent"
 TOP = 10
+# Проверка на одну-три страницы выдачи: «нет позиции» может значить «не смотрели».
+SHALLOW = 30
 _NOT_RANKED = {"", "-", "—", "–", "0", "n/a", "na", "none", "null", "нет", "не найден",
                "не найдено", ">100", "100+", "> 100", "not in top 100", "not found"}
 
@@ -502,7 +504,12 @@ def gap_by_market(markets: list) -> list:
     out = []
     for market in markets or ():
         got = gap(market["rows"])
-        out.append({"engine": market["engine"], "region": market["region"],
+        deepest = max((r["position"] for r in market["rows"] if r["position"] is not None),
+                      default=None)
+        out.append({"deepest": deepest,
+                    "shallow": bool(got["absent"]) and deepest is not None
+                    and deepest <= SHALLOW,
+                    "engine": market["engine"], "region": market["region"],
                     "region_index": market["region_index"],
                     "date": max((r["date"] for r in market["rows"]), default=""),
                     **{k: got[k] for k in ("keywords", "volume", "has_volume", "bands",
@@ -586,6 +593,10 @@ def render(loaded: dict, result: dict, limit: int = TOP) -> list:
                         a1=bands["1–3"]["keywords"], a2=bands["4–10"]["keywords"],
                         a3=bands["11–20"]["keywords"], a4=bands["21–100"]["keywords"],
                         a5=bands[ABSENT]["keywords"]))
+        if market["shallow"]:
+            lines.append(tr("    ! ниже позиции {a0} в файле ничего нет: возможно, трекер глубже "
+                            "не проверяет, и «нет в выдаче» здесь значит «глубже {a0}»",
+                            a0=market["deepest"]))
         if market["near"]:
             lines.append(tr("    рядом с топом:"))
             lines += ["      " + item_line(r) for r in market["near"][:3]]

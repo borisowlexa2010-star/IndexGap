@@ -205,4 +205,5 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
   без показов в кривую CTR не идут: ей нужны показы из Search Console или Ahrefs
   `gsc-*`. Выгрузку трекера добавь рядом: `indexgap ctr-gap gsc.zip --positions
   topvisor.csv` — разрыв по полосам позиций, ключи топ-20 без показов в Search
-  Console и адреса трекера, которых нет в сборке.
+  Console и адреса трекера, которых нет в сборке. Топвизор без ручной выгрузки:
+  `indexgap topvisor positions --project-id ID --fetch`.

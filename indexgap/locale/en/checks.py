@@ -345,4 +345,7 @@ MESSAGES = {
         "serves it, all is well.",
     'canonical указывает на {a0} — та же страница, но по другому адресу, а сайт живёт по {a1}. Поисковик считает эту страницу копией того адреса, в sitemap она не идёт':
         'canonical points at {a0}: the same page, but on another address, and the site lives at {a1}. A search engine treats this page as a copy of that address; it is left out of the sitemap',
+    "ссылки ведут на адреса, которые fetch не скачивал: {a0} — {a1}{a2}. Битыми они не считаются: проверить их поможет indexgap fetch --crawl":
+        "links lead to addresses that fetch did not download: {a0} — {a1}{a2}. They are not "
+        "counted as broken: indexgap fetch --crawl will check them",
 }

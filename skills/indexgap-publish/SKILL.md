@@ -212,4 +212,5 @@ suggest one without a review of its code.
   impressions from Search Console or Ahrefs `gsc-*`. Add the tracker export next
   to them: `indexgap ctr-gap gsc.zip --positions topvisor.csv` — the gap by
   position band, top-20 keywords without Search Console impressions and tracker
-  URLs missing from the build.
+  URLs missing from the build. Topvisor without a manual export: `indexgap topvisor
+  positions --project-id ID --fetch`.

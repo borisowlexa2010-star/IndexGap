@@ -502,6 +502,8 @@ def report_lines(result: dict) -> list:
             cells = []
             for via in vias:
                 value = summary[via].get(key)
+                if key == "own_citation" and not result.get("domain"):
+                    value = None               # домен неизвестен: это не ноль
                 if isinstance(value, list):
                     cells.append(_pct(value))
                 elif value is None:

@@ -212,6 +212,13 @@ suggest one without a review of its code.
   (`indexgap integrations setup --group ai`). **Perplexity** — the Sonar key is
   enough; the official search MCP is optional. **Brave** — the same
   `BRAVE_API_KEY` its MCP uses: `cite --provider brave`.
+* **Topvisor** — AI answers in search for the project's keywords: `indexgap topvisor
+  answers --project-id ID --regions N --fetch` (`topvisor_answers` in the IndexGap
+  MCP server) → `cite --import-answers topvisor-answers.json`. Take one region at a
+  time: answers from different regions become repeats of one prompt. Google AI
+  Overviews are checked against the live API; Alice AI is not: the Yandex fields stay
+  empty until AI answer collection is on in the project. Zero Yandex answers means
+  "not collected", not "Alice does not mention you".
 * **Crunchbase** — compare the company profile with `facts` in brand.json and put
   its URL in `profiles.crunchbase`, then `indexgap entity --brand brand.json`:
   the Crunchbase page is often behind a login, the connector can read it.

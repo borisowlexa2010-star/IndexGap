@@ -194,6 +194,12 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
   (`indexgap integrations setup --group ai`). **Perplexity** — хватает ключа
   Sonar; официальный MCP поиска — по желанию. **Brave** — тот же `BRAVE_API_KEY`,
   что у его MCP: `cite --provider brave`.
+* **Топвизор** — ответы ИИ из поиска по ключам проекта: `indexgap topvisor answers
+  --project-id ID --regions N --fetch` (в MCP-сервере IndexGap — `topvisor_answers`)
+  → `cite --import-answers topvisor-answers.json`. Бери один регион за раз: ответы
+  разных регионов лягут повторами одного вопроса. Google AI Overviews проверены на
+  живом API; Алиса AI — нет: по Яндексу поля пусты, пока в проекте не включён сбор
+  ответов ИИ. Ноль ответов по Яндексу — это «не собрано», а не «Алиса о вас молчит».
 * **Crunchbase** — профиль компании сверяй с `facts` в brand.json и впиши адрес в
   `profiles.crunchbase`, затем `indexgap entity --brand brand.json`: страница
   Crunchbase часто закрыта входом, а коннектор её читает.

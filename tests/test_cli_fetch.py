@@ -208,6 +208,46 @@ class TestRoundTrip(FetchCase):
                 self.assertTrue(reason)
 
 
+class TestLinksOfAFetchedSite(unittest.TestCase):
+    """Нескачанная страница — не битая: битая только та, что ответила ошибкой."""
+
+    def check(self, *, manifest):
+        from indexgap import checks
+        root = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, root, True)
+        text = "Своё описание страницы с подробностями. " * 30
+        for name in ("index", "about", "legal-notes"):
+            body = ("<html lang=ru><head><title>%s</title></head><body><h1>%s</h1><p>%s</p>"
+                    "<a href=/about>о</a><a href=/apply>заявка</a><a href=/lost>нет</a>"
+                    "</body></html>" % (name, name, text + name))
+            with open(os.path.join(root, name + ".html"), "w", encoding="utf-8") as fh:
+                fh.write(body)
+        if manifest:
+            pages = [{"url": "https://e.com/lost", "final_url": "https://e.com/lost",
+                      "file": "", "status": 404},
+                     {"url": "https://e.com/about", "final_url": "https://e.com/about",
+                      "file": "about.html", "status": 200}]
+            with open(os.path.join(root, "fetch.json"), "w", encoding="utf-8") as fh:
+                json.dump({"generator": "indexgap fetch", "pages": pages}, fh)
+        loaded, _ = core.load_pages(root, "https://e.com/")
+        result = checks.run_all(loaded, home_url="https://e.com/")
+        return ([i[3] for i in result["issues"] if i[2] == "broken-link"],
+                [n for n in result["notes"] if "fetch не скачивал" in n])
+
+    def test_only_addresses_that_failed_are_broken(self):
+        broken, notes = self.check(manifest=True)
+        self.assertTrue(broken)
+        self.assertTrue(all("/lost" in m and "/apply" not in m for m in broken), broken)
+        self.assertEqual(len(notes), 1)
+        self.assertIn("/apply", notes[0])
+
+    def test_a_build_is_judged_as_before(self):
+        broken, notes = self.check(manifest=False)
+        self.assertTrue(all("/lost" in m and "/apply" in m for m in broken), broken)
+        self.assertTrue(broken)
+        self.assertEqual(notes, [])
+
+
 class TestUnits(unittest.TestCase):
     def test_charset_only_in_the_header_is_carried_into_the_file(self):
         body = "<html><head><title>Тест</title></head><body>Привет</body></html>".encode("cp1251")

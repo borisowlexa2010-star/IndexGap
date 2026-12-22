@@ -158,4 +158,7 @@ MESSAGES = {
     "сколько страниц сайта видно в Brave по запросу site: (до 10 запросов, нужны BRAVE_API_KEY и --send)":
         "how many of the site's pages Brave shows for a site: query (up to 10 requests; needs "
         "BRAVE_API_KEY and --send)",
+    "  ! домен бренда не задан, цитирование вашего сайта не посчитать: добавь --site https://… или domain в brand.json":
+        "  ! the brand's domain is not set, so citations of your site cannot be counted: add "
+        "--site https://… or domain in brand.json",
 }

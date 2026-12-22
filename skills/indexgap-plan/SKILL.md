@@ -134,3 +134,13 @@ suggest one without a review of its code.
   tracker is recognised by its header; if not, label it:
   `--positions semrush=file.csv`. Only the Ahrefs format is confirmed: for the
   others check in the output which columns were taken.
+* **Topvisor (Yandex and Google)** needs no manual export when the keys
+  `TOPVISOR_API_KEY` and `TOPVISOR_USER_ID` are set: `indexgap topvisor projects
+  --fetch` returns the project ID and region indexes, `indexgap topvisor positions
+  --project-id ID --fetch` writes the CSV for `plan --positions`. With the IndexGap
+  MCP server connected, `topvisor_projects` and `topvisor_positions` do the same
+  with `fetch: true` and `send: true`.
+* When the file holds several search engines or regions, decide by each one's
+  breakdown, not by the overall summary, which takes the best position of all. If
+  the output says the tracker may not check any deeper, "not ranking" is no reason
+  to create a new page.

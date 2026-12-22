@@ -695,6 +695,29 @@ class TestRerunAndBaseline(unittest.TestCase):
                     os.path.join(FIX, "prompts.csv"), "--brand", os.path.join(FIX, "brand.json"),
                     "--out", self.out, "--lang", "ru", *extra])
 
+    def test_brand_by_name_takes_the_domain_from_site(self):
+        base = ["cite", "--import-answers", os.path.join(FIX, "answers"), "--prompts",
+                os.path.join(FIX, "prompts.csv"), "--out", self.out, "--lang", "ru"]
+        with open(os.path.join(FIX, "brand.json"), encoding="utf-8") as fh:
+            brand = json.load(fh)
+
+        def cited(*extra):
+            code, out = run(base + list(extra))
+            self.assertEqual(code, 0, out)
+            with open(self.out, encoding="utf-8") as fh:
+                rows = json.load(fh)["answers"]
+            os.remove(self.out)
+            return sum(1 for r in rows if r["cited_own"]), out
+
+        full, _ = cited("--brand", os.path.join(FIX, "brand.json"))
+        self.assertGreater(full, 0)
+        named, _ = cited("--brand", brand["brand"], "--site", brand["domain"])
+        self.assertEqual(named, full)
+        _, out = cited("--brand", brand["brand"])
+        self.assertIn("домен бренда не задан", out)
+        line = next(x for x in out.splitlines() if x.startswith("| цитируют ваш сайт"))
+        self.assertNotIn("%", line)
+
     def test_hand_filled_lists_survive_a_rerun(self):
         code, out = self.cite()
         self.assertEqual(code, 0, out)

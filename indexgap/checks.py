@@ -3023,7 +3023,14 @@ def run_all(pages: list, home_url: str = None, cfg: dict = None,
         base_path = urlsplit(home_url).path if home_url else ""
         twins = {}
         redirects = {p.url: redirect_target(p) for p in pages if redirect_target(p)}
+        gone = pages[0].__dict__.get("_fetch_gone") if pages else None
+        unseen = set()
         for url, paths in sorted(broken_links(pages, graph, base_path, twins).items()):
+            if gone is not None:
+                unseen.update(p for p in paths if p.split("?", 1)[0] not in gone)
+                paths = [p for p in paths if p.split("?", 1)[0] in gone]
+                if not paths:
+                    continue
             if url in redirects:
                 # У заглушки в счёт идёт только цель редиректа: остальные её
                 # ссылки (шапка в редиректе Next.js) как страницу не проверяют.
@@ -3048,7 +3055,15 @@ def run_all(pages: list, home_url: str = None, cfg: dict = None,
                 "На живом сайте это 404 за редиректом", a0=shown), subjects)))
         issues += wrong_form_issues(pages, twins)
         issues += broken_image_issues(pages)
-        for section, n in missing_sections(pages, graph, base_path):
+        if unseen:
+            some = sorted("/" + p.split("/", 3)[-1] if p.count("/") >= 3 else "/"
+                          for p in unseen)
+            notes.append(tr(
+                "ссылки ведут на адреса, которые fetch не скачивал: {a0} — {a1}{a2}. Битыми "
+                "они не считаются: проверить их поможет indexgap fetch --crawl",
+                a0=len(some), a1=", ".join(some[:5]),
+                a2=tr(" и ещё {a0}", a0=len(some) - 5) if len(some) > 5 else ""))
+        for section, n in missing_sections(pages, graph, base_path) if gone is None else ():
             notes.append(tr(
                 "в раздел {a0} ведут ссылки на {a1} разных страниц, а ни одной страницы "
                 "этого раздела в сборке нет. Если раздел собирает этот же генератор, он "

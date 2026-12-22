@@ -272,7 +272,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.1
   with:
     root: out
     site: https://example.com
@@ -288,7 +288,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.1
   with:
     root: out
     site: https://example.com
@@ -558,7 +558,7 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.4.0
+  rev: v3.4.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -586,8 +586,8 @@ api.fetch("https://lumenly.example", "live")              # ходит в сет
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> и <code>portfolio</code> пишут файлы только по <code>out=</code> (у <code>ctr_gap</code> ещё <code>targets=</code>, у <code>crawlers</code> — <code>json_out=</code> для JSON и <code>out=</code> для CSV). <code>cite</code> без <code>send=True</code> ничего не отправляет; <code>api.commands()</code> у каждой команды называет функцию, которая её выполняет (<code>function</code>).</p>
 <footer>
   <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-22">2026-12-22</time>,
-  для indexgap 3.4.0.</p>
-  <p>indexgap 3.4.0 — контроль качества конвейеров программного SEO.
+  для indexgap 3.4.1.</p>
+  <p>indexgap 3.4.1 — контроль качества конвейеров программного SEO.
   Python 3.9+, только стандартная библиотека. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Исходники на GitHub</a>.</p>
   <p>Сайт собирается из реестра проверок самого пакета скриптом
