@@ -401,8 +401,12 @@ def _cite_import(args) -> Result:
     if not args.brand and not _default_brand(args, required=False):
         raise SourceError(tr("Для разбора ответов нужен бренд: --brand brand.json (или имя)."))
     brand = prompts_mod.load_brand(args.brand)
-    if args.domain and not brand.get("domain"):
-        brand["domain"] = prompts_mod.host(args.domain)
+    # Бренд именем домена не несёт: без него «цитируют ваш сайт» — ложный ноль.
+    if (args.domain or args.site) and not brand.get("domain"):
+        brand["domain"] = prompts_mod.host(args.domain or args.site)
+    if not brand.get("domain"):
+        say(tr("  ! домен бренда не задан, цитирование вашего сайта не посчитать: добавь "
+               "--site https://… или domain в brand.json"))
     prompt_set = prompts_mod.read_prompts(args.prompts)
     for problem in prompt_set["problems"]:
         say(f"  ! {problem}")

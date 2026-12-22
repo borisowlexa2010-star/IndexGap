@@ -132,7 +132,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.4.0
+- uses: borisowlexa2010-star/IndexGap@v3.4.1
   with:
     root: out
     site: https://example.com
@@ -143,7 +143,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.4.0
+  rev: v3.4.1
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

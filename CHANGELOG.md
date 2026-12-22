@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.4.1 — 2026-12-22
+
+### Fixed
+
+* The skills never mentioned `indexgap topvisor` or its MCP tools, so an agent asked the
+  user for a manual export. `indexgap-plan`, `indexgap-cite` and `indexgap-publish` now
+  say when to use them, to decide by each engine and region rather than by the merged
+  summary, and that zero Yandex answers means "not collected".
+* `plan` and `ctr-gap` called a keyword "not ranking" even where the tracker checks only
+  the first page or so of results. When a region has no position deeper than 30, the
+  breakdown now says that the check may stop there (`deepest` and
+  `shallow` in the JSON).
+* `check` on a folder downloaded by `indexgap fetch` reported `broken-link` for every link
+  to a page outside the sitemap (a sign-in or order page in the header made it every page
+  of the site), although `fetch` had simply not downloaded it. There only addresses that
+  answered `fetch` with an error are broken; the rest are listed in one note.
+* `cite --import-answers --brand NAME --site URL` ignored `--site` and reported 0% citations
+  of your own site even when answers linked to it. The domain now comes from `--site` (the
+  `cite_import` MCP tool too); with no domain at all the table shows "—" and a note, not 0%.
+
 ## 3.4.0 — 2026-12-22
 
 ### Added

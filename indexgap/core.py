@@ -4000,6 +4000,14 @@ def _apply_fetch_manifest(pages: list, root: str, base_url: str) -> None:
     if not isinstance(data, dict) or data.get("generator") != FETCH_GENERATOR:
         return
     where = {}
+    # Скачанное — не сборка: чего в каталоге нет, то могло просто не
+    # скачиваться. Битые здесь только адреса, на которых сервер ответил ошибкой.
+    gone = frozenset(
+        url_key(entry["url"]).split("?", 1)[0] for entry in data.get("pages") or ()
+        if isinstance(entry, dict) and isinstance(entry.get("url"), str)
+        and isinstance(entry.get("status"), int) and entry["status"] >= 400)
+    for page in pages:
+        page.__dict__["_fetch_gone"] = gone
     for entry in data.get("pages") or ():
         if (isinstance(entry, dict) and isinstance(entry.get("file"), str)
                 and isinstance(entry.get("final_url"), str)):

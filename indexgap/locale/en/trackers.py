@@ -89,4 +89,8 @@ MESSAGES = {
         '    close to the top:',
     '    спрос без позиции:':
         '    demand without a position:',
+    "    ! ниже позиции {a0} в файле ничего нет: возможно, трекер глубже не проверяет, и «нет в "
+    "выдаче» здесь значит «глубже {a0}»":
+        "    ! nothing in the file ranks below position {a0}: the tracker may not check any "
+        "deeper, so \"not ranking\" here means \"deeper than {a0}\"",
 }
