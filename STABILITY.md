@@ -151,7 +151,7 @@ Since 2.4 one flag name means one thing in every command. The rules:
 | `integrations` | `--send` (one free request per configured key; this `--send` only reads) |
 
 Not covered by `--online`, because the value or the command itself is the opt-in:
-`fetch` and `bing pull` (the command reads the network), a `--sitemap` given as an
+`fetch`, `bing pull` and `yandex pull` (the command reads the network), a `--sitemap` given as an
 `http(s)` URL, and `--common-crawl` (`cite`, `entity`: a separate lookup mode).
 
 ### Vocabulary
@@ -176,7 +176,7 @@ Not covered by `--online`, because the value or the command itself is the opt-in
 | Input | `--config`, `--site`, `--home`, `--profile`, `--brand`, `--portfolio` | most commands | project settings; default from indexgap.json |
 | Market | `--market` | `markets`, `engines`, `maps`, `doctor` | markets (see rule 4); in `doctor` it switches on the CN checks |
 | Output | `--out FILE` | most commands (`timeline`: repeatable; `skills pack`: a folder) | where the report or data goes |
-| Output | `--out-dir DIR` | `plan`, `brief`, `sitemap`, `indexnow`, `bing`, `fetch` | where files go |
+| Output | `--out-dir DIR` | `plan`, `brief`, `sitemap`, `indexnow`, `bing`, `yandex`, `fetch` | where files go |
 | Output | `--json` | `markets`, `engines`, `maps`, `integrations`, `skills`, `domain-check` | print JSON to stdout instead of text |
 | Output | `--json-out FILE` | `plan`, `crawlers` | also write the data as a JSON file |
 | Output | `--write`, `--dry-run`, `--strict` | `plan`, `brief`, `skills`, CI commands | create files / show only / non-zero exit on findings |

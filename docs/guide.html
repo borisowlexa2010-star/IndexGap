@@ -23,7 +23,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"The indexgap guide \u2014 indexgap","description":"The long form of the indexgap README: commands in detail, CI, the funnel, the checks and what the package does not claim.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-22",
+ "datePublished":"2026-08-29","dateModified":"2026-12-28",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -139,6 +139,7 @@ indexgap indexnow setup --portfolio projects.json
                                     # an IndexNow key and key file for every project
 indexgap indexnow push --changed    # changed URLs by sitemap lastmod or git diff
 indexgap bing pull                  # Bing queries, pages and crawl errors to CSV
+indexgap yandex pull                # Yandex pages in search, exclusion reasons, queries to CSV
 indexgap markets --market RU,KZ     # which search engines and consoles your markets need
 indexgap engines                    # which indexes are green, amber or red, and what to do today
 indexgap ctr-gap gsc-export.zip --dir ./public
@@ -237,7 +238,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Exit codes: <code>0</code> — the run finished (findings or not); <code>1</code> — <code>--strict</code> and there are critical findings (only new ones, with <code>--baseline</code>); <code>2</code> — the input is wrong: a directory or a file that is not there (a typo in <code>--sitemap</code> or <code>--robots</code> included), a site address without a scheme, a foreign file where a report would be written, or a portfolio where no project could be checked; <code>130</code> — interrupted. The JSON carries <code>"schema": 2</code>; it changes only when the meaning of a field does. Steps of the funnel and cross-engine rows have stable <code>id</code>s — the <code>name</code> beside them is translated. For machines, run with <code>--lang en</code>.</p>
 <p>On GitHub it is one step. The summary — counts, new critical findings, the most frequent checks — appears on the run page, and the HTML report is kept as an artifact:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -253,7 +254,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -295,6 +296,7 @@ jobs:
       - run: indexgap indexnow push --changed --source git --since HEAD~1 --send</code></pre>
 <p>The key is not a secret (its file is public), so it stays in <code>indexgap.json</code>.</p>
 <p><b>Bing Webmaster API.</b> <code>indexgap bing pull</code> writes <code>bing-queries.csv</code>, <code>bing-pages.csv</code> and <code>bing-crawl-issues.csv</code> for the site (key in <code>BING_WEBMASTER_API_KEY</code>, sent as the <code>apikey</code> parameter). <code>indexgap bing submit --urls urls.txt --send</code> (or <code>--changed</code>) is the fallback to IndexNow: the URL Submission API within the daily quota read from the API. Endpoints and sources are in <code>indexgap/data/bing.json</code>; the Copilot / AI Performance report has no API and is not supported until there is a real export sample.</p>
+<p><b>Yandex Webmaster API.</b> <code>indexgap yandex pull</code> replaces the manual export. It writes <code>yandex-pages.csv</code> (pages in search and excluded pages with Yandex's own reason), <code>yandex-queries.csv</code> (up to 3,000 queries of the last week with clicks, impressions and position) and <code>yandex-problems.csv</code> (what Webmaster's site diagnostics sees now), and prints what to do about each exclusion reason. Then <code>indexgap doctor --sitemap sitemap.xml --indexed yandex=yandex-pages.csv</code> puts the reasons into the funnel. The OAuth token goes in <code>YANDEX_WEBMASTER_TOKEN</code>; the calls are free. The API returns at most 50,000 pages in search.</p>
 <p><b>AI citations are a step of their own.</b> Bing Webmaster Tools → AI Performance exports the pages Microsoft Copilot cited and how often. Pass it like any other export (<code>--indexed ai-performance-pages.csv</code>; the <code>Citations</code> column is enough for the tool to recognise it) and the funnel gains a last step — <i>cited</i> — after the index. It is deliberately not merged into the index step: the export is a sample, 93 pages on a site with over a thousand indexed, and merged in it would declare everything else unindexed. What it adds that nothing else can: pages the AI still cites although you closed them from search, and cited pages you left out of the sitemap. The queries export from the same screen holds no page addresses; the tool says so and tells you which tab to export instead.</p>
 <p><b>Every sitemap, and everything the engine knows that you did not generate.</b> <code>--sitemap</code> can be repeated, and when robots.txt declares sitemap files you did not pass, the tool names them — on a live site one <code>sitemap.xml</code> held 13 URLs and the three declared files together held 94. Addresses the engine reports but the site does not contain are listed by meaning: other hosts (staging, admin, internal tools — the ones to close), pages that no longer exist (redirect them), and files.</p>
 <p>One honest caveat the tool states out loud: the Search Console "Pages" export is an <i>impressions</i> report, not an index report. A page that is indexed but has no impressions won't appear in it. When that export is the only panel, the step is called "with impressions in search" rather than "in the index", and pages without impressions are not reported as unindexed.</p>
@@ -446,7 +448,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 /plugin install indexgap@indexgap</code></pre>
 <p>As a <a href="https://pre-commit.com">pre-commit</a> hook, run before each push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.5.0
+  rev: v3.6.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -473,9 +475,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # reads the network: that is its job</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> and <code>portfolio</code> write files only when given <code>out=</code> (plus <code>targets=</code> for <code>ctr_gap</code>, and <code>json_out=</code> for the JSON and <code>out=</code> for the CSV in <code>crawlers</code>). <code>cite</code> sends nothing without <code>send=True</code>; <code>api.commands()</code> names the function that runs each command (<code>function</code>).</p>
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-22">2026-12-22</time>,
-  for indexgap 3.5.0.</p>
-  <p>indexgap 3.5.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2026-12-28">2026-12-28</time>,
+  for indexgap 3.6.0.</p>
+  <p>indexgap 3.6.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

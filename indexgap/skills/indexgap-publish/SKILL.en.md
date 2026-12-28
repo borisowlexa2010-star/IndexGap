@@ -204,6 +204,9 @@ suggest one without a review of its code.
 * **Ahrefs or DataForSEO** — results pages with an AI Overview:
   `site-explorer-organic-keywords` (the `serp_features` field) or a DataForSEO
   Google Organic SERP API response → `indexgap ctr-gap … --serp serp.json`.
+* **Yandex Webmaster** — `indexgap yandex pull` (OAuth token `YANDEX_WEBMASTER_TOKEN`): pages in
+  search, exclusion reasons, queries. `yandex-pages.csv` → `--indexed yandex=yandex-pages.csv`.
+  Ask for a manual export only when there is no token.
 * **Bing** — `indexgap bing pull` (the package's own code, key
   `BING_WEBMASTER_API_KEY`), not an unofficial MCP; `bing-pages.csv` →
   `doctor --indexed bing=bing-pages.csv`.

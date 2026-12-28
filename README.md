@@ -132,7 +132,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -143,7 +143,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.5.0
+  rev: v3.6.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -187,6 +187,7 @@ see the guide's [Python API](https://borisowlexa2010-star.github.io/IndexGap/gui
 | [`sitemap`](https://borisowlexa2010-star.github.io/IndexGap/commands/sitemap.html) | a sharded sitemap with an honest `lastmod` |
 | [`indexnow`](https://borisowlexa2010-star.github.io/IndexGap/commands/indexnow.html) | IndexNow keys and pushes for one project or a portfolio |
 | [`bing`](https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html) | Bing Webmaster API: queries, pages and crawl errors; URL submission |
+| [`yandex`](https://borisowlexa2010-star.github.io/IndexGap/commands/yandex.html) | Yandex Webmaster API: pages in search, exclusion reasons, queries, site problems |
 | [`doctor`](https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html) | the funnel from exports and logs: each index, AI bots, visitors' browsers |
 | [`engines`](https://borisowlexa2010-star.github.io/IndexGap/commands/engines.html) | which indexes are green, amber or red, and what to do today |
 | [`markets`](https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html) | which search engines and consoles your countries need |

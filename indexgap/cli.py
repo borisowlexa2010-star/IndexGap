@@ -497,6 +497,43 @@ def cmd_bing(args):
     return 0
 
 
+def cmd_yandex(args):
+    project = _single_project(args)
+    site = project["site"]
+    if not site:
+        raise SourceError(tr("Нужен адрес сайта: --site https://example.com или site в "
+                             "indexgap.json."))
+    print(tr("Яндекс Вебмастер: страницы, запросы и проблемы сайта {a0}. Запросы бесплатны; "
+             "токен — {a1}. Список страниц API отдаёт по 100, у большого сайта это сотни "
+             "запросов.",
+             a0=site, a1=yandex_webmaster.token_env()))
+    result = yandex_webmaster.pull(site, args.out_dir)
+    if result["stopped"]:
+        print(tr("  ! остановился: {a0}", a0=result["stopped"]))
+        return 1
+    labels = {"pages": tr("страницы"), "queries": tr("запросы"),
+              "problems": tr("проблемы сайта")}
+    for name, path in result["files"].items():
+        print(tr("  {a0}: {a1} строк → {a2}", a0=labels[name], a1=result["rows"][name],
+                 a2=path))
+    if "pages" in result["files"]:
+        print(tr("  в поиске: {a0}, исключено: {a1}", a0=result["in_search"],
+                 a1=sum(result["excluded"].values())))
+        for code, count in result["excluded"].items():
+            why = yandex_webmaster.reason_text(code)
+            print(f"    {code}: {count}" + (f" — {why}" if why else ""))
+    for row in result["problems"]:
+        print(f"  {row['severity']} {row['problem']}" + (f" — {row['what']}" if row["what"] else ""))
+    for note in result["notes"]:
+        print(f"  ! {note}")
+    for error in result["errors"]:
+        print(f"  ! {labels[error['part']]}: {error['error']}")
+    if "pages" in result["files"]:
+        print(tr("  дальше: indexgap doctor --sitemap sitemap.xml --indexed yandex={a0}",
+                 a0=result["files"]["pages"]))
+    return 1 if result["errors"] else 0
+
+
 def cmd_topvisor(args):
     """`topvisor projects|positions|answers`: чтение Topvisor API, только с --fetch."""
     regions = topvisor.region_indexes(args.regions)
@@ -2517,8 +2554,8 @@ def preset_language(argv=None):
 # Группы команд в `indexgap --help`: что делают каждый день, а что — раз.
 COMMAND_GROUPS = (
     (N_("Каждый день"), ("status", "init", "check", "diff", "brief", "sitemap", "indexnow")),
-    (N_("Индексация"), ("doctor", "engines", "markets", "bing", "crawlers", "ctr-gap",
-                        "topvisor", "timeline", "maps")),
+    (N_("Индексация"), ("doctor", "engines", "markets", "bing", "yandex", "crawlers",
+                        "ctr-gap", "topvisor", "timeline", "maps")),
     (N_("Видимость в ИИ"), ("cite", "prompts", "analytics", "entity", "listings")),
     (N_("Настройка"), ("integrations", "skills", "mcp", "profiles")),
     (N_("Разовые"), ("plan", "fetch", "portfolio", "domain-check")),
@@ -3008,6 +3045,21 @@ def _add_submit_parsers(sub):
     p.add_argument("--send", action="store_true",
                    help=tr("submit: действительно отправить; без него — пробный прогон"))
     p.set_defaults(func=cmd_bing)
+
+    p = sub.add_parser("yandex",
+                       help=tr("Яндекс Вебмастер API: pull — страницы в поиске, причины "
+                               "исключения, запросы и проблемы сайта в CSV"))
+    p.add_argument("action", choices=("pull",),
+                   help=tr("pull — выгрузить данные Вебмастера"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге и выше"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта, как он записан в Вебмастере; по умолчанию из "
+                           "indexgap.json"))
+    p.add_argument("--out-dir", default=".",
+                   help=tr("куда положить yandex-pages.csv, yandex-queries.csv и "
+                           "yandex-problems.csv"))
+    p.set_defaults(func=cmd_yandex)
 
     p = sub.add_parser("topvisor",
                        help=tr("Topvisor API: projects — проекты и регионы; positions — "

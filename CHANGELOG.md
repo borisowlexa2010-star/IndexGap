@@ -1,5 +1,22 @@
 # Changelog
 
+## 3.6.0 — 2026-12-28
+
+### Added
+
+* **`indexgap yandex pull`:** reads the Yandex Webmaster API, so no manual export is needed.
+  It writes the pages in search and the excluded pages with Yandex's own reason
+  (`yandex-pages.csv`), up to 3,000 queries of the last week (`yandex-queries.csv`) and the
+  current site diagnostics (`yandex-problems.csv`), and says what to do about each exclusion
+  reason. `doctor --indexed yandex=yandex-pages.csv` puts the reasons into the funnel. The
+  OAuth token is `YANDEX_WEBMASTER_TOKEN`. Written from the API documentation and tested on
+  its sample answers, not yet on a live account.
+
+### Fixed
+
+* `status` offered `bing-queries.csv` and `bing-crawl-issues.csv` from `bing pull` as lists of
+  indexed pages. Files without such a list are no longer suggested.
+
 ## 3.5.0 — 2026-12-22
 
 ### Added

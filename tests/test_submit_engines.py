@@ -889,6 +889,163 @@ class TestRecrawl(unittest.TestCase):
         self.assertEqual(seen["auth"], "OAuth tok")
 
 
+class FakeReadApi:
+    """Чтение Вебмастера в памяти: списки режутся по offset и limit, как в API."""
+
+    def __init__(self, in_search=(), events=(), queries=(), problems=None, fail=None):
+        self.lists = {"/in-search/samples": ("samples", list(in_search)),
+                      "/events/samples": ("samples", list(events)),
+                      "/search-queries/popular": ("queries", list(queries))}
+        self.problems = problems or {}
+        self.fail = fail or {}
+        self.calls = []
+
+    def __call__(self, method, url, body=None):
+        from urllib.parse import parse_qs, urlsplit
+        self.calls.append((method, url))
+        parts = urlsplit(url)
+        for tail, status in self.fail.items():
+            if parts.path.endswith(tail):
+                return status, {"error_code": "ERR"}
+        if parts.path.endswith("/user"):
+            return 200, {"user_id": 42}
+        if parts.path.endswith("/hosts"):
+            return 200, {"hosts": [{"host_id": "https:keystone.example:443",
+                                    "ascii_host_url": "https://keystone.example/"}]}
+        if parts.path.endswith("/diagnostics"):
+            return 200, {"problems": self.problems}
+        for tail, (field, rows) in self.lists.items():
+            if parts.path.endswith(tail):
+                query = parse_qs(parts.query)
+                start, size = int(query["offset"][0]), int(query["limit"][0])
+                return 200, {"count": len(rows), field: rows[start:start + size]}
+        return 404, {}
+
+
+class TestYandexPull(unittest.TestCase):
+    def setUp(self):
+        self.dir = tempfile.mkdtemp(prefix="indexgap-yapull-")
+        self.addCleanup(shutil.rmtree, self.dir, True)
+
+    @staticmethod
+    def page(path, **extra):
+        return dict({"url": f"{SITE_YANDEX133}/{path}/", "title": path,
+                     "last_access": "2026-12-01T00:00:00,000+0300"}, **extra)
+
+    def removed(self, path, code, day="2026-12-02", **extra):
+        return self.page(path, event="REMOVED_FROM_SEARCH", excluded_url_status=code,
+                         event_date=f"{day}T00:00:00,000+0300", **extra)
+
+    def pull(self, fake):
+        return yandex_webmaster.pull(SITE_YANDEX133, self.dir, call=fake, token_value="t")
+
+    def rows(self, name):
+        import csv
+        with open(os.path.join(self.dir, name), encoding="utf-8", newline="") as fh:
+            return list(csv.DictReader(fh))
+
+    def test_every_page_of_the_list_is_read(self):
+        fake = FakeReadApi(in_search=[self.page(f"p{i}") for i in range(250)])
+        result = self.pull(fake)
+        self.assertEqual(result["in_search"], 250)
+        self.assertEqual(len([u for _m, u in fake.calls if "/in-search/" in u]), 3)
+        self.assertEqual(result["errors"], [])
+        self.assertEqual({m for m, _u in fake.calls}, {"GET"})
+
+    def test_in_search_beats_the_event_log_and_last_event_wins(self):
+        fake = FakeReadApi(
+            in_search=[self.page("back")],
+            events=[self.removed("back", "DUPLICATE"),
+                    self.removed("gone", "LOW_QUALITY", day="2026-12-05"),
+                    self.removed("gone", "HTTP_ERROR", day="2026-11-05"),
+                    self.removed("returned", "NO_INDEX", day="2026-11-01"),
+                    self.page("returned", event="APPEARED_IN_SEARCH",
+                              event_date="2026-12-01T00:00:00,000+0300")])
+        result = self.pull(fake)
+        self.assertEqual(result["excluded"], {"LOW_QUALITY": 1})
+        self.assertEqual([(r["url"][len(SITE_YANDEX133):], r["status"])
+                          for r in self.rows("yandex-pages.csv")],
+                         [("/back/", "Indexed"), ("/gone/", "Excluded: LOW_QUALITY")])
+
+    def test_doctor_reads_the_file_as_a_verdict(self):
+        from indexgap import doctor
+        self.pull(FakeReadApi(in_search=[self.page("a")],
+                              events=[self.removed("b", "DUPLICATE")]))
+        got = doctor.read_sources(["yandex=" + os.path.join(self.dir, "yandex-pages.csv")],
+                                  SITE_YANDEX133)
+        self.assertEqual(got["by_engine"], {"yandex": {f"{SITE_YANDEX133}/a/"}})
+        self.assertEqual(got["excluded"],
+                         {"yandex": {f"{SITE_YANDEX133}/b/": "Excluded: DUPLICATE"}})
+        self.assertEqual(got["impressions"], [])
+
+    def test_broken_page_list_is_not_written(self):
+        result = self.pull(FakeReadApi(in_search=[self.page("a")],
+                                       fail={"/events/samples": 429}))
+        self.assertNotIn("pages", result["files"])
+        self.assertFalse(os.path.exists(os.path.join(self.dir, "yandex-pages.csv")))
+        self.assertEqual([e["part"] for e in result["errors"]], ["pages"])
+        self.assertIn("queries", result["files"])
+
+    def test_queries_and_present_problems(self):
+        fake = FakeReadApi(
+            queries=[{"query_text": "кредит", "indicators": {
+                "TOTAL_SHOWS": 120.0, "TOTAL_CLICKS": 7.0, "AVG_SHOW_POSITION": 4.257}}],
+            problems={"NO_REGIONS": {"severity": "RECOMMENDATION", "state": "PRESENT"},
+                      "DNS_ERROR": {"severity": "FATAL", "state": "PRESENT"},
+                      "THREATS": {"severity": "FATAL", "state": "ABSENT"}})
+        result = self.pull(fake)
+        self.assertEqual(self.rows("yandex-queries.csv"), [
+            {"query": "кредит", "clicks": "7", "impressions": "120", "position": "4.26",
+             "click_position": ""}])
+        self.assertEqual([p["problem"] for p in result["problems"]], ["DNS_ERROR", "NO_REGIONS"])
+        url = next(u for _m, u in fake.calls if "/popular" in u)
+        self.assertEqual(url.count("query_indicator="), 4)
+
+    def test_cut_list_is_said(self):
+        fake = FakeReadApi(in_search=[self.page(f"p{i}") for i in range(300)])
+        real = yandex_webmaster._limit
+        with mock.patch.object(yandex_webmaster, "_limit",
+                               side_effect=lambda n: 200 if n == "pages_max" else real(n)):
+            result = self.pull(fake)
+        self.assertEqual(result["in_search"], 200)
+        self.assertIn("300", result["notes"][0])
+
+    def test_refused_token_and_missing_token(self):
+        self.assertIn("YANDEX_WEBMASTER_TOKEN",
+                      self.pull(FakeReadApi(fail={"/user": 403}))["stopped"])
+        with mock.patch.dict(os.environ, {"YANDEX_WEBMASTER_TOKEN": ""}):
+            with self.assertRaises(SourceError):
+                yandex_webmaster.pull(SITE_YANDEX133, self.dir, call=FakeReadApi())
+
+    def test_every_documented_reason_has_advice_in_both_languages(self):
+        config = yandex_webmaster._config()
+        self.assertEqual(len(config["excluded_reasons"]), 14)
+        for section in ("excluded_reasons", "site_problems"):
+            for code, words in config[section].items():
+                self.assertTrue(words["ru"] and words["en"], code)
+
+    def test_command_prints_reasons_and_next_step(self):
+        fake = FakeReadApi(in_search=[self.page("a")], events=[self.removed("b", "NO_INDEX")])
+        out = io.StringIO()
+        with mock.patch.object(yandex_webmaster, "_http",
+                               side_effect=lambda m, u, t, b=None: fake(m, u, b)), \
+                mock.patch.dict(os.environ, {"YANDEX_WEBMASTER_TOKEN": "secret-token"}), \
+                contextlib.redirect_stdout(out):
+            code = cli.main(["yandex", "pull", "--site", SITE_YANDEX133, "--out-dir", self.dir])
+        self.assertEqual(code, 0, out.getvalue())
+        self.assertIn("NO_INDEX: 1 — на странице стоит noindex", out.getvalue())
+        self.assertIn("--indexed yandex=", out.getvalue())
+        self.assertNotIn("secret-token", out.getvalue())
+
+    def test_status_does_not_offer_files_without_pages(self):
+        from indexgap.commands import status
+        for name in ("yandex-pages.csv", "yandex-queries.csv", "yandex-problems.csv",
+                     "bing-pages.csv", "bing-queries.csv", "bing-crawl-issues.csv"):
+            open(os.path.join(self.dir, name), "w").close()
+        self.assertEqual([(e, os.path.basename(p)) for e, p in status._console_exports(self.dir)],
+                         [("bing", "bing-pages.csv"), ("yandex", "yandex-pages.csv")])
+
+
 class TestNotifyRecrawl(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.mkdtemp(prefix="indexgap-133n-")
