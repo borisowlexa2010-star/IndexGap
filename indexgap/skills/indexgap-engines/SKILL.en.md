@@ -117,6 +117,9 @@ suggest one without a review of its code.
 * **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` (JSON) →
   `indexgap crawlers --import-format ahrefs-bot`; `site-explorer-referring-domains` and
   `site-explorer-anchors` → `indexgap domain-check --links`.
+* **Yandex Webmaster** — `indexgap yandex pull` (OAuth token `YANDEX_WEBMASTER_TOKEN`): pages in
+  search, exclusion reasons, queries. `yandex-pages.csv` → `--indexed yandex=yandex-pages.csv`.
+  Ask for a manual export only when there is no token.
 * **Bing** — `indexgap bing pull`, not an unofficial MCP.
 
 ## Input files from data connectors (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
@@ -139,7 +142,7 @@ another command's file. Ask before any paid call.
   nothing in `engines` reads them.
 
 **Yandex is not covered by any of them.** For Yandex use the console and the
-existing imports: a Yandex Webmaster export through `--indexed yandex=FILE`
+existing imports: `indexgap yandex pull` or a Yandex Webmaster export through `--indexed yandex=FILE`
 (here or in `doctor`), YandexBot visits from the logs (`--logs` or `crawlers`),
 Alice AI answers through `indexgap cite --provider yandex` or pasted into
 `answers/alice/`, and a Wordstat export as the keyword file of `indexgap plan`.

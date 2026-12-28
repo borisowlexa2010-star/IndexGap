@@ -484,6 +484,20 @@ COMMANDS = [
   "it for free with GetUserSites. Endpoints, fields and sources are in "
   "indexgap/data/bing.json. The Copilot / AI Performance report has no API method and no "
   "export sample yet, so it is not supported."),
+ ("yandex", "Yandex Webmaster API: pages in search, exclusion reasons, queries, site problems",
+  "pull reads, for the site in --site or indexgap.json, four sections of the Yandex Webmaster "
+  "API v4 and writes three files into --out-dir. yandex-pages.csv holds the pages in search "
+  "and the excluded ones, each with a status column that doctor reads as the engine's own "
+  "verdict (Indexed, or Excluded with the reason code), the HTTP code and the target URL of a "
+  "redirect or canonical. The list of pages in search wins over the event log, so a page "
+  "removed and later restored counts as indexed. yandex-queries.csv holds up to 3,000 queries "
+  "of the last week with clicks, impressions and average position. yandex-problems.csv holds "
+  "the site diagnostics that are present now, the most severe first. For every exclusion "
+  "reason the command prints how many pages it took and what to do. If the page list cannot be "
+  "read to the end its file is not written: a partial list would make doctor report indexed "
+  "pages as missing. The API returns at most 50,000 pages in search and the command says when "
+  "the list is cut. The token is YANDEX_WEBMASTER_TOKEN; the calls are free and nothing is "
+  "sent. Recrawl requests stay in indexnow push --yandex-recrawl."),
  ("skills", "Install the agent skills anywhere, without cloning the repository",
   "list prints every skill bundled with the package, its languages and its purpose. install "
   "copies them from the installed package itself, so uvx indexgap skills install --global "

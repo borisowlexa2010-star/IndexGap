@@ -127,6 +127,7 @@ indexgap indexnow push --changed --portfolio projects.json --since 2026-12-01
 
 # 8. Bing Webmaster API: запросы, страницы и ошибки обхода в CSV
 indexgap bing pull
+indexgap yandex pull
 
 # 9. Какие поисковики и консоли нужны рынкам проекта
 indexgap markets --market RU,KZ
@@ -545,7 +546,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -569,7 +570,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -816,6 +817,14 @@ jobs:
 Submission API в пределах суточной квоты из API. Эндпоинты и источники — в
 `indexgap/data/bing.json`; отчёт Copilot / AI Performance через API не отдаётся
 и не поддерживается, пока нет настоящего образца выгрузки.
+
+**Яндекс Вебмастер API.** `indexgap yandex pull` заменяет ручную выгрузку. Пишет
+`yandex-pages.csv` (страницы в поиске и исключённые — с причиной от самого Яндекса),
+`yandex-queries.csv` (до 3000 запросов за последнюю неделю: клики, показы, позиция) и
+`yandex-problems.csv` (что сейчас видит диагностика сайта) и печатает, что делать с каждой
+причиной исключения. Дальше `indexgap doctor --sitemap sitemap.xml --indexed
+yandex=yandex-pages.csv` раскладывает причины по воронке. OAuth-токен — в
+`YANDEX_WEBMASTER_TOKEN`; запросы бесплатны. API отдаёт не больше 50 000 страниц в поиске.
 
 ### Рынки: какие консоли обязательны
 
@@ -1632,7 +1641,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.5.0
+  rev: v3.6.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

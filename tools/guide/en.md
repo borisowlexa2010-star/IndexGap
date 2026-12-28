@@ -104,6 +104,7 @@ indexgap indexnow setup --portfolio projects.json
                                     # an IndexNow key and key file for every project
 indexgap indexnow push --changed    # changed URLs by sitemap lastmod or git diff
 indexgap bing pull                  # Bing queries, pages and crawl errors to CSV
+indexgap yandex pull                # Yandex pages in search, exclusion reasons, queries to CSV
 indexgap markets --market RU,KZ     # which search engines and consoles your markets need
 indexgap engines                    # which indexes are green, amber or red, and what to do today
 indexgap ctr-gap gsc-export.zip --dir ./public
@@ -518,7 +519,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -542,7 +543,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -682,6 +683,14 @@ The key is not a secret (its file is public), so it stays in `indexgap.json`.
 Submission API within the daily quota read from the API. Endpoints and sources
 are in `indexgap/data/bing.json`; the Copilot / AI Performance report has no API
 and is not supported until there is a real export sample.
+
+**Yandex Webmaster API.** `indexgap yandex pull` replaces the manual export. It writes
+`yandex-pages.csv` (pages in search and excluded pages with Yandex's own reason),
+`yandex-queries.csv` (up to 3,000 queries of the last week with clicks, impressions and
+position) and `yandex-problems.csv` (what Webmaster's site diagnostics sees now), and prints
+what to do about each exclusion reason. Then `indexgap doctor --sitemap sitemap.xml
+--indexed yandex=yandex-pages.csv` puts the reasons into the funnel. The OAuth token goes in
+`YANDEX_WEBMASTER_TOKEN`; the calls are free. The API returns at most 50,000 pages in search.
 
 **AI citations are a step of their own.** Bing Webmaster Tools → AI Performance
 exports the pages Microsoft Copilot cited and how often. Pass it like any other
@@ -1444,7 +1453,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.5.0
+  rev: v3.6.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

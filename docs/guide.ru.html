@@ -23,7 +23,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"Руководство indexgap — indexgap","description":"Полная версия README indexgap: команды подробно, CI, воронка, проверки и чего пакет не обещает.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html","inLanguage":"ru",
- "datePublished":"2026-08-29","dateModified":"2026-12-22",
+ "datePublished":"2026-08-29","dateModified":"2026-12-28",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -158,6 +158,7 @@ indexgap indexnow push --changed --portfolio projects.json --since 2026-12-01
 
 # 8. Bing Webmaster API: запросы, страницы и ошибки обхода в CSV
 indexgap bing pull
+indexgap yandex pull
 
 # 9. Какие поисковики и консоли нужны рынкам проекта
 indexgap markets --market RU,KZ
@@ -272,7 +273,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -288,7 +289,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -372,6 +373,7 @@ jobs:
       - run: indexgap indexnow push --changed --source git --since HEAD~1 --send</code></pre>
 <p>Ключ не секрет (файл открыт на сайте), поэтому он живёт в <code>indexgap.json</code>.</p>
 <p><b>Bing Webmaster API.</b> <code>indexgap bing pull</code> пишет <code>bing-queries.csv</code>, <code>bing-pages.csv</code> и <code>bing-crawl-issues.csv</code> по сайту (ключ — в <code>BING_WEBMASTER_API_KEY</code>, уходит параметром <code>apikey</code>). <code>indexgap bing submit --urls urls.txt --send</code> (или <code>--changed</code>) — запасной путь к IndexNow: URL Submission API в пределах суточной квоты из API. Эндпоинты и источники — в <code>indexgap/data/bing.json</code>; отчёт Copilot / AI Performance через API не отдаётся и не поддерживается, пока нет настоящего образца выгрузки.</p>
+<p><b>Яндекс Вебмастер API.</b> <code>indexgap yandex pull</code> заменяет ручную выгрузку. Пишет <code>yandex-pages.csv</code> (страницы в поиске и исключённые — с причиной от самого Яндекса), <code>yandex-queries.csv</code> (до 3000 запросов за последнюю неделю: клики, показы, позиция) и <code>yandex-problems.csv</code> (что сейчас видит диагностика сайта) и печатает, что делать с каждой причиной исключения. Дальше <code>indexgap doctor --sitemap sitemap.xml --indexed yandex=yandex-pages.csv</code> раскладывает причины по воронке. OAuth-токен — в <code>YANDEX_WEBMASTER_TOKEN</code>; запросы бесплатны. API отдаёт не больше 50 000 страниц в поиске.</p>
 <h3 id="рынки-какие-консоли-обязательны">Рынки: какие консоли обязательны</h3>
 <p><code>indexgap markets --market RU,KZ</code> печатает поисковики этих стран с долями (StatCounter, месяц у каждой страны; <code>indexgap/data/markets.json</code>), консоли, без которых не обойтись (у индекса от 10% поиска хотя бы на одном рынке; Yahoo и DuckDuckGo считаются вместе с Bing — у них его индекс), и таблицу «поверхность → индекс»: Copilot, Yahoo, DuckDuckGo, Ecosia и частично ChatGPT — Bing; Claude — Brave; Perplexity — свой индекс; Алиса AI — Яндекс (цитирует почти только первую десятку); Gemini, AI Overviews и AI Mode — Google; ERNIE — Baidu. Для рынков Яндекса там же сказано, откуда брать частотность: методы Wordstat в API Директа с 18.10.2026 отвечают ошибкой 509, замена — Wordstat в Yandex Cloud Search API (около 20 ₽ за 1 000 запросов, до 100 в час и 1 000 в сутки).</p>
 <p>Те же рынки в <code>indexgap.json</code> (<code>"markets": ["RU", "KZ"]</code>) добавляют в <code>doctor</code> блок «Не-Google слой»: какие консоли подключены (по выгрузкам <code>--indexed</code>), каких не хватает, — и предупреждение <code>market-engine-missing</code> на каждый рынок, где у поисковика от 10%, а его данных в прогоне нет. Доли — справка о том, где ищут люди, а не обещание трафика.</p>
@@ -559,7 +561,7 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.5.0
+  rev: v3.6.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -586,9 +588,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # ходит в сеть: это его задача</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> и <code>portfolio</code> пишут файлы только по <code>out=</code> (у <code>ctr_gap</code> ещё <code>targets=</code>, у <code>crawlers</code> — <code>json_out=</code> для JSON и <code>out=</code> для CSV). <code>cite</code> без <code>send=True</code> ничего не отправляет; <code>api.commands()</code> у каждой команды называет функцию, которая её выполняет (<code>function</code>).</p>
 <footer>
-  <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-22">2026-12-22</time>,
-  для indexgap 3.5.0.</p>
-  <p>indexgap 3.5.0 — контроль качества конвейеров программного SEO.
+  <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-28">2026-12-28</time>,
+  для indexgap 3.6.0.</p>
+  <p>indexgap 3.6.0 — контроль качества конвейеров программного SEO.
   Python 3.9+, только стандартная библиотека. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Исходники на GitHub</a>.</p>
   <p>Сайт собирается из реестра проверок самого пакета скриптом

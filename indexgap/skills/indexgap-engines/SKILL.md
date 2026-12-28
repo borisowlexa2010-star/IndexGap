@@ -115,6 +115,9 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
 * **Ahrefs** — `bot-analytics-crawled-pages-by-crawler` (JSON) →
   `indexgap crawlers --import-format ahrefs-bot`; `site-explorer-referring-domains` и
   `site-explorer-anchors` → `indexgap domain-check --links`.
+* **Яндекс Вебмастер** — `indexgap yandex pull` (OAuth-токен `YANDEX_WEBMASTER_TOKEN`): страницы
+  в поиске, причины исключения, запросы. `yandex-pages.csv` → `--indexed yandex=yandex-pages.csv`.
+  Ручную выгрузку проси, только если токена нет.
 * **Bing** — `indexgap bing pull`, а не неофициальный MCP.
 
 ## Входные файлы через коннекторы данных (DataForSEO, Tavily, Exa, Bright Data, Ahrefs)
@@ -137,7 +140,7 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
   `engines` их ничто не читает.
 
 **Яндекс не покрывает ни один из них.** Для Яндекса — консоль и существующие
-импорты: выгрузка Яндекс Вебмастера через `--indexed yandex=ФАЙЛ` (здесь или в
+импорты: `indexgap yandex pull` или выгрузка Яндекс Вебмастера через `--indexed yandex=ФАЙЛ` (здесь или в
 `doctor`), визиты YandexBot из логов (`--logs` или `crawlers`), ответы Алисы
 AI через `indexgap cite --provider yandex` или вставленные в `answers/alice/`,
 выгрузка Wordstat — файл ключей для `indexgap plan`.

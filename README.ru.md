@@ -137,7 +137,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.5.0
+- uses: borisowlexa2010-star/IndexGap@v3.6.0
   with:
     root: out
     site: https://example.com
@@ -148,7 +148,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.5.0
+  rev: v3.6.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -192,6 +192,7 @@ claude mcp add --scope user indexgap -- uvx indexgap mcp
 | [`sitemap`](https://borisowlexa2010-star.github.io/IndexGap/commands/sitemap.html) | sitemap с шардированием и честным `lastmod` |
 | [`indexnow`](https://borisowlexa2010-star.github.io/IndexGap/commands/indexnow.html) | ключи и отправка IndexNow для проекта или всего портфеля |
 | [`bing`](https://borisowlexa2010-star.github.io/IndexGap/commands/bing.html) | Bing Webmaster API: запросы, страницы и ошибки обхода; отправка адресов |
+| [`yandex`](https://borisowlexa2010-star.github.io/IndexGap/commands/yandex.html) | Яндекс Вебмастер API: страницы в поиске, причины исключения, запросы, проблемы сайта |
 | [`doctor`](https://borisowlexa2010-star.github.io/IndexGap/commands/doctor.html) | воронка по выгрузкам и логам: каждый индекс, ИИ-боты, браузеры посетителей |
 | [`engines`](https://borisowlexa2010-star.github.io/IndexGap/commands/engines.html) | какие индексы зелёные, жёлтые и красные и что сделать сегодня |
 | [`markets`](https://borisowlexa2010-star.github.io/IndexGap/commands/markets.html) | какие поисковики и консоли нужны странам проекта |

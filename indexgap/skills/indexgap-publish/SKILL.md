@@ -199,6 +199,9 @@ IndexGap сам не ставит и не вызывает MCP-серверы: �
 * **Ahrefs или DataForSEO** — выдача с AI Overview: `site-explorer-organic-keywords`
   (поле `serp_features`) или ответ SERP API Google Organic DataForSEO →
   `indexgap ctr-gap … --serp serp.json`.
+* **Яндекс Вебмастер** — `indexgap yandex pull` (OAuth-токен `YANDEX_WEBMASTER_TOKEN`): страницы
+  в поиске, причины исключения, запросы. `yandex-pages.csv` → `--indexed yandex=yandex-pages.csv`.
+  Ручную выгрузку проси, только если токена нет.
 * **Bing** — `indexgap bing pull` (свой код пакета, ключ `BING_WEBMASTER_API_KEY`),
   а не неофициальный MCP; `bing-pages.csv` → `doctor --indexed bing=bing-pages.csv`.
 * **Трекер позиций** (Topvisor, Semrush, SE Ranking, SISTRIX, Serpstat…) — позиции

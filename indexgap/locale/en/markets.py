@@ -82,6 +82,30 @@ MESSAGES = {
     "сайта {a0} нет среди сайтов этого аккаунта Вебмастера — добавь и подтверди его":
         "{a0} is not among this Webmaster account's sites — add and verify it",
 
+    "слишком много запросов к Вебмастеру — повтори позже":
+        "too many requests to Webmaster — try again later",
+    "Для чтения Яндекс Вебмастера нужен OAuth-токен в переменной окружения {a0}.":
+        "Reading Yandex Webmaster needs an OAuth token in the {a0} environment variable.",
+    "API отдал {a0} страниц в поиске из {a1}: остальные doctor посчитает «не в индексе», хотя они могут там быть":
+        "the API returned {a0} of {a1} pages in search: doctor will count the rest as not "
+        "indexed although they may be",
+    "Яндекс Вебмастер: страницы, запросы и проблемы сайта {a0}. Запросы бесплатны; токен — {a1}. Список страниц API отдаёт по 100, у большого сайта это сотни запросов.":
+        "Yandex Webmaster: pages, queries and site problems for {a0}. The requests are free; "
+        "the token is {a1}. The API serves the page list 100 at a time: hundreds of requests "
+        "on a large site.",
+    "проблемы сайта": "site problems",
+    "  в поиске: {a0}, исключено: {a1}": "  in search: {a0}, excluded: {a1}",
+    "  дальше: indexgap doctor --sitemap sitemap.xml --indexed yandex={a0}":
+        "  next: indexgap doctor --sitemap sitemap.xml --indexed yandex={a0}",
+    "Яндекс Вебмастер API: pull — страницы в поиске, причины исключения, запросы и проблемы сайта в CSV":
+        "Yandex Webmaster API: pull — pages in search, exclusion reasons, queries and site "
+        "problems to CSV",
+    "pull — выгрузить данные Вебмастера": "pull — export Webmaster data",
+    "адрес сайта, как он записан в Вебмастере; по умолчанию из indexgap.json":
+        "the site address as registered in Webmaster; by default from indexgap.json",
+    "куда положить yandex-pages.csv, yandex-queries.csv и yandex-problems.csv":
+        "where to put yandex-pages.csv, yandex-queries.csv and yandex-problems.csv",
+
     # ── sources.py: Wordstat ────────────────────────────────────────────────
     "частотность для Яндекса — {a0}: {a1}, не больше {a2} запросов в час и {a3} в сутки (данные {a4}; {a5})":
         "Yandex search volumes — {a0}: {a1}, at most {a2} requests an hour and {a3} a day "

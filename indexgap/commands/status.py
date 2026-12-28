@@ -28,6 +28,10 @@ markets = LazyModule("markets", "markets", globals())
 EXPORT_HINTS = (("gsc", "google"), ("search-console", "google"), ("searchconsole", "google"),
                 ("google", "google"), ("bing", "bing"), ("yandex", "yandex"),
                 ("webmaster", "yandex"))
+# Файлы `bing pull` и `yandex pull` без списка страниц в индексе: в `--indexed`
+# им нельзя, хотя в имени и стоит движок.
+NOT_PAGES = ("bing-queries.csv", "bing-crawl-issues.csv", "yandex-queries.csv",
+             "yandex-problems.csv")
 EXPORT_EXT = (".csv", ".zip", ".xlsx")
 
 
@@ -71,6 +75,8 @@ def _console_exports(base: str) -> list:
             continue
         for name in names:
             low = name.lower()
+            if low in NOT_PAGES:
+                continue
             if not low.endswith(EXPORT_EXT) or not os.path.isfile(os.path.join(folder, name)):
                 continue
             engine = next((e for hint, e in EXPORT_HINTS if hint in low), "")
