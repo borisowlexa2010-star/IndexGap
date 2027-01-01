@@ -34,6 +34,7 @@ deprecated it has no effect.
 | `analytics` | analytics setup for visits from AI assistants |
 | `domain-check` | a domain's history before you buy it |
 | `entity` | the brand's profiles off the site |
+| `google-ai` | the Search Console generative AI report: pages shown in AI answers and pages that are not |
 | `listings` | directories and platforms for the product |
 | `maps` | map listings and their statistics exports |
 | `timeline` | publication and edit history next to impressions |
@@ -165,17 +166,17 @@ Not covered by `--online`, because the value or the command itself is the opt-in
 | Network read | `--offline` | `indexnow` | the opposite: use the built-in IndexNow participant list instead of the registry |
 | Network write | `--send` | `indexnow`, `bing submit`, `cite`, `doctor` (Baidu push with `--market CN`) | actually send; otherwise a dry run |
 | Network write | `--yandex-recrawl` | `indexnow` | with `--send`: also queue Yandex recrawl |
-| Input | `--indexed [ENGINE=]FILE`, `--logs`, `--sitemap`, `--robots`, `--dataset`, `--keyword`, `--positions`, `--baseline`, `--history` | `check`, `doctor`, `engines`, `brief`, `diff`, `plan`, `ctr-gap`, `cite`, `crawlers`, `timeline`, `fetch` | files the command reads; same meaning everywhere |
+| Input | `--indexed [ENGINE=]FILE`, `--logs`, `--sitemap`, `--robots`, `--dataset`, `--keyword`, `--positions`, `--baseline`, `--history` | `check`, `doctor`, `engines`, `brief`, `diff`, `plan`, `ctr-gap`, `cite`, `crawlers`, `google-ai`, `timeline`, `fetch` | files the command reads; same meaning everywhere |
 | Input | `--cite FILE` | `doctor`, `engines`, `timeline` | an `indexgap cite` result JSON |
 | Input | `--import-answers DIR` | `cite` | collected AI answers to score |
 | Input | `--import-format FORMAT` | `crawlers` | format of the bot-visit export |
-| Input | `--search-performance FILE` | `timeline` | Search Console / Bing / Webmaster "Performance → Pages" export |
+| Input | `--search-performance FILE` | `timeline`, `google-ai` | Search Console / Bing / Webmaster "Performance → Pages" export |
 | Input | `--gbp-performance FILE` | `maps` | Business Profile Performance API response |
 | Input | `--stats`, `--serp`, `--links`, `--visits`, `--doctor` | `maps`, `ctr-gap`, `domain-check`, `engines` | other exports, one meaning each |
 | Input | `--cdx-file FILE`, `--snapshots DIR` | `domain-check` | a saved CDX response and snapshots |
 | Input | `--config`, `--site`, `--home`, `--profile`, `--brand`, `--portfolio` | most commands | project settings; default from indexgap.json |
 | Market | `--market` | `markets`, `engines`, `maps`, `doctor` | markets (see rule 4); in `doctor` it switches on the CN checks |
-| Output | `--out FILE` | most commands (`timeline`: repeatable; `skills pack`: a folder) | where the report or data goes |
+| Output | `--out FILE` | most commands (`timeline`, `google-ai`: repeatable; `skills pack`: a folder) | where the report or data goes |
 | Output | `--out-dir DIR` | `plan`, `brief`, `sitemap`, `indexnow`, `bing`, `yandex`, `fetch` | where files go |
 | Output | `--json` | `markets`, `engines`, `maps`, `integrations`, `skills`, `domain-check` | print JSON to stdout instead of text |
 | Output | `--json-out FILE` | `plan`, `crawlers` | also write the data as a JSON file |

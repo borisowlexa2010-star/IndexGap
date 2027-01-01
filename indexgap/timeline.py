@@ -480,6 +480,30 @@ def _header(path: str) -> list:
     return read_indexed_header(path)
 
 
+# ── обновления Google ─────────────────────────────────────────────────────────
+
+UPDATES_FILE = "google_updates.json"
+
+
+def google_updates(first, last) -> list:
+    """
+    Подтверждённые обновления ранжирования Google, чья раскатка задела дни
+    [first, last]: [{"name", "type", "start", "end"}], от старых к новым.
+    """
+    from . import refdata
+    out = []
+    for item in refdata.load(UPDATES_FILE, require={"updates": list}).get("updates"):
+        start, end = parse_day(item["start"]), parse_day(item["end"])
+        if start <= last and end >= first:
+            out.append({k: item[k] for k in ("name", "type", "start", "end")})
+    return sorted(out, key=lambda u: (u["start"], u["name"]))
+
+
+def updates_line(updates: list) -> str:
+    """`December 2026 core update (2026-12-02 … 2026-12-18)` через запятую."""
+    return ", ".join(f"{u['name']} ({u['start']} … {u['end']})" for u in updates)
+
+
 # ── сравнение окон ────────────────────────────────────────────────────────────
 
 def compare(before: tuple, after: tuple, site_before: tuple, site_after: tuple,
@@ -545,6 +569,12 @@ def _window_compare(series: Series, key: str, pivot, cfg: dict, published=None) 
                          cfg, series.has_clicks)
     result["windows"] = windows
     result["engine"] = series.engine
+    if series.engine == "google" and result["metric"] is not None:
+        # Сравнение с сайтом убирает общий сдвиг, но не сдвиг одной страницы:
+        # обновление бьёт по страницам неравномерно.
+        updates = google_updates(b0, a1)
+        if updates:
+            result["google_updates"] = updates
     return result
 
 
@@ -864,7 +894,8 @@ def summarize(rows: list, main, cfg: dict) -> dict:
                     fell.append({"url": row["url"], "date": change["date"],
                                  "lines": change["lines"], "metric": got["metric"],
                                  "change": got["change"], "site_change": got["site_change"],
-                                 "adjusted_change": got["adjusted_change"]})
+                                 "adjusted_change": got["adjusted_change"],
+                                 "google_updates": got.get("google_updates") or []})
         out["edits_with_drops"] = sorted(fell, key=lambda f: (f["adjusted_change"] or 0))
         trends = Counter(r["trend"]["verdict"] for r in rows if r.get("trend"))
         out["trends"] = dict(sorted(trends.items()))
@@ -873,6 +904,8 @@ def summarize(rows: list, main, cfg: dict) -> dict:
         l0 = main.end - w + one
         site_last = main.total(None, l0, main.end)
         site_prev = main.total(None, l0 - w, l0 - one)
+        out["google_updates"] = (google_updates(l0 - w, main.end)
+                                 if main.engine == "google" else [])
         out["site"] = {"clicks_last": round(site_last[0], 1),
                        "clicks_previous": round(site_prev[0], 1),
                        "impressions_last": round(site_last[1], 1),

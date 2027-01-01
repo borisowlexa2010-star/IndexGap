@@ -117,6 +117,8 @@ indexgap prompts lint prompts.csv  # a buyer prompt set for measuring AI answers
 indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json
                                     # does AI name, recommend and cite you?
 indexgap analytics                  # GA4 channel, Metrica segment and form field for AI visits
+indexgap google-ai ai-report.zip --search-performance gsc-export.zip
+                                    # which pages Google shows in AI answers, and which it does not
 indexgap listings --brand brand.json
                                     # a short checklist of directories worth a listing
 indexgap domain-check oldocs.example --project brand.json --fetch
@@ -519,7 +521,7 @@ artifact:
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -543,7 +545,7 @@ that depends on how you deploy. The simplest source is the previous commit:
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -1048,6 +1050,38 @@ Perplexity), a Yandex Metrica segment condition on the referrer, and an optional
 without such a field (`no-source-field`, info); search, newsletter, login and
 comment forms are left alone.
 
+Clicks from AI Overviews and AI Mode arrive with the ordinary google.com
+referrer. Only for visitors in the United Kingdom does Google mark them, with
+`googsrc=ai-uk` in the landing page URL: `analytics` prints the GA4 and Metrica
+filters for it, and `doctor --logs` counts those visits as "Google AI (UK)".
+Redirects on the site must keep URL parameters, or the mark is lost.
+
+### Google AI answers: which pages are shown
+
+Since August 31, 2026 Search Console has a generative AI performance report for
+every property, with clicks since December 1, 2026. Open
+[the report](https://search.google.com/search-console/performance/search-analytics/ai),
+press Export and run:
+
+```bash
+indexgap google-ai ai-report.zip --search-performance gsc-export.zip --out google-ai.csv
+```
+
+It lists the pages shown in AI Overviews and AI Mode, the pages shown often but
+never clicked, and the pages that have impressions in ordinary search but none in
+AI answers, by section. `--indexed indexed.csv` compares with a list of indexed
+pages instead. Three limits come from Google: there are no queries or positions in
+the report, an export has at most 1,000 rows (the command then says "not in the
+export", not "not shown"), and undisclosed values are written as zeros.
+
+**The site can be switched off there.** Search Console →
+[Search generative AI](https://search.google.com/search-console/settings/search-gen-ai)
+includes or excludes a property from AI Overviews, AI Mode and generative AI in
+Discover. The pages and robots.txt show nothing of it, so `doctor` can only remind
+you to check. Blocking `Google-Extended` in robots.txt does not affect these
+features: it limits training and grounding in other Google AI products.
+`nosnippet` and `max-snippet` do limit the use of a page's text in AI answers.
+
 ---
 
 ## Content-type profiles
@@ -1206,7 +1240,9 @@ trend, and every substantive edit with equal windows before and after it
 site: cohorts by publication month, pages that never got an impression, decaying
 pages, edits followed by a drop and a section breakdown. Every comparison is set
 against the whole site over the same days, and it is still correlation, not cause:
-seasonality and search updates move every page. Details:
+seasonality and search updates move every page. When a confirmed Google update was
+rolling out inside the compared windows, `timeline` names it next to the drop (dates
+from the Google Search Status Dashboard, `indexgap/data/google_updates.json`). Details:
 [docs/commands/timeline.html](docs/commands/timeline.html).
 
 ---
@@ -1453,7 +1489,7 @@ As a [pre-commit](https://pre-commit.com) hook, run before each push:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.6.0
+  rev: v3.7.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

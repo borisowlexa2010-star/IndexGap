@@ -266,9 +266,26 @@ COMMANDS = [
   "Claude and other — the only way to count clicks from the ChatGPT app, which arrive with no "
   "referrer and land in Direct or Unassigned. The assistant domains live in "
   "indexgap/data/ai_referrers.json with their date. check --forms finds lead forms without "
-  "that field; doctor --logs counts people who came from an assistant, by referrer or "
-  "utm_source, next to the AI bots — a lower bound, since referrer-less clicks are invisible "
+  "that field. For Google's own AI answers it prints the filters for googsrc=ai-uk, the "
+  "parameter Google adds to organic links from AI Overviews and AI Mode for visitors in the UK "
+  "only; elsewhere those clicks look like ordinary search, and google-ai reads the numbers from "
+  "Search Console. doctor --logs counts people who came from an assistant, by referrer, "
+  "utm_source or googsrc, next to the AI bots — a lower bound, since referrer-less clicks are invisible "
   "there too. --out writes the same text, or JSON for a .json name."),
+ ("google-ai", "Which pages Google shows in AI Overviews and AI Mode, and which it does not",
+  "Reads the generative AI performance report exported from Search Console (the zip, the xlsx or "
+  "Pages.csv, in any console language) or a Search Analytics API response with scope "
+  "generativeAi. No token and no network. It lists the pages shown in AI answers with their "
+  "impressions, clicks and CTR, and the pages with at least --min-impressions AI impressions and "
+  "no clicks. With --search-performance (the ordinary Performance export for the same period) or "
+  "--indexed (a list of indexed pages) it also lists the pages that are in search but not in AI "
+  "answers, with a breakdown by section. Google gives no queries and no positions in this report, "
+  "so ctr-gap cannot use it, and passing the ordinary report by mistake is an error that says so. "
+  "The console exports at most 1,000 rows: when the file has exactly that many, a missing page is "
+  "reported as not in the export rather than not shown; export by section and pass all the files "
+  "at once. Google writes undisclosed values as zeros, so zero clicks can mean no data. Totals "
+  "come from the daily table, as in the console's chart. An empty report points to the Search "
+  "Console setting that excludes a site from generative AI features. --out writes JSON or CSV."),
  ("listings", "A short checklist of directories worth a listing",
   "Reads brand.json and prints the directories and platforms worth a listing, grouped: SaaS "
   "directories (SaaSHub and PeerPush with dofollow links, AlternativeTo and Product Hunt "
@@ -428,7 +445,10 @@ COMMANDS = [
   "labelled rose, fell, no clear change or too little data. The site summary has cohorts "
   "by publication month, pages without a single impression, decaying pages, edits followed "
   "by a drop and a breakdown by section. --cite and --history add AI citations and indexing "
-  "state. It is correlation, not cause: every comparison is set against the whole site over "
+  "state. When a confirmed Google core, spam or Discover update was rolling out inside the "
+  "compared windows, the drop is printed with the update's name and dates "
+  "(indexgap/data/google_updates.json, from the Google Search Status Dashboard); the verdict "
+  "itself does not change. It is correlation, not cause: every comparison is set against the whole site over "
   "the same days. No network; --out writes JSON or CSV."),
  ("indexnow", "IndexNow for one project or the whole portfolio",
   "setup makes a key for each project, writes the key file (<key>.txt, containing the key) "

@@ -48,6 +48,26 @@ MESSAGES = {
         "Metrica has no separate source for AI, and Alice sets no UTM tags: the visit shows only "
         "in the referrer. The dot is written as [.] so the expression works the same in the "
         "interface and inside the quotes of an API filter.",
+    "## Google: переходы из AI Overviews и AI Mode": "## Google: visits from AI Overviews and AI Mode",
+    "Реферер у них тот же, что у обычного поиска, поэтому ни канал «AI», ни сегмент по реферу "
+    "их не видят. Исключение — посетители из Великобритании: для них Google добавляет в адрес "
+    "страницы {a0}.":
+        "Their referrer is the same as ordinary search, so neither the “AI” channel nor the "
+        "referrer segment sees them. The exception is visitors in the United Kingdom: for them "
+        "Google adds {a0} to the page URL.",
+    "GA4: в отчёте или исследовании фильтр «Целевая страница + строка запроса» содержит {a0}.":
+        "GA4: in a report or exploration, filter Landing page + query string contains {a0}.",
+    "Метрика: сегмент «Страница входа» содержит {a0}; для API (параметр filters): {a1}":
+        "Metrica: a segment where Landing page contains {a0}; for the API (the filters "
+        "parameter): {a1}",
+    "Это только Великобритания, а не весь трафик из ответов Google. Редиректы сайта должны "
+    "сохранять параметры адреса, иначе метка теряется.":
+        "This is the UK only, not all traffic from Google's AI answers. The site's redirects "
+        "must keep the URL parameters, or the mark is lost.",
+    "По всем странам клики и показы из ответов Google даёт отчёт по генеративному ИИ в Search "
+    "Console: выгрузи его и запусти indexgap google-ai.":
+        "For all countries, clicks and impressions from Google's AI answers are in the "
+        "generative AI report in Search Console: export it and run indexgap google-ai.",
     "## Поле формы «Откуда вы о нас узнали?»": "## The “How did you hear about us?” form field",
     "Переход без referrer (приложение ChatGPT, ответ Алисы, совет из чата) аналитика не "
     "опознает, а человек ответит сам. Поле лучше оставить необязательным: обязательное "
@@ -79,8 +99,8 @@ MESSAGES = {
         "\nThe logs show no visits by people from AI assistants by referrer. Clicks from the "
         "apps (ChatGPT, Alice) often arrive without a referrer — a form field catches them: "
         "indexgap analytics --form",
-    "\nЛюди из ИИ-ассистентов (по реферу и utm_source): {a0} переход(ов)":
-        "\nPeople from AI assistants (by referrer and utm_source): {a0} visit(s)",
+    "\nЛюди из ИИ-ассистентов (по реферу, utm_source и googsrc): {a0} переход(ов)":
+        "\nPeople from AI assistants (by referrer, utm_source and googsrc): {a0} visit(s)",
     "  Страницы входа:": "  Landing pages:",
     "  Это нижняя граница: переходы без referrer (приложение ChatGPT, Алиса) здесь не видны.":
         "  This is a lower bound: visits without a referrer (the ChatGPT app, Alice) are not "

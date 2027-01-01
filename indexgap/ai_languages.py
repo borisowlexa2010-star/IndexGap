@@ -118,6 +118,14 @@ def print_block(result: dict) -> None:
     if result.get("unknown_pages"):
         print(tr("  страниц, чей язык не понять (нет lang, текста мало): {a0}",
                  a0=result["unknown_pages"]))
+    if any(row["ai_overviews"] or row["ai_mode"] for row in result["languages"]):
+        # Исключение сайта из ответов ИИ хранится в Search Console: ни на
+        # страницах, ни в robots.txt его не видно, и doctor может только напомнить.
+        from .google_ai import CONTROL_URL
+        print(tr("  показ сайта в этих ответах включается и выключается в Search Console, по "
+                 "страницам этого не видно — проверь: {a0}\n"
+                 "  запрет Google-Extended в robots.txt на AI Overviews и AI Mode не влияет",
+                 a0=CONTROL_URL))
     missing = [row["market"] for row in result.get("markets") or ()
                if not any(row[f] for f in FEATURES)]
     if missing:

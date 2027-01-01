@@ -23,7 +23,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"Руководство indexgap — indexgap","description":"Полная версия README indexgap: команды подробно, CI, воронка, проверки и чего пакет не обещает.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.ru.html","inLanguage":"ru",
- "datePublished":"2026-08-29","dateModified":"2026-12-28",
+ "datePublished":"2026-08-29","dateModified":"2027-01-01",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -188,6 +188,9 @@ indexgap check ./live --site https://example.com/ --sitemap live/sitemap.xml
 indexgap analytics
 indexgap check ./content --site https://example.com --forms
 
+# … и какие страницы Google показывает в ответах ИИ, а какие нет (выгрузка Search Console)
+indexgap google-ai ai-report.zip --search-performance gsc-export.zip
+
 # 17. Каталоги, где стоит завести карточку продукта
 indexgap listings --brand brand.json
 # … и сходятся ли факты о бренде в профилях (Crunchbase, Wikidata, отзывы, карты)
@@ -273,7 +276,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Коды выхода: <code>0</code> — прогон дошёл до конца (с находками или без); <code>1</code> — <code>--strict</code> и есть критичные находки (с <code>--baseline</code> — только новые); <code>2</code> — неверный ввод: нет каталога или файла (в том числе опечатка в <code>--sitemap</code> и <code>--robots</code>), адрес сайта без схемы, чужой файл на месте отчёта, портфель, где не проверен ни один проект; <code>130</code> — прервано. В JSON стоит <code>"schema": 2</code> — он меняется, только когда меняется смысл полей. У шагов воронки и строк сравнения поисковиков есть постоянные <code>id</code>; <code>name</code> рядом с ними переведён. Для машин запускай с <code>--lang en</code>.</p>
 <p>На GitHub это один шаг. Сводка — счётчики, новые критичные находки, частые проверки — видна на странице прогона, HTML-отчёт сохраняется артефактом:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -289,7 +292,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -418,6 +421,12 @@ indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json
 <p>На Vercel правило файрвола для ИИ-ботов ставьте в режим <code>log</code>, а не <code>deny</code>: <code>deny</code> не пустит и OAI-SearchBot, ChatGPT-User, Claude-SearchBot — тех, кто забирает страницы для ответов. Защита от ботов Vercel за Cloudflare не работает: там решают настройки ботов самого Cloudflare.</p>
 <h3 id="переходы-из-ии-в-аналитике">Переходы из ИИ в аналитике</h3>
 <p><b>Переходы из ИИ в аналитике.</b> <code>indexgap analytics</code> без сети печатает регулярное выражение для своей группы каналов «AI» в GA4 (ставить выше Referral; встроенный канал AI Assistant не включает Perplexity), условие сегмента Яндекс Метрики по реферу и необязательное поле формы «Откуда вы о нас узнали?». <code>check --forms</code> находит формы заявки без такого поля (<code>no-source-field</code>, заметка); формы поиска, подписки, входа и комментариев не трогает.</p>
+<p>Клики из AI Overviews и AI Mode приходят с обычным реферером google.com. Метку Google ставит только посетителям из Великобритании: <code>googsrc=ai-uk</code> в адресе страницы входа. <code>analytics</code> печатает для неё фильтры GA4 и Метрики, а <code>doctor --logs</code> считает такие визиты как «Google AI (UK)». Редиректы сайта должны сохранять параметры адреса, иначе метка теряется.</p>
+<h3 id="ответы-ии-в-google-какие-страницы-показываются">Ответы ИИ в Google: какие страницы показываются</h3>
+<p>С 31 августа 2026 в Search Console у всех сайтов есть отчёт по генеративному ИИ, с 1 декабря 2026 — с кликами. Открой <a href="https://search.google.com/search-console/performance/search-analytics/ai">отчёт</a>, нажми «Экспорт» и запусти:</p>
+<pre><code>indexgap google-ai ai-report.zip --search-performance gsc-export.zip --out google-ai.csv</code></pre>
+<p>Команда показывает страницы, которые Google выводит в AI Overviews и AI Mode; страницы, которые показываются часто, но без кликов; и страницы, у которых показы в обычном поиске есть, а в ответах ИИ нет, — с разбивкой по разделам. <code>--indexed indexed.csv</code> сравнивает со списком проиндексированных страниц. Три ограничения — от самого Google: в отчёте нет запросов и позиций; в выгрузке не больше 1000 строк (тогда команда пишет «нет в выгрузке», а не «не показывается»); нераскрытые значения записаны нулями.</p>
+<p><b>Сайт там можно выключить.</b> Search Console → <a href="https://search.google.com/search-console/settings/search-gen-ai">генеративный ИИ в Поиске</a> включает или исключает сайт из AI Overviews, AI Mode и генеративного ИИ в Discover. Ни на страницах, ни в robots.txt этого не видно, поэтому <code>doctor</code> только напоминает проверить. Запрет <code>Google-Extended</code> в robots.txt на эти функции не влияет: он ограничивает обучение и ответы в других ИИ-продуктах Google. А <code>nosnippet</code> и <code>max-snippet</code> текст страницы для ответов ИИ действительно ограничивают.</p>
 <hr>
 <h2 id="профили-типов-контента">Профили типов контента</h2>
 <p>Пороги у каталога, афиши, ленты и лендинга разные не по вкусу, а по существу: 250 слов — норма для гайда и приговор для карточки события, а сверка фактов бессмысленна там, где датасета нет вовсе. <code>indexgap profiles</code> печатает все четыре.</p>
@@ -476,7 +485,7 @@ indexgap cite --import-answers topvisor-answers.json --prompts prompts.csv --bra
 <p>Большому контентному сайту нужно видеть, какие страницы сработали, а какие нет, — рядом с тем, когда их опубликовали и как правили. <code>indexgap timeline</code> берёт историю каталога из git (первый коммит файла — публикация, следующие — правки с числом добавленных и удалённых строк; без git — даты из фронтматтера, JSON-LD и lastmod в sitemap) и выгрузки «Эффективность → Страницы» из Search Console, Bing или Вебмастера (с колонкой даты или по файлу на период).</p>
 <pre><code>indexgap timeline ./content --site https://lumenly.example \
     --search-performance google=gsc-pages-daily.csv --out timeline.json --out timeline.csv</code></pre>
-<p>По каждой странице — дата публикации, число правок, последняя существенная правка, тренд кликов и показов и для каждой существенной правки — равные окна до и после (28 дней) с честной подписью: «выросло», «упало», «заметной разницы нет», «слишком мало данных». По сайту — когорты по месяцу публикации, страницы без единого показа, угасающие страницы, правки, совпавшие с падением, и разбивка по разделам. Каждое сравнение ставится рядом с изменением всего сайта за те же дни, и всё равно это совпадение по времени, а не причина: сезонность и обновления поиска двигают все страницы. Подробно — <a href="commands/timeline.html">docs/commands/timeline.html</a>.</p>
+<p>По каждой странице — дата публикации, число правок, последняя существенная правка, тренд кликов и показов и для каждой существенной правки — равные окна до и после (28 дней) с честной подписью: «выросло», «упало», «заметной разницы нет», «слишком мало данных». По сайту — когорты по месяцу публикации, страницы без единого показа, угасающие страницы, правки, совпавшие с падением, и разбивка по разделам. Каждое сравнение ставится рядом с изменением всего сайта за те же дни, и всё равно это совпадение по времени, а не причина: сезонность и обновления поиска двигают все страницы. Если в сравниваемые дни шло подтверждённое обновление Google, <code>timeline</code> называет его рядом с падением (даты — из Google Search Status Dashboard, <code>indexgap/data/google_updates.json</code>). Подробно — <a href="commands/timeline.html">docs/commands/timeline.html</a>.</p>
 <hr>
 <h2 id="домен-перед-покупкой">Домен перед покупкой</h2>
 <p><code>indexgap domain-check oldocs.example --project brand.json --fetch</code> читает историю главной через CDX API Wayback Machine (снимок в месяц, провалы дольше года), 5–10 снимков в сыром виде <code>id_</code>, сравнивает их тему с проектом (high/medium/low) и ищет дорвеи, смену языка, парковку, казино/фарму/взрослое вне ниши и следы PBN. <code>--links</code> добавляет вашу выгрузку (поля API Ahrefs или <code>domain,anchor,first_seen</code>) для <code>spam-anchors</code> и <code>link-spike</code>. Вердикт — buy-and-build, redirect-only или skip, с заметкой о политике Google против злоупотребления истёкшими доменами. Без <code>--fetch</code> только печатает запросы; <code>--save</code> сохраняет данные, а <code>--cdx-file</code> со <code>--snapshots</code> повторяют прогон по сохранённому.</p>
@@ -561,7 +570,7 @@ uvx indexgap skills pack --out skill-zips       # ZIP на скилл для cla
 /plugin install indexgap@indexgap</code></pre>
 <p>Хуком <a href="https://pre-commit.com">pre-commit</a>, перед каждым push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.6.0
+  rev: v3.7.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -588,9 +597,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # ходит в сеть: это его задача</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> и <code>portfolio</code> пишут файлы только по <code>out=</code> (у <code>ctr_gap</code> ещё <code>targets=</code>, у <code>crawlers</code> — <code>json_out=</code> для JSON и <code>out=</code> для CSV). <code>cite</code> без <code>send=True</code> ничего не отправляет; <code>api.commands()</code> у каждой команды называет функцию, которая её выполняет (<code>function</code>).</p>
 <footer>
-  <p>Автор — Alexey Borisov. Обновлено <time datetime="2026-12-28">2026-12-28</time>,
-  для indexgap 3.6.0.</p>
-  <p>indexgap 3.6.0 — контроль качества конвейеров программного SEO.
+  <p>Автор — Alexey Borisov. Обновлено <time datetime="2027-01-01">2027-01-01</time>,
+  для indexgap 3.7.0.</p>
+  <p>indexgap 3.7.0 — контроль качества конвейеров программного SEO.
   Python 3.9+, только стандартная библиотека. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Исходники на GitHub</a>.</p>
   <p>Сайт собирается из реестра проверок самого пакета скриптом

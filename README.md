@@ -132,7 +132,7 @@ build.
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -143,7 +143,7 @@ As a [pre-commit](https://pre-commit.com) hook:
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.6.0
+  rev: v3.7.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -209,6 +209,7 @@ see the guide's [Python API](https://borisowlexa2010-star.github.io/IndexGap/gui
 |---|---|
 | [`domain-check`](https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html) | a domain's Wayback history before you buy it |
 | [`analytics`](https://borisowlexa2010-star.github.io/IndexGap/commands/analytics.html) | a GA4 channel, a Metrica segment and a form field for AI visits |
+| [`google-ai`](https://borisowlexa2010-star.github.io/IndexGap/commands/google-ai.html) | the Search Console generative AI report: pages shown in AI Overviews and AI Mode, and pages that are not |
 | [`listings`](https://borisowlexa2010-star.github.io/IndexGap/commands/listings.html) | a short checklist of directories worth a listing |
 | [`entity`](https://borisowlexa2010-star.github.io/IndexGap/commands/entity.html) | do Crunchbase, Wikidata, reviews and maps say the same facts |
 | [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | which map listings your markets need, NAP, listing statistics |

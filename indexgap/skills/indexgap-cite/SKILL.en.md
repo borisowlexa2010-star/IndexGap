@@ -192,6 +192,14 @@ indexgap doctor ./public --site https://example.com --sitemap ./public/sitemap.x
 - "Cited but not in the sitemap": add the page to the sitemap.
 - A cited page is closed to the index: ask whether that is intended.
 
+**Google's own numbers.** For AI Overviews and AI Mode, ask for the export of the
+generative AI performance report in Search Console and run `indexgap google-ai
+ai-report.zip --search-performance gsc-export.zip`: pages shown, pages shown without
+clicks, pages in search that AI answers leave out. No key is needed. There are no
+queries in it, so it does not replace the prompt set. If the report is empty, ask the
+person to check Search Console → Search generative AI: the site may be excluded there,
+and nothing on the pages shows it. Never change that setting yourself.
+
 ## What not to promise
 
 One answer is a one-day sample. Do not promise a place in answers, or growth

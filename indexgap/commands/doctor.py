@@ -28,6 +28,7 @@ from ._result import Result, options
 
 aeo = LazyModule("aeo", "aeo", globals())
 ai_languages = LazyModule("ai_languages", "ai_languages", globals())
+google_ai = LazyModule("google_ai", "google_ai", globals())
 browsers = LazyModule("browsers", "browsers", globals())
 checks = LazyModule("checks", "checks", globals())
 china = LazyModule("china", "china", globals())
@@ -259,8 +260,9 @@ def _run(args) -> Result:
                                   if k != "issues"}} if market_layer else {}),
                   **({"china": china_result} if china_result is not None else {}),
                   "robots_probe": robots_probe,
-                  "google_ai_languages": {k: v for k, v in ai_langs.items()
-                                          if k != "issues"},
+                  "google_ai_languages": {**{k: v for k, v in ai_langs.items()
+                                             if k != "issues"},
+                                          "control_url": google_ai.CONTROL_URL},
                   "notes": notes,
                   # HTML отсылает «полный список — в JSON»: он здесь.
                   "issues": _serialize_issues(analysis.get("issues") or [])})

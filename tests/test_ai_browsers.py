@@ -553,7 +553,7 @@ class TestReferrersAiBrowsers220(unittest.TestCase):
                 self.assertTrue(analytics.classify("https://" + host + "/"), host)
 
     def test_referrers_file_dated(self):
-        self.assertEqual(analytics.referrers()["date"], "2026-12-05")
+        self.assertEqual(analytics.referrers()["date"], "2027-01-01")
 
 
 class TestFoldersAiBrowsers220(unittest.TestCase):

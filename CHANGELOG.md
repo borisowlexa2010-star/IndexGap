@@ -1,5 +1,29 @@
 # Changelog
 
+## 3.7.0 — 2027-01-01
+
+Google's autumn and December 2026 changes.
+
+### Added
+
+* **`indexgap google-ai`:** reads the generative AI performance report exported from Search
+  Console and lists the pages shown in AI Overviews and AI Mode, the pages shown without clicks
+  and, with `--search-performance` or `--indexed`, the pages that are in search but not in AI
+  answers, by section. No token and no network; an API response with `scope: "generativeAi"` is
+  read too. Google gives no queries or positions in this report. An export of exactly 1,000
+  rows is treated as cut, and its missing pages are not called "not shown". Written from
+  Google's documentation and its sample response, not yet run on a real export.
+* **`timeline` names Google updates.** When a confirmed core, spam or Discover update was
+  rolling out in the compared days, it is printed next to the drop, with dates
+  (`google_updates` in the JSON). The dates come from the Google Search Status Dashboard and
+  live in `indexgap/data/google_updates.json`. Verdicts do not change.
+* **`googsrc=ai-uk`:** the parameter Google adds to links from AI Overviews and AI Mode for
+  visitors in the UK. `analytics` prints the GA4 and Metrica filters for it, and `doctor --logs`
+  and `crawlers` count these visits as "Google AI (UK)".
+* **`doctor` reminds you of the Search generative AI setting** in Search Console, which can take
+  a site out of AI Overviews and AI Mode and cannot be seen from the pages, and says that
+  `Google-Extended` does not affect them.
+
 ## 3.6.0 — 2026-12-28
 
 ### Added

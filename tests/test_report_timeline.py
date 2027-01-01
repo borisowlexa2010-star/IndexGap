@@ -194,6 +194,42 @@ class TestEdits(Base):
         self.assertIn("не доказательство причины", result["disclaimer"])
         self.assertEqual(result["engines"]["google"]["urls_not_in_build"], 1)
 
+    def test_a_google_update_in_the_windows_is_named(self):
+        """Окно 2025-02-15 … 2025-04-12 задевает мартовское обновление 2025 года."""
+        self.two_pages()
+
+        def rows(day):
+            return [("/blog/b/", 2 if day > D(2025, 3, 15) else 10, 300),
+                    ("/elsewhere/", 50, 1000)]
+        perf = daily_csv(os.path.join(self.tmp, "gsc.csv"), D(2025, 1, 1), D(2025, 6, 30), rows)
+        result = self.build([perf])
+        update = {"name": "March 2025 core update", "type": "core",
+                  "start": "2025-03-13", "end": "2025-03-27"}
+        drop = result["summary"]["edits_with_drops"][0]
+        self.assertEqual(drop["google_updates"], [update])
+        # Вердикт обновление не меняет: оно только названо рядом.
+        self.assertEqual(self.page(result, "/blog/b/")["changes"][0]["verdict"], "fell")
+        code, out = run("timeline", self.repo.root, "--site", SITE,
+                        "--search-performance", perf)
+        self.assertEqual(code, 0, out)
+        self.assertIn("March 2025 core update (2025-03-13 … 2025-03-27)", out)
+        # У Яндекса обновлений Google не бывает.
+        other = self.build(["yandex=" + perf])
+        self.assertEqual(other["summary"]["edits_with_drops"][0]["google_updates"], [])
+
+    def test_google_updates_reference(self):
+        from indexgap import refdata
+        data = refdata.load("google_updates.json")
+        self.assertRegex(data["date"], r"^\d{4}-\d\d-\d\d$")
+        for item in data["updates"]:
+            self.assertLessEqual(item["start"], item["end"])
+            self.assertLessEqual(item["end"], data["date"])
+            self.assertIn(item["type"], ("core", "spam", "discover"))
+        names = [u["name"] for u in timeline.google_updates(D(2026, 12, 9), D(2026, 12, 9))]
+        self.assertEqual(names, ["December 2026 core update", "December 2026 spam update"])
+        # 24 ноября обновление только объявили: раскатка началась 2 декабря.
+        self.assertEqual(timeline.google_updates(D(2026, 11, 25), D(2026, 12, 1)), [])
+
     def test_site_wide_shift_is_not_credited_to_the_edit(self):
         """Весь сайт вырос вдвое в тот же день — правка тут ни при чём."""
         self.two_pages()

@@ -137,7 +137,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -148,7 +148,7 @@ indexgap check --baseline indexgap-baseline.json --strict
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.6.0
+  rev: v3.7.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]
@@ -214,6 +214,7 @@ claude mcp add --scope user indexgap -- uvx indexgap mcp
 |---|---|
 | [`domain-check`](https://borisowlexa2010-star.github.io/IndexGap/commands/domain-check.html) | история домена в Wayback Machine перед покупкой |
 | [`analytics`](https://borisowlexa2010-star.github.io/IndexGap/commands/analytics.html) | канал GA4, сегмент Метрики и поле формы для визитов из ИИ |
+| [`google-ai`](https://borisowlexa2010-star.github.io/IndexGap/commands/google-ai.html) | отчёт Search Console по генеративному ИИ: какие страницы есть в AI Overviews и AI Mode, а каких нет |
 | [`listings`](https://borisowlexa2010-star.github.io/IndexGap/commands/listings.html) | короткий список каталогов, где стоит завести карточку |
 | [`entity`](https://borisowlexa2010-star.github.io/IndexGap/commands/entity.html) | сходятся ли факты в Crunchbase, Wikidata, отзывах и картах |
 | [`maps`](https://borisowlexa2010-star.github.io/IndexGap/commands/maps.html) | какие карточки на картах нужны рынкам, NAP, статистика карточек |
