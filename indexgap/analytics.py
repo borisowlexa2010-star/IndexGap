@@ -66,6 +66,12 @@ def _paths(data: dict = None) -> list:
                    for p in e.get("paths") or ()})
 
 
+def _params(data: dict = None) -> list:
+    """Метки, которые поисковик сам ставит в адрес перехода из ответа ИИ."""
+    data = data or referrers()
+    return sorted({p for e in data.get("assistants") or () for p in e.get("params") or ()})
+
+
 def _escaped(host: str, dot: str) -> str:
     if not _HOST_RE.match(host):
         raise SourceError(tr("ai_referrers.json: «{a0}» — не доменное имя", a0=host))
@@ -99,7 +105,8 @@ def metrika_filter(data: dict = None) -> str:
 
 def classify(referer: str, target: str = "", data: dict = None) -> str:
     """
-    Имя ассистента по реферу, иначе по `utm_source` адреса; пустая строка — не ИИ.
+    Имя ассистента по реферу, иначе по `utm_source` адреса, иначе по метке
+    самого поисковика (`googsrc=ai-uk`); пустая строка — не ИИ.
 
     Домен засчитывается целиком или поддоменом: `chat.openai.com` — ChatGPT,
     `notchatgpt.com` — нет.
@@ -112,11 +119,18 @@ def classify(referer: str, target: str = "", data: dict = None) -> str:
         query = urlsplit(target or "").query
     except ValueError:
         return ""
-    for key, value in parse_qsl(query):
+    pairs = parse_qsl(query)
+    for key, value in pairs:
         if key.lower() == "utm_source" and value:
             found = _by_url(value, data)
             if found:
                 return found
+    # Метка самого поисковика: googsrc=ai-uk Google ставит на ссылки из
+    # AI Overviews и AI Mode, а реферер у них — обычный google.com.
+    marks = {f"{key}={value}".lower() for key, value in pairs}
+    for entry in data.get("assistants") or ():
+        if marks & {p.lower() for p in entry.get("params") or ()}:
+            return entry.get("name") or ""
     return ""
 
 
@@ -374,6 +388,11 @@ def build(parts: tuple = ("ga4", "metrika", "form"), form_lang: str = "ru") -> d
     data = referrers()
     out = {"source": data.get("source", ""), "date": data.get("date", ""),
            "hosts": hosts(data), "paths": _paths(data)}
+    if "ga4" in parts or "metrika" in parts:
+        out["url_params"] = _params(data)
+    if "metrika" in parts and out["url_params"]:
+        out["metrika_params_filter"] = " OR ".join(
+            f"ym:s:startURL=@'{p}'" for p in out["url_params"])
     if "ga4" in parts:
         out["ga4_regex"] = ga4_regex(data)
     if "metrika" in parts:
@@ -418,6 +437,24 @@ def render(result: dict) -> list:
                   tr("Отдельного источника для ИИ в Метрике нет, а Алиса не ставит UTM-меток: "
                      "переход виден только по реферу. Точка записана как [.] — так выражение "
                      "одинаково работает и в интерфейсе, и внутри кавычек фильтра API."), ""]
+    if result.get("url_params"):
+        lines += [tr("## Google: переходы из AI Overviews и AI Mode"), "",
+                  tr("Реферер у них тот же, что у обычного поиска, поэтому ни канал «AI», ни "
+                     "сегмент по реферу их не видят. Исключение — посетители из "
+                     "Великобритании: для них Google добавляет в адрес страницы {a0}.",
+                     a0=", ".join(result["url_params"])), ""]
+        if "ga4_regex" in result:
+            lines.append(tr("GA4: в отчёте или исследовании фильтр «Целевая страница + строка "
+                            "запроса» содержит {a0}.", a0=result["url_params"][0]))
+        if "metrika_params_filter" in result:
+            lines.append(tr("Метрика: сегмент «Страница входа» содержит {a0}; для API "
+                            "(параметр filters): {a1}", a0=result["url_params"][0],
+                            a1=result["metrika_params_filter"]))
+        lines += [tr("Это только Великобритания, а не весь трафик из ответов Google. Редиректы "
+                     "сайта должны сохранять параметры адреса, иначе метка теряется."),
+                  tr("По всем странам клики и показы из ответов Google даёт отчёт по "
+                     "генеративному ИИ в Search Console: выгрузи его и запусти "
+                     "indexgap google-ai."), ""]
     if "form_html" in result:
         lines += [tr("## Поле формы «Откуда вы о нас узнали?»"), "",
                   tr("Переход без referrer (приложение ChatGPT, ответ Алисы, совет из чата) "

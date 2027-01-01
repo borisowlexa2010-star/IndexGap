@@ -1,6 +1,6 @@
 {
   "source": "Built from IndexGap's own registries, which carry their vendor sources: engines_map.json, markets.json, bots.json, indexnow.json, ai_referrers.json, ai_browsers.json, integrations.json, connectors.json, and the code tables cite.PROVIDERS, prompts.ENGINES, sources.TOOLS and the analytics form; vendor names as those files give them",
-  "date": "2026-12-21",
+  "date": "2027-01-01",
   "_comment": "One entry per search index or AI product with a canonical id. `aliases` lists, per namespace, the id each existing file or code table uses for the product; `index` is the engines_map index its pages come from (null when not published). `not_products` lists ids that those files hold on purpose but that name no search index or AI product. tests/test_data_products.py keeps all of them in step.",
   "kinds": ["search-index", "ai-assistant", "ai-browser", "interface"],
   "namespaces": {
@@ -95,6 +95,7 @@
     "indexnow": {"internetarchive": "accepts IndexNow, but it is an archive, not a search index"},
     "integrations": {"cloudflare": "a CDN (logs and bot protection)", "indexnow": "a submission protocol shared by several indexes", "indexnow-key": "the IndexNow protocol key", "topvisor": "a rank tracker (positions and AI answers from its SERP checks)"},
     "connectors": {"ahrefs": "SEO suite", "dataforseo": "SERP API", "brightdata": "scraping", "crunchbase": "company profiles", "cloudflare": "CDN", "topvisor": "rank tracker", "semrush": "SEO suite", "similarweb": "traffic estimates", "serpstat": "SEO suite", "seranking": "rank tracker", "sistrix": "SEO suite", "spyfu": "SEO suite", "keys-so": "SEO suite"},
+    "ai_referrers": {"Google AI (UK)": "googsrc=ai-uk marks clicks from several Google surfaces (AI Overviews, AI Mode, generative AI in Discover); it names no single product"},
     "analytics_form": {"google-ai": "one form option for several Google surfaces (AI Overviews, AI Mode, Gemini); it names no single product", "other": "the Other option"}
   }
 }

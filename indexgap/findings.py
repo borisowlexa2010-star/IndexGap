@@ -1226,7 +1226,8 @@ _TABLE = {
        "Overviews, Yandex Search) but take the site out of an assistant's "
        "answers, Gemini's grounded answers for the first and Alice AI's for the "
        "second. Google-Extended is often blocked as a training opt-out, and that "
-       "is only half of what it does. Training-only crawlers (GPTBot, ClaudeBot, "
+       "is only half of what it does; to leave AI Overviews and AI Mode themselves "
+       "there is a separate setting in Search Console. Training-only crawlers (GPTBot, ClaudeBot, "
        "CCBot, Meta-ExternalAgent, Applebot-Extended) are info.")),
  "yandex-additional-blocked": dict(
   family="aeo", weight=9, scope="site", stability="stable",

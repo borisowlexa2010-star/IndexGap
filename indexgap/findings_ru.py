@@ -681,7 +681,8 @@ WHY_RU = {
   "warning: обычный поиск они не трогают (Google Поиск и AI Overviews, Яндекс Поиск), "
   "но убирают сайт из ответов ассистента — первый из обоснованных ответов Gemini, "
   "второй из ответов Алисы AI. Google-Extended часто закрывают как отказ от обучения, "
-  "и это лишь половина того, что он делает. Краулеры только для обучения (GPTBot, "
+  "и это лишь половина того, что он делает; из самих AI Overviews и AI Mode сайт "
+  "исключает отдельная настройка в Search Console. Краулеры только для обучения (GPTBot, "
   "ClaudeBot, CCBot, Meta-ExternalAgent, Applebot-Extended) — info."),
  "yandex-additional-blocked": (
   "В robots.txt есть группа YandexAdditional с Disallow: /. YandexAdditional — не "

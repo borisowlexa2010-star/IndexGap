@@ -157,6 +157,9 @@ indexgap check ./live --site https://example.com/ --sitemap live/sitemap.xml
 indexgap analytics
 indexgap check ./content --site https://example.com --forms
 
+# … и какие страницы Google показывает в ответах ИИ, а какие нет (выгрузка Search Console)
+indexgap google-ai ai-report.zip --search-performance gsc-export.zip
+
 # 17. Каталоги, где стоит завести карточку продукта
 indexgap listings --brand brand.json
 # … и сходятся ли факты о бренде в профилях (Crunchbase, Wikidata, отзывы, карты)
@@ -546,7 +549,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
 
 ```yaml
 - run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -570,7 +573,7 @@ keywords.csv` (и `--keyword`, если колонка называется ин
     git worktree add ../prev HEAD~1
     (cd ../prev && npm ci && npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -1153,6 +1156,39 @@ Referral; встроенный канал AI Assistant не включает Per
 (`no-source-field`, заметка); формы поиска, подписки, входа и комментариев не
 трогает.
 
+Клики из AI Overviews и AI Mode приходят с обычным реферером google.com. Метку
+Google ставит только посетителям из Великобритании: `googsrc=ai-uk` в адресе
+страницы входа. `analytics` печатает для неё фильтры GA4 и Метрики, а
+`doctor --logs` считает такие визиты как «Google AI (UK)». Редиректы сайта должны
+сохранять параметры адреса, иначе метка теряется.
+
+### Ответы ИИ в Google: какие страницы показываются
+
+С 31 августа 2026 в Search Console у всех сайтов есть отчёт по генеративному ИИ, с
+1 декабря 2026 — с кликами. Открой
+[отчёт](https://search.google.com/search-console/performance/search-analytics/ai),
+нажми «Экспорт» и запусти:
+
+```bash
+indexgap google-ai ai-report.zip --search-performance gsc-export.zip --out google-ai.csv
+```
+
+Команда показывает страницы, которые Google выводит в AI Overviews и AI Mode;
+страницы, которые показываются часто, но без кликов; и страницы, у которых показы в
+обычном поиске есть, а в ответах ИИ нет, — с разбивкой по разделам.
+`--indexed indexed.csv` сравнивает со списком проиндексированных страниц. Три
+ограничения — от самого Google: в отчёте нет запросов и позиций; в выгрузке не больше
+1000 строк (тогда команда пишет «нет в выгрузке», а не «не показывается»); нераскрытые
+значения записаны нулями.
+
+**Сайт там можно выключить.** Search Console →
+[генеративный ИИ в Поиске](https://search.google.com/search-console/settings/search-gen-ai)
+включает или исключает сайт из AI Overviews, AI Mode и генеративного ИИ в Discover. Ни
+на страницах, ни в robots.txt этого не видно, поэтому `doctor` только напоминает
+проверить. Запрет `Google-Extended` в robots.txt на эти функции не влияет: он
+ограничивает обучение и ответы в других ИИ-продуктах Google. А `nosnippet` и
+`max-snippet` текст страницы для ответов ИИ действительно ограничивают.
+
 ---
 
 ## Профили типов контента
@@ -1336,7 +1372,9 @@ indexgap timeline ./content --site https://lumenly.example \
 без единого показа, угасающие страницы, правки, совпавшие с падением, и разбивка
 по разделам. Каждое сравнение ставится рядом с изменением всего сайта за те же
 дни, и всё равно это совпадение по времени, а не причина: сезонность и
-обновления поиска двигают все страницы. Подробно —
+обновления поиска двигают все страницы. Если в сравниваемые дни шло подтверждённое
+обновление Google, `timeline` называет его рядом с падением (даты — из Google Search
+Status Dashboard, `indexgap/data/google_updates.json`). Подробно —
 [docs/commands/timeline.html](docs/commands/timeline.html).
 
 ---
@@ -1641,7 +1679,7 @@ VS Code (`.vscode/mcp.json`):
 
 ```yaml
 - repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.6.0
+  rev: v3.7.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]

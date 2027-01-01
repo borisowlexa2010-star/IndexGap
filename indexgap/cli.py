@@ -970,7 +970,7 @@ def _print_crawlers(crawl: dict, ai_seg: dict = None, limit: int = 12) -> None:
 
 
 def _print_ai_referrals(referrals, limit: int = 8) -> None:
-    """Люди, пришедшие из ИИ-ассистентов, — по реферу или utm_source (data/ai_referrers.json)."""
+    """Люди, пришедшие из ответов ИИ, — по реферу или метке в адресе (data/ai_referrers.json)."""
     if referrals is None:
         return
     if not referrals["total"]:
@@ -978,7 +978,7 @@ def _print_ai_referrals(referrals, limit: int = 8) -> None:
                  "приложений (ChatGPT, Алиса) часто приходят без referrer — их ловит поле "
                  "формы: indexgap analytics --form"))
         return
-    print(tr("\nЛюди из ИИ-ассистентов (по реферу и utm_source): {a0} переход(ов)",
+    print(tr("\nЛюди из ИИ-ассистентов (по реферу, utm_source и googsrc): {a0} переход(ов)",
              a0=referrals["total"]))
     for row in referrals["assistants"][:limit]:
         print(f"  {row['name']:<20} {row['visits']:>6}")
@@ -1741,6 +1741,36 @@ def cmd_ctr_gap(args) -> int:
     return result.exit_code
 
 
+def cmd_google_ai(args) -> int:
+    """Отчёт Search Console по генеративному ИИ. Без сети: только выгрузки."""
+    from . import google_ai
+    for out in args.out or ():
+        if not out.lower().endswith((".json", ".csv")):
+            raise SourceError(tr("--out {a0}: имя должно кончаться на .json или .csv",
+                                 a0=out))
+        if out.lower().endswith(".json"):
+            check_json_path(out)
+        elif os.path.exists(out) and not _own_csv(out, google_ai.CSV_FIELDS):
+            raise SourceError(tr("--out {a0} уже существует и это не таблица google-ai.\n    "
+                                 "Перезаписывать чужой файл я не буду — укажи другое имя.",
+                                 a0=out))
+    if args.min_impressions < 1:
+        raise SourceError(tr("--min-impressions — больше нуля"))
+    args.root = ""
+    apply_project_defaults(args)        # адрес сайта нужен только относительным путям
+    result = google_ai.run(args.exports, args.perf, args.indexed, args.site or "",
+                           args.min_impressions)
+    for line in google_ai.render(result, args.top):
+        print(line)
+    for out in args.out or ():
+        if out.lower().endswith(".json"):
+            _write_json(out, {"google_ai": result})
+        else:
+            google_ai.write_csv(result, out)
+        print(tr("Записано: {a0}", a0=out))
+    return 0
+
+
 def cmd_entity(args) -> int:
     """Профили бренда вне сайта и сверка фактов. Сеть — только с --fetch."""
     if getattr(args, "common_crawl", None) is not None:
@@ -2242,13 +2272,18 @@ def cmd_timeline(args) -> int:
     return 0
 
 
-def _own_timeline_csv(path: str) -> bool:
-    from . import timeline
+def _own_csv(path: str, fields: tuple) -> bool:
+    """Таблица, которую писали мы сами: её можно обновить, чужую — нет."""
     try:
-        with open(path, encoding="utf-8", errors="ignore") as fh:
-            return fh.readline().strip() == ",".join(timeline.CSV_FIELDS)
+        with open(path, encoding="utf-8-sig", errors="ignore") as fh:
+            return fh.readline().strip() == ",".join(fields)
     except OSError:
         return False
+
+
+def _own_timeline_csv(path: str) -> bool:
+    from . import timeline
+    return _own_csv(path, timeline.CSV_FIELDS)
 
 
 def _print_timeline(result: dict, top: int) -> None:
@@ -2291,6 +2326,9 @@ def _print_timeline(result: dict, top: int) -> None:
                  a0=result["engine"], a1=round(site["clicks_previous"]),
                  a2=round(site["clicks_last"]), a3=round(site["impressions_previous"]),
                  a4=round(site["impressions_last"]), a5=result["window"]))
+        if summary["google_updates"]:
+            print(tr("  в эти дни шли обновления Google: {a0}",
+                     a0=timeline.updates_line(summary["google_updates"])))
         verdicts = summary["edit_verdicts"]
         if verdicts:
             print(tr("Правки, {a0} дней до и после: ", a0=result["window"]) + ", ".join(
@@ -2303,6 +2341,12 @@ def _print_timeline(result: dict, top: int) -> None:
                          a0=item["date"], a1=item["url"], a2=_percent(item["change"]),
                          a3=tr("клики") if item["metric"] == "clicks" else tr("показы"),
                          a4=_percent(item["site_change"])))
+                if item["google_updates"]:
+                    print(tr("      в эти дни шло обновление Google: {a0}",
+                             a0=timeline.updates_line(item["google_updates"])))
+            if any(item["google_updates"] for item in drops):
+                print(tr("  Падение рядом с обновлением Google не доказывает, что виновата "
+                         "правка: сравни страницу с соседями по разделу, которых не правили."))
         decaying = summary["decaying"]
         if decaying:
             print(tr("\nУгасающие страницы (был пик, потом два окна подряд ниже): {a0}",
@@ -2556,7 +2600,8 @@ COMMAND_GROUPS = (
     (N_("Каждый день"), ("status", "init", "check", "diff", "brief", "sitemap", "indexnow")),
     (N_("Индексация"), ("doctor", "engines", "markets", "bing", "yandex", "crawlers",
                         "ctr-gap", "topvisor", "timeline", "maps")),
-    (N_("Видимость в ИИ"), ("cite", "prompts", "analytics", "entity", "listings")),
+    (N_("Видимость в ИИ"), ("cite", "google-ai", "prompts", "analytics", "entity",
+                            "listings")),
     (N_("Настройка"), ("integrations", "skills", "mcp", "profiles")),
     (N_("Разовые"), ("plan", "fetch", "portfolio", "domain-check")),
 )
@@ -3276,6 +3321,33 @@ def _add_visibility_parsers(sub):
     p.add_argument("--out", default="", metavar="ctr-gap.json",
                    help=tr("записать ещё и данные в JSON"))
     p.set_defaults(func=cmd_ctr_gap)
+    p = sub.add_parser("google-ai",
+                       help=tr("отчёт Search Console по генеративному ИИ: какие страницы Google "
+                               "показывает в AI Overviews и AI Mode, какие нет и где нет "
+                               "кликов. Без сети"))
+    p.add_argument("exports", nargs="+", metavar="ai-report.zip",
+                   help=tr("выгрузка отчёта (zip, xlsx или Pages.csv) или ответ Search "
+                           "Analytics API со scope generativeAi; несколько файлов — разделы "
+                           "одного сайта"))
+    p.add_argument("--search-performance", dest="perf", action="append", metavar="gsc.zip",
+                   help=tr("обычная выгрузка «Эффективность» за тот же период: покажет страницы, "
+                           "которые есть в поиске, но не в ответах ИИ. Можно повторять"))
+    p.add_argument("--indexed", action="append", metavar="[google=]indexed.csv",
+                   help=tr("список проиндексированных страниц — то же, что у doctor. Можно "
+                           "повторять"))
+    p.add_argument("--site", default="",
+                   help=tr("адрес сайта целиком; по умолчанию из indexgap.json"))
+    p.add_argument("--config", default="",
+                   help=tr("путь к indexgap.json; по умолчанию ищется в текущем каталоге и выше"))
+    p.add_argument("--min-impressions", type=int, default=100,
+                   help=tr("порог показов для списков «без кликов» и «нет в ответах ИИ» "
+                           "(по умолчанию 100)"))
+    p.add_argument("--top", type=int, default=20,
+                   help=tr("сколько строк каждого списка печатать"))
+    p.add_argument("--out", action="append", metavar="google-ai.json|google-ai.csv",
+                   help=tr("записать результат: .json — всё, .csv — строка на страницу. "
+                           "Можно повторять"))
+    p.set_defaults(func=cmd_google_ai)
     p = sub.add_parser("entity",
                        help=tr("профили бренда вне сайта (Crunchbase, Wikidata, отзывы, карты) "
                                "и сверка фактов с brand.json"))

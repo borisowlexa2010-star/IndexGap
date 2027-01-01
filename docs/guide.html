@@ -23,7 +23,7 @@
  "@context":"https://schema.org","@type":"TechArticle",
  "headline":"The indexgap guide \u2014 indexgap","description":"The long form of the indexgap README: commands in detail, CI, the funnel, the checks and what the package does not claim.",
  "url":"https://borisowlexa2010-star.github.io/IndexGap/guide.html","inLanguage":"en",
- "datePublished":"2026-08-29","dateModified":"2026-12-28",
+ "datePublished":"2026-08-29","dateModified":"2027-01-01",
  "author":{"@type":"Person","name":"Alexey Borisov"},
  "publisher":{"@type":"Organization","name":"indexgap"},
  "isPartOf":{"@type":"WebSite","name":"indexgap","url":"https://borisowlexa2010-star.github.io/IndexGap"}
@@ -152,6 +152,8 @@ indexgap prompts lint prompts.csv  # a buyer prompt set for measuring AI answers
 indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json
                                     # does AI name, recommend and cite you?
 indexgap analytics                  # GA4 channel, Metrica segment and form field for AI visits
+indexgap google-ai ai-report.zip --search-performance gsc-export.zip
+                                    # which pages Google shows in AI answers, and which it does not
 indexgap listings --brand brand.json
                                     # a short checklist of directories worth a listing
 indexgap domain-check oldocs.example --project brand.json --fetch
@@ -238,7 +240,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
 <p>Exit codes: <code>0</code> — the run finished (findings or not); <code>1</code> — <code>--strict</code> and there are critical findings (only new ones, with <code>--baseline</code>); <code>2</code> — the input is wrong: a directory or a file that is not there (a typo in <code>--sitemap</code> or <code>--robots</code> included), a site address without a scheme, a foreign file where a report would be written, or a portfolio where no project could be checked; <code>130</code> — interrupted. The JSON carries <code>"schema": 2</code>; it changes only when the meaning of a field does. Steps of the funnel and cross-engine rows have stable <code>id</code>s — the <code>name</code> beside them is translated. For machines, run with <code>--lang en</code>.</p>
 <p>On GitHub it is one step. The summary — counts, new critical findings, the most frequent checks — appears on the run page, and the HTML report is kept as an artifact:</p>
 <pre><code>- run: npm run build
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -254,7 +256,7 @@ indexgap check --baseline indexgap-baseline.json --strict</code></pre>
     git worktree add ../prev HEAD~1
     (cd ../prev &amp;&amp; npm ci &amp;&amp; npm run build)
     mv ../prev/out old
-- uses: borisowlexa2010-star/IndexGap@v3.6.0
+- uses: borisowlexa2010-star/IndexGap@v3.7.0
   with:
     root: out
     site: https://example.com
@@ -344,6 +346,12 @@ indexgap cite --import-answers answers/ --prompts prompts.csv --brand brand.json
 <p>On Vercel, put a firewall rule for AI bots in <code>log</code> mode, not <code>deny</code>: <code>deny</code> also turns away OAI-SearchBot, ChatGPT-User and Claude-SearchBot, the bots that fetch pages for answers. Vercel's bot protection does not work behind Cloudflare; there Cloudflare's own bot settings decide.</p>
 <h3 id="ai-visits-in-analytics">AI visits in analytics</h3>
 <p><b>Counting AI visits in analytics.</b> <code>indexgap analytics</code> prints, without touching the network, a regular expression for your own "AI" channel group in GA4 (put it above Referral; the built-in AI Assistant channel leaves out Perplexity), a Yandex Metrica segment condition on the referrer, and an optional "How did you hear about us?" form field. <code>check --forms</code> reports lead forms without such a field (<code>no-source-field</code>, info); search, newsletter, login and comment forms are left alone.</p>
+<p>Clicks from AI Overviews and AI Mode arrive with the ordinary google.com referrer. Only for visitors in the United Kingdom does Google mark them, with <code>googsrc=ai-uk</code> in the landing page URL: <code>analytics</code> prints the GA4 and Metrica filters for it, and <code>doctor --logs</code> counts those visits as "Google AI (UK)". Redirects on the site must keep URL parameters, or the mark is lost.</p>
+<h3 id="google-ai-answers-which-pages-are-shown">Google AI answers: which pages are shown</h3>
+<p>Since August 31, 2026 Search Console has a generative AI performance report for every property, with clicks since December 1, 2026. Open <a href="https://search.google.com/search-console/performance/search-analytics/ai">the report</a>, press Export and run:</p>
+<pre><code>indexgap google-ai ai-report.zip --search-performance gsc-export.zip --out google-ai.csv</code></pre>
+<p>It lists the pages shown in AI Overviews and AI Mode, the pages shown often but never clicked, and the pages that have impressions in ordinary search but none in AI answers, by section. <code>--indexed indexed.csv</code> compares with a list of indexed pages instead. Three limits come from Google: there are no queries or positions in the report, an export has at most 1,000 rows (the command then says "not in the export", not "not shown"), and undisclosed values are written as zeros.</p>
+<p><b>The site can be switched off there.</b> Search Console → <a href="https://search.google.com/search-console/settings/search-gen-ai">Search generative AI</a> includes or excludes a property from AI Overviews, AI Mode and generative AI in Discover. The pages and robots.txt show nothing of it, so <code>doctor</code> can only remind you to check. Blocking <code>Google-Extended</code> in robots.txt does not affect these features: it limits training and grounding in other Google AI products. <code>nosnippet</code> and <code>max-snippet</code> do limit the use of a page's text in AI answers.</p>
 <hr>
 <h2 id="content-type-profiles">Content-type profiles</h2>
 <p>Thresholds differ across content types by substance, not taste. 250 words is normal for a guide and absurd for an event card; fact-checking is meaningless where there is no dataset at all.</p>
@@ -385,7 +393,7 @@ Shared problems, as a share of each project's pages:
 <p>Big content sites need to know which pages worked and which did not, against when they were published and how they were edited. <code>indexgap timeline</code> reads the content folder's git history (the first commit of a file is its publication, the later commits are edits with lines added and removed; front matter, JSON-LD and sitemap lastmod when there is no git) and Performance → Pages exports from Search Console, Bing or Yandex Webmaster (with a date column, or one file per period).</p>
 <pre><code>indexgap timeline ./content --site https://lumenly.example \
     --search-performance google=gsc-pages-daily.csv --out timeline.json --out timeline.csv</code></pre>
-<p>Per page: published, edits, last substantive edit, the clicks and impressions trend, and every substantive edit with equal windows before and after it (28 days), labelled <i>rose</i>, <i>fell</i>, <i>no clear change</i> or <i>too little data</i>. Per site: cohorts by publication month, pages that never got an impression, decaying pages, edits followed by a drop and a section breakdown. Every comparison is set against the whole site over the same days, and it is still correlation, not cause: seasonality and search updates move every page. Details: <a href="commands/timeline.html">docs/commands/timeline.html</a>.</p>
+<p>Per page: published, edits, last substantive edit, the clicks and impressions trend, and every substantive edit with equal windows before and after it (28 days), labelled <i>rose</i>, <i>fell</i>, <i>no clear change</i> or <i>too little data</i>. Per site: cohorts by publication month, pages that never got an impression, decaying pages, edits followed by a drop and a section breakdown. Every comparison is set against the whole site over the same days, and it is still correlation, not cause: seasonality and search updates move every page. When a confirmed Google update was rolling out inside the compared windows, <code>timeline</code> names it next to the drop (dates from the Google Search Status Dashboard, <code>indexgap/data/google_updates.json</code>). Details: <a href="commands/timeline.html">docs/commands/timeline.html</a>.</p>
 <hr>
 <h2 id="a-domain-before-you-buy-it">A domain before you buy it</h2>
 <p><code>indexgap domain-check oldocs.example --project brand.json --fetch</code> reads the homepage history from the Wayback Machine CDX API (one snapshot a month, gaps over a year), reads 5–10 snapshots in raw <code>id_</code> mode, matches their topic with the project (high/medium/low) and looks for doorways, language changes, parking, off-niche casino/pharma/adult words and PBN traces. <code>--links</code> adds an export you made (Ahrefs API fields or <code>domain,anchor,first_seen</code>) for <code>spam-anchors</code> and <code>link-spike</code>. The verdict is buy-and-build, redirect-only or skip, with a note on Google's expired domain abuse policy. Without <code>--fetch</code> it only prints the requests; <code>--save</code> keeps the data, and <code>--cdx-file</code> with <code>--snapshots</code> reruns from it.</p>
@@ -448,7 +456,7 @@ uvx indexgap skills pack --out skill-zips       # one ZIP per skill for claude.a
 /plugin install indexgap@indexgap</code></pre>
 <p>As a <a href="https://pre-commit.com">pre-commit</a> hook, run before each push:</p>
 <pre><code>- repo: https://github.com/borisowlexa2010-star/IndexGap
-  rev: v3.6.0
+  rev: v3.7.0
   hooks:
     - id: indexgap-check
       args: [public, --site, https://example.com]</code></pre>
@@ -475,9 +483,9 @@ api.prompts("lint", "prompts.csv", brand="brand.json")["issues"]
 api.fetch("https://lumenly.example", "live")              # reads the network: that is its job</code></pre>
 <p><code>diff</code>, <code>ctr_gap</code>, <code>crawlers</code> and <code>portfolio</code> write files only when given <code>out=</code> (plus <code>targets=</code> for <code>ctr_gap</code>, and <code>json_out=</code> for the JSON and <code>out=</code> for the CSV in <code>crawlers</code>). <code>cite</code> sends nothing without <code>send=True</code>; <code>api.commands()</code> names the function that runs each command (<code>function</code>).</p>
 <footer>
-  <p>By Alexey Borisov. Updated <time datetime="2026-12-28">2026-12-28</time>,
-  for indexgap 3.6.0.</p>
-  <p>indexgap 3.6.0 — quality control for programmatic SEO pipelines.
+  <p>By Alexey Borisov. Updated <time datetime="2027-01-01">2027-01-01</time>,
+  for indexgap 3.7.0.</p>
+  <p>indexgap 3.7.0 — quality control for programmatic SEO pipelines.
   Python 3.9+, standard library only. MIT.
   <a href="https://github.com/borisowlexa2010-star/IndexGap">Source on GitHub</a>.</p>
   <p>This site is generated from the package's own check registry by

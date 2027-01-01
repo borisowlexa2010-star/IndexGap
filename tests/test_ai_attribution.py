@@ -140,6 +140,12 @@ class TestClassify(unittest.TestCase):
         self.assertEqual(analytics.classify("-", "/pricing/?utm_source=chatgpt.com"), "ChatGPT")
         self.assertEqual(analytics.classify("", "/?utm_source=perplexity.ai&x=1"), "Perplexity")
 
+    def test_by_the_mark_google_adds_in_the_uk(self):
+        for target in ("/a/?googsrc=ai-uk", "/a/?type=x&googsrc=ai-uk"):
+            self.assertEqual(analytics.classify("https://www.google.co.uk/", target),
+                             "Google AI (UK)")
+        self.assertEqual(analytics.classify("https://www.google.com/", "/a/?googsrc=other"), "")
+
     def test_not_an_assistant(self):
         for ref in ("-", "", "https://www.google.com/", "https://yandex.ru/search/?text=x",
                     "https://notchatgpt.com/", "https://claude.ai.example/", "::bad::"):
@@ -159,6 +165,13 @@ class TestAnalyticsCommand(unittest.TestCase):
         self.assertIn('name="lead_source"', out)
         self.assertIn("выше Referral", out)
         self.assertIn("не включает Perplexity", out)
+
+    def test_google_ai_mark(self):
+        out = run("analytics")[1]
+        self.assertIn("googsrc=ai-uk", out)
+        self.assertIn("ym:s:startURL=@'googsrc=ai-uk'", out)
+        self.assertNotIn("googsrc", run("analytics", "--form")[1])
+        self.assertNotIn("startURL", run("analytics", "--ga4")[1])
 
     def test_one_part_only(self):
         code, out = run("analytics", "--ga4")

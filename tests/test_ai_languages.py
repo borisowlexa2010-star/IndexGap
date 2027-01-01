@@ -475,6 +475,10 @@ class TestDoctor(Base):
         block = data["google_ai_languages"]
         self.assertEqual({r["lang"] for r in block["languages"]}, {"en", "tt"})
         self.assertNotIn("issues", block)
+        # 3.7: исключение сайта из ответов ИИ по страницам не видно — только напоминание.
+        self.assertIn("search.google.com/search-console/settings/search-gen-ai", out)
+        self.assertIn("Google-Extended", out)
+        self.assertTrue(block["control_url"].startswith("https://search.google.com/"))
         found = [i for i in data["issues"] if i["code"] == "google-ai-language-unconfirmed"]
         self.assertEqual(len(found), 1)
         self.assertEqual(found[0]["level"], "info")
